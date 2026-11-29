@@ -1,0 +1,28 @@
+{
+  "lesson_id": "lesson_1795780239605_5092d9",
+  "student_id": 1,
+  "student_name": "Carlos Méndez",
+  "student_type": "individual",
+  "milestone_id": "B2-02",
+  "cefr_level": "B2",
+  "functional_cluster": "analysis_deduction",
+  "target_grammar": "Modals of deduction in the past (must have, might have, can't have + pp)",
+  "target_vocabulary": [
+    "streamline processes",
+    "mitigate risks",
+    "hinge on",
+    "trade-off",
+    "push back",
+    "bottleneck",
+    "in hindsight",
+    "bring to the table",
+    "feasible option",
+    "touch base"
+  ],
+  "oral_prompts": [
+    "How do you typically handle unexpected bottlenecks when collaborating across multidisciplinary teams?",
+    "Describe a high-stakes decision where evaluating trade-offs was decisive. What would you do differently in hindsight?",
+    "How has your communication strategy evolved when delivering critical feedback to colleagues or clients?"
+  ],
+  "generated_at": "2026-11-27T11:50:39.611Z"
+}

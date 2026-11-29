@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rhetorical Cadence: Complex Inversion and Fronting in Cultural Criticism — Presentation Deck</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --primary: #3b82f6;
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+    
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .badge-code { background: var(--primary); color: white; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.85rem; }
+    .lesson-title { font-size: 1.05rem; font-weight: 600; color: var(--text); }
+    
+    .nav-tabs { display: flex; gap: 0.35rem; }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--primary); }
+    .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem 1.5rem; }
+    .slide-stage { display: none; width: 100%; max-width: 900px; animation: fadeIn 0.3s ease; }
+    .slide-stage.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .deck-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .stage-pill { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #a78bfa; background: rgba(139, 92, 246, 0.15); padding: 0.2rem 0.6rem; border-radius: 6px; margin-bottom: 0.75rem; }
+    .stage-title { font-size: 1.45rem; font-weight: 700; margin-bottom: 1rem; color: var(--text); }
+    
+    .example-box { background: rgba(15, 23, 42, 0.6); border-left: 4px solid var(--primary); padding: 1rem 1.25rem; border-radius: 6px; margin-bottom: 1rem; font-size: 1.05rem; line-height: 1.5; }
+    .socratic-prompt { background: rgba(245, 158, 11, 0.1); border: 1px dashed var(--warning); color: #fde68a; padding: 1rem; border-radius: 8px; margin: 1.25rem 0; font-size: 0.95rem; }
+    .formula-badge { background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.2)); border: 1px solid var(--accent); padding: 1rem; border-radius: 8px; text-align: center; font-size: 1.15rem; font-weight: 700; color: #c4b5fd; margin-top: 1rem; }
+
+    /* Interactive Practice Items */
+    .practice-list { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
+    .practice-item { background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; }
+    .practice-prompt { font-size: 1rem; font-weight: 500; margin-bottom: 0.75rem; }
+    .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.5rem; margin-bottom: 0.5rem; }
+    .option-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+    }
+    .option-btn:hover { border-color: var(--primary); }
+    .option-btn.correct { background: rgba(16, 185, 129, 0.25); border-color: var(--success); color: #6ee7b7; }
+    .option-btn.wrong { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fca5a5; }
+    .reveal-ans-btn { background: transparent; border: 1px dashed var(--muted); color: var(--muted); font-size: 0.75rem; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; margin-top: 0.35rem; }
+    .ans-box { display: none; margin-top: 0.5rem; font-size: 0.82rem; color: #6ee7b7; padding: 0.4rem; background: rgba(16, 185, 129, 0.1); border-radius: 4px; }
+
+    /* Roleplay Cards */
+    .roleplay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+    @media (max-width: 768px) { .roleplay-grid { grid-template-columns: 1fr; } }
+    .role-card { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; }
+    .role-title { font-size: 1rem; font-weight: 700; color: #93c5fd; margin-bottom: 0.5rem; }
+    .keywords-badge { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.65rem; }
+    .kw-tag { background: rgba(139, 92, 246, 0.2); color: #d8b4fe; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; }
+
+    /* Dialogue & Reading */
+    .dialogue-box { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1rem; background: rgba(15, 23, 42, 0.6); padding: 1rem; border-radius: 8px; }
+    .dialogue-row { display: flex; gap: 0.75rem; font-size: 0.92rem; line-height: 1.4; }
+    .speaker-name { font-weight: 700; color: #93c5fd; min-width: 80px; }
+    .emotion-cue { font-size: 0.75rem; color: #fbbf24; font-style: italic; }
+
+    footer {
+      background: var(--card-bg);
+      border-top: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .footer-btn { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.4rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    .footer-btn:hover { background: var(--primary); border-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="badge-code">C2-01</span>
+      <span class="lesson-title">Rhetorical Cadence: Complex Inversion and Fronting in Cultural Criticism</span>
+    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-target="stage-1">1. Discovery</button>
+      <button class="tab-btn" data-target="stage-reading">Reading</button>
+      
+      <button class="tab-btn" data-target="stage-2">2. Controlled</button>
+      <button class="tab-btn" data-target="stage-3">3. Semi-Controlled</button>
+      <button class="tab-btn" data-target="stage-4">4. Free Production</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ETAPA 1: DISCOVERY -->
+    <section id="stage-1" class="slide-stage active">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 1 • Micro-Input &amp; Discovery</span>
+        <h2 class="stage-title">Context &amp; Contrast Analysis</h2>
+        
+        <p style="color: var(--muted); margin-bottom: 1.25rem;">An excerpt from a keynote address delivered at an international humanities and pedagogical symposium examining how literature and music instigate societal shifts.</p>
+
+        <div class="examples-container">
+          
+            <div class="example-box">
+              <strong>Case 1:</strong> Standard: The author&#039;s critique was so scathing that it utterly dismantled the prevailing academic orthodoxy. -&gt; Inverted: So scathing was the author&#039;s critique that it utterly dismantled the prevailing academic orthodoxy.
+            </div>
+          
+            <div class="example-box">
+              <strong>Case 2:</strong> Standard: The educational board little realized that this pedagogical shift would herald an entirely new creative movement. -&gt; Inverted: Little did the educational board realize that this pedagogical shift would herald an entirely new creative movement.
+            </div>
+          
+            <div class="example-box">
+              <strong>Case 3:</strong> Standard: The raw, transformative power of musical literacy lies behind this philosophical dispute. -&gt; Fronted: Behind this philosophical dispute lies the raw, transformative power of musical literacy.
+            </div>
+          
+        </div>
+
+        <div class="socratic-prompt">
+          <strong>🤔 Socratic Observation:</strong><br>
+          Examine the fronted constituents (adjective phrase, negative adverbial, prepositional phrase) and the subsequent word order. What determines whether subject-auxiliary inversion or full-verb inversion occurs, and how does this restructuring alter the rhetorical weight of the statement?
+        </div>
+
+        <div class="formula-badge">
+          📐 Result/Degree: [So + Adjective/Adverb + auxiliary/be + Subject + that...] / [Such + be + Noun Phrase + that...] | Restrictive: [Little/Rarely/Seldom + auxiliary + Subject + base verb] | Locative/Directional Fronting: [Prepositional Phrase + full Verb + Subject (no auxiliary)]
+        </div>
+        <p style="text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 0.5rem;">
+          Complex inversion and fronting manipulate informational distribution by placing emotive, evaluative, or directional elements in the thematic position (sentence head). This suspends the core subject to heighten dramatic suspense, establish solemnity, or underscore magnitude in high-stakes oratorical discourse.
+        </p>
+      </div>
+    </section>
+
+    <!-- OPTIONAL READING -->
+    
+    <section id="stage-reading" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Optional Module • In-Context Reading</span>
+        <h2 class="stage-title">The Resonant Classroom: Why Oratory Matters</h2>
+        <div style="background: rgba(15,23,42,0.6); padding: 1.25rem; border-radius: 8px; line-height: 1.6; font-size: 0.98rem; margin-bottom: 1.25rem;">
+          Rarely in the history of language education has the aesthetic dimension been so thoroughly subordinated to cold metrics of transactional competence. Yet, across contemporary pedagogy sweeps an undercurrent of disaffection. Students can draft procedural emails with clinical precision, but little do they grasp the subterranean cadences that lend language its enduring authority. So pervasive has this utilitarian doctrine become that even literature and music are treated as mere supplementary novelties rather than foundational pillars of cognitive growth. Such is the impoverishment of our current framework that nuance is routinely sacrificed for brevity. However, deep within the humanistic tradition lie the very instruments of renewal. When educators introduce rhythmic cadence, poetic tension, and rhetorical fronting, language ceases to be a passive code; it heralds genuine critical consciousness. Only through this reawakening will learners discover that eloquence does not merely adorn thought—it fundamentally shapes it.
+        </div>
+        <h4 style="color: #93c5fd; margin-bottom: 0.5rem;">Analysis Questions:</h4>
+        <ol style="padding-left: 1.25rem; font-size: 0.9rem; color: var(--muted); line-height: 1.5;">
+          <li>How does the author rhetorically employ syntactic inversion in the opening lines to establish urgency?</li><li>What syntactic distinction is illustrated between &#039;little do they grasp&#039; and &#039;deep within the humanistic tradition lie&#039;?</li>
+        </ol>
+      </div>
+    </section>
+    
+
+    <!-- OPTIONAL LISTENING -->
+    
+
+    <!-- ETAPA 2: CONTROLLED PRACTICE -->
+    <section id="stage-2" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 2 • Controlled Practice</span>
+        <h2 class="stage-title">Accuracy &amp; Pattern Automation</h2>
+        <div class="practice-list">
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>1.</strong> So overwhelmingly persuasive ___ the speaker&#039;s defense of liberal education that the committee rescinded the budget cuts immediately.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">was</button>
+                  
+                    <button class="option-btn" data-correct="false">did it be</button>
+                  
+                    <button class="option-btn" data-correct="false">had been</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-0')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-0">
+                <strong>Answer:</strong> was<br>
+                <em>With &#039;So + adjective&#039; fronting, the linking verb &#039;be&#039; directly precedes the subject (&#039;the speaker&#039;s defense...&#039;). No dummy auxiliary &#039;do&#039; is required with copular structures.</em>
+              </div>
+            </div>
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>2.</strong> Rewrite using &#039;Little&#039;: The reformers did not realize that their musical curriculum would herald an institutional renaissance.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">Little did the reformers realize that their musical curriculum would herald an institutional renaissance.</button>
+                  
+                    <button class="option-btn" data-correct="false">Little the reformers realized that their musical curriculum would herald an institutional renaissance.</button>
+                  
+                    <button class="option-btn" data-correct="false">Little had the reformers realized that their musical curriculum heralded an institutional renaissance.</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-1')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-1">
+                <strong>Answer:</strong> Little did the reformers realize that their musical curriculum would herald an institutional renaissance.<br>
+                <em>Negative/restrictive adverbial &#039;Little&#039; triggers subject-auxiliary inversion using &#039;did&#039; for simple past, followed by the bare infinitive &#039;realize&#039;.</em>
+              </div>
+            </div>
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>3.</strong> Which sentence demonstrates correct locative fronting with full-verb inversion?</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">At the intersection of music and philosophy did sit the forgotten maestro.</button>
+                  
+                    <button class="option-btn" data-correct="true">At the intersection of music and philosophy sat the forgotten maestro.</button>
+                  
+                    <button class="option-btn" data-correct="false">At the intersection of music and philosophy was sat the forgotten maestro.</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-2')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-2">
+                <strong>Answer:</strong> At the intersection of music and philosophy sat the forgotten maestro.<br>
+                <em>Locative and directional fronting involves full inversion (Prepositional Phrase + Intransitive Verb + Subject) without introducing dummy auxiliaries like &#039;did&#039;.</em>
+              </div>
+            </div>
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>4.</strong> Such ___ the depth of the author&#039;s cultural cynicism that contemporary readers were utterly alienated.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">was</button>
+                  
+                    <button class="option-btn" data-correct="false">did</button>
+                  
+                    <button class="option-btn" data-correct="false">had</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-3')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-3">
+                <strong>Answer:</strong> was<br>
+                <em>&#039;Such was + noun phrase + that&#039; is the standard rhetorical inversion formula used to express extreme degree or magnitude.</em>
+              </div>
+            </div>
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>5.</strong> Rewrite using &#039;So profound&#039;: The pedagogical shift was so profound that it permanently reshaped critical literacy.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">So profound was the pedagogical shift that it permanently reshaped critical literacy.</button>
+                  
+                    <button class="option-btn" data-correct="false">So profound the pedagogical shift was that it permanently reshaped critical literacy.</button>
+                  
+                    <button class="option-btn" data-correct="false">So profound did the pedagogical shift be that it permanently reshaped critical literacy.</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-4')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-4">
+                <strong>Answer:</strong> So profound was the pedagogical shift that it permanently reshaped critical literacy.<br>
+                <em>Fronting &#039;So + adjective&#039; demands inversion of the copula &#039;was&#039; before the grammatical subject.</em>
+              </div>
+            </div>
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>6.</strong> Deep within the institutional archives ___ the lost manuscripts that would later underscore the movement&#039;s radical origins.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">lay</button>
+                  
+                    <button class="option-btn" data-correct="false">did lie</button>
+                  
+                    <button class="option-btn" data-correct="false">have laid</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-5')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-5">
+                <strong>Answer:</strong> lay<br>
+                <em>In locative fronting with an intransitive verb of posture/position, the simple past verb &#039;lay&#039; directly follows the locative phrase and precedes the subject.</em>
+              </div>
+            </div>
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>7.</strong> Identify the stylistically flawed sentence:</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">Under no circumstances should educators overlook the affective power of literary prose.</button>
+                  
+                    <button class="option-btn" data-correct="true">Across the lecture hall did echo the teacher&#039;s impassioned cadence.</button>
+                  
+                    <button class="option-btn" data-correct="false">So compelling were the findings that they forced a complete syllabus redesign.</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-6')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-6">
+                <strong>Answer:</strong> Across the lecture hall did echo the teacher&#039;s impassioned cadence.<br>
+                <em>Locative fronting (&#039;Across the lecture hall...&#039;) should invert with the main verb directly (&#039;echoed the teacher&#039;s...&#039;), not with do-support (&#039;did echo&#039;).</em>
+              </div>
+            </div>
+          
+        </div>
+      </div>
+    </section>
+
+    <!-- ETAPA 3: SEMI-CONTROLLED -->
+    <section id="stage-3" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 3 • Semi-Controlled Practice</span>
+        <h2 class="stage-title">Applied Situations &amp; Role-Plays</h2>
+        <div class="roleplay-grid">
+          
+            <div class="role-card">
+              <div class="role-title">Delivering a Symposium Keynote Opening</div>
+              <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 0.65rem;">Clauder is opening a high-profile pedagogical symposium on how classical literature and musicality foster cognitive autonomy in adult learners. The professor acts as the conference chair initiating the panel.</p>
+              <p style="font-size: 0.82rem; margin-bottom: 0.35rem;"><strong>Role A:</strong> Clauder: Deliver an oratorical 90-second opening statement defending the return of dense literary analysis to contemporary curricula. You must deliberately build suspense and gravitas.</p>
+              <p style="font-size: 0.82rem; margin-bottom: 0.5rem;"><strong>Role B:</strong> Professor: Act as co-chair, occasionally probing with subtle rhetorical challenges (&#039;Some modern theorists claim students find such texts obsolete; how do you counter that?&#039;).</p>
+              <div style="border-top: 1px solid var(--border); padding-top: 0.5rem; font-size: 0.78rem; color: #fde68a;">
+                <strong>Target Rule:</strong> So [adjective] + auxiliary/be... that...
+              </div>
+              <div class="keywords-badge">
+                <span class="kw-tag">underscore</span><span class="kw-tag">herald</span><span class="kw-tag">utterly</span>
+              </div>
+            </div>
+          
+            <div class="role-card">
+              <div class="role-title">Critique of a Controversial Cultural Manifesto</div>
+              <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 0.65rem;">Clauder and the professor analyze an influential essay arguing that artificial intelligence will render expressive literary and musical training obsolete in education.</p>
+              <p style="font-size: 0.82rem; margin-bottom: 0.35rem;"><strong>Role A:</strong> Clauder: Mount an eloquent counter-argument against the manifesto, demonstrating that its proponents misunderstand the deeply humanistic roots of creative pedagogy.</p>
+              <p style="font-size: 0.82rem; margin-bottom: 0.5rem;"><strong>Role B:</strong> Professor: Play an administrator who finds the manifesto economically compelling, pushing Clauder to articulate why human intuition cannot be synthesized.</p>
+              <div style="border-top: 1px solid var(--border); padding-top: 0.5rem; font-size: 0.78rem; color: #fde68a;">
+                <strong>Target Rule:</strong> Little did [subject] realize / Such was the...
+              </div>
+              <div class="keywords-badge">
+                <span class="kw-tag">overwhelmingly</span><span class="kw-tag">pivotal</span><span class="kw-tag">reverberate</span>
+              </div>
+            </div>
+          
+        </div>
+      </div>
+    </section>
+
+    <!-- ETAPA 4: FREE PRODUCTION -->
+    <section id="stage-4" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 4 • Free Production</span>
+        <h2 class="stage-title">Real-Life Executive Case Study</h2>
+        <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid var(--primary); padding: 1.25rem; border-radius: 8px; margin-bottom: 1.25rem; line-height: 1.5;">
+          The Great Pedagogical Paradigm Shift: Clauder is invited to address an international consortium of language educators. He must present a transformative critique evaluating how literary arts, music, and philosophical inquiry can elevate English teaching beyond utilitarian corporate communication.
+        </div>
+        <h3 style="font-size: 1.05rem; margin-bottom: 0.5rem; color: #93c5fd;">Discussion Directives:</h3>
+        <ul style="padding-left: 1.25rem; font-size: 0.95rem; color: var(--muted); line-height: 1.6; margin-bottom: 1.5rem;">
+          <li>Deliver an impassioned 2-minute oral monologue evaluating the state of modern language pedagogy, structuring your points with deliberate dramatic pauses, fronting, and complex inversion.</li><li>Engage in an impromptu dialogue with the interlocutor (professor), reacting to opposing arguments by deploying locative fronting (&#039;Behind this rationale lies...&#039;) or degree inversion (&#039;So entrenched is this corporate mindset that...&#039;).</li>
+        </ul>
+        <div style="background: rgba(15, 23, 42, 0.8); border: 1px dashed var(--border); padding: 0.85rem; border-radius: 6px; font-size: 0.82rem; color: #a78bfa;">
+          🎯 <strong>Focus for Debrief:</strong> Assess syntactic mastery: Did the student accurately contrast subject-auxiliary inversion (with &#039;so&#039;, &#039;such&#039;, &#039;little&#039;) against full-verb inversion (locative fronting)? Ensure no illicit &#039;do-support&#039; crept into locative structures and verify natural rhetorical cadence without sounding artificially stilted.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="footer-btn" id="prev-btn">← Previous Stage</button>
+    <span style="font-size: 0.8rem; color: var(--muted);" id="slide-indicator">Stage 1 of 4</span>
+    <button class="footer-btn" id="next-btn">Next Stage →</button>
+  </footer>
+
+  <script>
+    const stages = Array.from(document.querySelectorAll('.slide-stage'));
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+    let currentIdx = 0;
+
+    function goToStage(idx) {
+      if (idx < 0 || idx >= stages.length) return;
+      stages.forEach((s, i) => s.classList.toggle('active', i === idx));
+      tabBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+      currentIdx = idx;
+      document.getElementById('slide-indicator').textContent = 'Stage ' + (idx + 1) + ' of ' + stages.length;
+    }
+
+    tabBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => goToStage(idx));
+    });
+
+    document.getElementById('prev-btn').addEventListener('click', () => goToStage(currentIdx - 1));
+    document.getElementById('next-btn').addEventListener('click', () => goToStage(currentIdx + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'Space') goToStage(currentIdx + 1);
+      if (e.key === 'ArrowLeft') goToStage(currentIdx - 1);
+    });
+
+    // Options checking
+    document.querySelectorAll('.option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isCorrect = btn.dataset.correct === 'true';
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+      });
+    });
+
+    function toggleAnswer(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    }
+  </script>
+</body>
+</html>

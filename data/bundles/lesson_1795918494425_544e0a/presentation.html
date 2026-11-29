@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Say Hello and Introduce Friends — Presentation Deck</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --card-inner: #0f172a;
+      --primary: #3b82f6;
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; line-height: 1.65; }
+
+    mark.hl {
+      background: rgba(59, 130, 246, 0.24);
+      color: #bfdbfe;
+      padding: 0.08rem 0.35rem;
+      border-radius: 5px;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(147, 197, 253, 0.45);
+    }
+
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; flex-direction: column; gap: 0.2rem; max-width: 460px; }
+    .brand-top { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .badge-code { background: var(--primary); color: white; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.76rem; letter-spacing: 0.04em; }
+    .badge-duration { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); font-weight: 700; padding: 0.18rem 0.5rem; border-radius: 6px; font-size: 0.74rem; }
+    .lesson-title { font-size: 1.1rem; font-weight: 700; color: var(--text); }
+    .lesson-subtitle { font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+
+    /* Teacher Pace Bar + ELT Live #counter */
+    .teacher-pace-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.65rem;
+      border-radius: 10px;
+    }
+    .pace-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #a78bfa; padding: 0 0.3rem; }
+    #counter {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 0.22rem 0.55rem;
+      border-radius: 6px;
+      margin-left: 0.2rem;
+      white-space: nowrap;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 0.35rem 0.68rem;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--border); background: rgba(59, 130, 246, 0.08); }
+    .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35); }
+
+    main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 2.25rem 1.5rem 3.5rem; }
+    .slide-stage { display: none; width: 100%; max-width: 980px; animation: fadeIn 0.25s ease; }
+    .slide-stage.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .deck-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.25rem 2.5rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    @media (max-width: 640px) { .deck-card { padding: 1.5rem; } }
+
+    .stage-pill { display: inline-block; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #c4b5fd; background: rgba(139, 92, 246, 0.18); border: 1px solid rgba(139, 92, 246, 0.32); padding: 0.25rem 0.65rem; border-radius: 6px; margin-bottom: 0.75rem; }
+    .stage-title { font-size: 1.6rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--text); }
+    .stage-desc { font-size: 0.98rem; color: var(--muted); margin-bottom: 1.65rem; line-height: 1.65; }
+
+    /* Stage 1: Context (Reading or Turn-by-Turn Dialogue) + Speaking Toolkit + Quick Check */
+    .format-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #6ee7b7; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0.2rem 0.55rem; border-radius: 5px; margin-bottom: 0.6rem; }
+    .scene-intro { font-size: 0.92rem; color: var(--muted); margin-bottom: 0.85rem; }
+    .reading-box { background: var(--card-inner); padding: 1.5rem 1.65rem; border-radius: 12px; line-height: 1.75; font-size: 1.02rem; margin-bottom: 1.35rem; border: 1px solid var(--border); color: #e2e8f0; }
+
+    .dialogue-turns-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.35rem 1.5rem;
+      margin-bottom: 1.35rem;
+    }
+    .dialogue-turn {
+      display: grid;
+      grid-template-columns: 95px 1fr;
+      gap: 0.85rem;
+      align-items: baseline;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.45);
+    }
+    @media (max-width: 560px) { .dialogue-turn { grid-template-columns: 1fr; gap: 0.2rem; } }
+    .turn-speaker { font-weight: 800; color: #93c5fd; font-size: 0.92rem; }
+    .turn-text { font-size: 0.99rem; color: #f1f5f9; line-height: 1.6; }
+
+    .questions-box { background: rgba(59, 130, 246, 0.07); border: 1px solid rgba(59, 130, 246, 0.25); padding: 1.15rem 1.4rem; border-radius: 10px; margin-bottom: 2rem; }
+
+    .toolkit-section-title { font-size: 1.25rem; font-weight: 800; color: #f8fafc; margin-bottom: 0.35rem; }
+    .toolkit-group { margin-top: 1.2rem; }
+    .toolkit-group-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #93c5fd; margin-bottom: 0.7rem; }
+    .toolkit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
+    .toolkit-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 1.05rem 1.15rem; display: flex; flex-direction: column; gap: 0.35rem; }
+    .toolkit-term { font-size: 1.02rem; font-weight: 700; color: #bfdbfe; }
+    .toolkit-meaning { font-size: 0.88rem; color: #cbd5e1; }
+    .toolkit-example { font-size: 0.86rem; color: #94a3b8; font-style: italic; border-top: 1px solid rgba(51, 65, 85, 0.6); padding-top: 0.4rem; margin-top: 0.2rem; }
+
+    /* Quick Toolkit Check */
+    .quick-check-panel { margin-top: 2rem; padding: 1.5rem 1.65rem; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(59, 130, 246, 0.38); border-radius: 14px; }
+    .word-bank { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.75rem 0 1.15rem; }
+    .bank-chip { background: rgba(59, 130, 246, 0.16); border: 1px solid rgba(59, 130, 246, 0.4); color: #bfdbfe; font-size: 0.82rem; font-weight: 600; padding: 0.28rem 0.7rem; border-radius: 999px; cursor: pointer; transition: all 0.18s; }
+    .bank-chip:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .qc-item { padding: 0.85rem 1rem; background: var(--card-bg); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 0.75rem; }
+    .qc-prompt { font-size: 0.95rem; color: #f1f5f9; margin-bottom: 0.55rem; }
+    .input-action-row { display: flex; gap: 0.55rem; flex-wrap: wrap; align-items: center; }
+    .gap-input { flex: 1; min-width: 210px; background: var(--card-inner); border: 1px solid var(--border); color: var(--text); padding: 0.55rem 0.85rem; border-radius: 7px; font-size: 0.92rem; }
+    .gap-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25); }
+    .btn-check-inline { background: var(--primary); color: white; border: none; padding: 0.55rem 1rem; border-radius: 7px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    .btn-check-inline:hover { background: #2563eb; }
+    .inline-feedback { display: none; margin-top: 0.55rem; font-size: 0.86rem; padding: 0.55rem 0.8rem; border-radius: 6px; line-height: 1.45; }
+
+    /* Stage 2: Guided Discovery */
+    .pairs-grid { display: grid; grid-template-columns: 1fr; gap: 0.95rem; margin-bottom: 1.5rem; }
+    .pair-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem 1.4rem; display: flex; flex-direction: column; gap: 0.68rem; }
+    .pair-line { display: flex; align-items: flex-start; gap: 0.85rem; font-size: 1.03rem; }
+    .pair-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; padding: 0.22rem 0.55rem; border-radius: 5px; min-width: 92px; text-align: center; margin-top: 0.18rem; flex-shrink: 0; }
+    .pair-label.std { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
+    .pair-label.foc { background: rgba(59, 130, 246, 0.22); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
+    .pair-text.foc { font-weight: 500; color: #f8fafc; }
+
+    .discovery-box { background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 12px; padding: 1.25rem 1.45rem; margin-bottom: 1.6rem; }
+    .discovery-title { font-size: 0.96rem; font-weight: 700; color: #fbbf24; margin-bottom: 0.55rem; }
+    .discovery-list { padding-left: 1.35rem; font-size: 0.96rem; line-height: 1.65; color: #fde68a; }
+
+    .btn-reveal-takeaway { background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; border: none; padding: 0.8rem 1.55rem; font-size: 0.96rem; font-weight: 700; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.2s; }
+    .btn-reveal-takeaway:hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(59, 130, 246, 0.4); }
+    .takeaway-content { display: none; margin-top: 1.5rem; padding: 1.65rem; background: var(--card-inner); border: 1px solid rgba(139, 92, 246, 0.45); border-radius: 14px; animation: fadeIn 0.3s ease; }
+
+    .diagram-flow { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.65rem; margin: 1.25rem 0; padding: 1.1rem; background: rgba(30, 41, 59, 0.55); border: 1px dashed rgba(139, 92, 246, 0.45); border-radius: 10px; }
+    .diagram-node { background: var(--card-bg); border: 1px solid var(--primary); border-radius: 9px; padding: 0.65rem 1rem; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 145px; }
+    .diagram-step-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; margin-bottom: 0.2rem; }
+    .diagram-step-text { font-size: 0.95rem; font-weight: 700; color: #f8fafc; }
+    .diagram-arrow { font-size: 1.25rem; font-weight: 800; color: #a78bfa; }
+
+    .unlocks-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; margin-top: 1.15rem; }
+    .unlock-item { background: rgba(30, 41, 59, 0.65); padding: 0.9rem 1.15rem; border-radius: 8px; border-left: 4px solid var(--primary); font-size: 0.94rem; }
+    .unlock-item.gold { border-left-color: #fbbf24; }
+    .unlock-item.watch { border-left-color: #f87171; }
+    .formula-badge { background: linear-gradient(135deg, rgba(59, 130, 246, 0.16), rgba(139, 92, 246, 0.16)); border: 1px solid var(--accent); padding: 0.85rem 1.15rem; border-radius: 9px; text-align: center; font-size: 1.02rem; font-weight: 700; color: #c4b5fd; margin-top: 1.15rem; }
+
+    /* Stage 3 & Stage 4: Navigable Cards */
+    .card-nav-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
+    .stepper { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
+    .step-dot { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-inner); color: var(--muted); font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
+    .step-dot:hover { border-color: var(--primary); color: var(--text); }
+    .step-dot.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .toggle-view-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 0.38rem 0.8rem; border-radius: 7px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .toggle-view-btn:hover { color: var(--text); border-color: var(--primary); }
+
+    .nav-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 1.6rem; margin-bottom: 1rem; }
+    .nav-card.card-hidden { display: none; }
+    .card-meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; gap: 0.5rem; flex-wrap: wrap; }
+    .card-counter { font-size: 0.78rem; font-weight: 700; color: #93c5fd; text-transform: uppercase; letter-spacing: 0.05em; }
+    .type-badge { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.18rem 0.55rem; border-radius: 5px; background: rgba(139, 92, 246, 0.18); color: #d8b4fe; border: 1px solid rgba(139, 92, 246, 0.35); }
+    .card-prompt { font-size: 1.1rem; font-weight: 600; margin-bottom: 1.1rem; color: #f8fafc; line-height: 1.55; }
+    .buggy-box { background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); color: #fecaca; padding: 0.85rem 1.1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 1rem; }
+
+    .options-grid { display: grid; grid-template-columns: 1fr; gap: 0.65rem; margin-bottom: 1.1rem; }
+    .option-btn { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.8rem 1.1rem; border-radius: 9px; font-size: 0.95rem; cursor: pointer; text-align: left; transition: all 0.2s; line-height: 1.45; }
+    .option-btn:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.1); }
+    .option-btn.correct { background: rgba(16, 185, 129, 0.22); border-color: var(--success); color: #6ee7b7; font-weight: 600; }
+    .option-btn.wrong { background: rgba(239, 68, 68, 0.22); border-color: var(--danger); color: #fca5a5; }
+    .reveal-ans-btn { background: transparent; border: 1px dashed var(--muted); color: var(--muted); font-size: 0.82rem; padding: 0.38rem 0.8rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; margin-top: 0.5rem; }
+    .reveal-ans-btn:hover { border-color: #93c5fd; color: #93c5fd; }
+    .ans-box { display: none; margin-top: 0.85rem; font-size: 0.92rem; color: #6ee7b7; padding: 0.85rem 1.1rem; background: rgba(16, 185, 129, 0.12); border-radius: 8px; border-left: 3px solid var(--success); line-height: 1.55; }
+
+    .card-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 1.1rem; }
+    .card-nav-btn { background: var(--card-inner); border: 1px solid var(--border); color: var(--text); padding: 0.5rem 1.15rem; border-radius: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .card-nav-btn:hover:not(:disabled) { background: var(--primary); border-color: var(--primary); }
+    .card-nav-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    /* Stage 4: Guided Turns (Raw Unconjugated Cues Only) */
+    .scenario-group-pill { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #6ee7b7; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.32); padding: 0.18rem 0.55rem; border-radius: 5px; }
+    .teacher-cue-box { background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--primary); padding: 1.1rem 1.3rem; border-radius: 8px; margin-bottom: 1rem; font-size: 1.05rem; color: #f8fafc; }
+    .raw-cues-box { background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.45); padding: 1rem 1.2rem; border-radius: 9px; margin-bottom: 1rem; }
+    .raw-cues-list { padding-left: 1.25rem; color: #fde68a; font-size: 0.96rem; line-height: 1.65; }
+    .keywords-badge { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.5rem; }
+    .kw-tag { background: rgba(139, 92, 246, 0.2); color: #d8b4fe; border: 1px solid rgba(139, 92, 246, 0.35); font-size: 0.8rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 6px; }
+
+    /* Stage 5: Open Talk + Interactive Checklist */
+    .open-talk-layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 820px) { .open-talk-layout { grid-template-columns: 1fr; } }
+    .case-box { background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.4); padding: 1.25rem 1.45rem; border-radius: 12px; margin-bottom: 1.35rem; font-size: 1.02rem; line-height: 1.65; }
+    .trigger-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin-bottom: 0.8rem; font-size: 0.98rem; color: #f1f5f9; }
+    .checklist-panel { background: var(--card-inner); border: 1px solid rgba(139, 92, 246, 0.35); border-radius: 12px; padding: 1.35rem; }
+    .checklist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
+    .checklist-progress { font-size: 0.78rem; font-weight: 700; color: #6ee7b7; background: rgba(16, 185, 129, 0.16); padding: 0.2rem 0.55rem; border-radius: 5px; }
+    .check-item { display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 8px; background: rgba(30, 41, 59, 0.55); border: 1px solid transparent; margin-bottom: 0.5rem; cursor: pointer; font-size: 0.9rem; color: #e2e8f0; transition: all 0.18s; }
+    .check-item:hover { border-color: var(--primary); }
+    .check-item.checked { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; text-decoration: line-through; }
+    .check-item input { margin-top: 0.2rem; accent-color: var(--success); cursor: pointer; }
+
+    .recycled-box { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+    .recycled-chip { display: inline-block; font-size: 0.76rem; color: #94a3b8; background: rgba(30, 41, 59, 0.7); border: 1px solid var(--border); padding: 0.18rem 0.5rem; border-radius: 5px; margin: 0.2rem 0.2rem 0 0; }
+
+    /* Optional Listening */
+    .dialogue-box { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; background: var(--card-inner); padding: 1.25rem; border-radius: 10px; border: 1px solid var(--border); }
+    .dialogue-row { display: flex; gap: 0.85rem; font-size: 0.98rem; line-height: 1.5; }
+    .speaker-name { font-weight: 700; color: #93c5fd; min-width: 85px; }
+    .emotion-cue { font-size: 0.8rem; color: #fbbf24; font-style: italic; min-width: 95px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-top">
+        <span class="badge-code">INT0-U01A-1</span>
+        <span class="badge-duration">60 min</span>
+        <span class="lesson-title">Say Hello and Introduce Friends</span>
+      </div>
+      <span class="lesson-subtitle">Meet new people easily. Learn how to say who you are, introduce friends, and say good-bye naturally.</span>
+    </div>
+
+    <!-- Teacher Pace Bar + ELT Live #counter (No student footer stage buttons) -->
+    <nav class="teacher-pace-bar" aria-label="Teacher Pace">
+      <span class="pace-label">Teacher Pace</span>
+      <button class="tab-btn active" data-slide-idx="0">1. Context &amp; Toolkit</button>
+      <button class="tab-btn" data-slide-idx="1">2. Discovery</button>
+      <button class="tab-btn" data-slide-idx="2">3. Practice (6)</button>
+      <button class="tab-btn" data-slide-idx="3">4. Guided Turns (4)</button>
+      <button class="tab-btn" data-slide-idx="4">5. Open Talk</button>
+      
+      <span id="counter">1 / 5</span>
+    </nav>
+  </header>
+
+  <main>
+    <!-- STAGE 1: INITIAL CONTEXT (READING OR TURN-BY-TURN DIALOGUE) + SPEAKING TOOLKIT -->
+    <section id="stage-1" class="slide-stage active">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 1 • Context &amp; Speaking Toolkit</span>
+
+        
+          <span class="format-badge">workplace exchange</span>
+          <h2 class="stage-title">First Day at the Academy</h2>
+          
+      <p class="scene-intro">Clauder arrives at the language academy and meets a fellow teacher in the teachers&#039; room.</p>
+      <div class="dialogue-turns-box">
+        
+          <div class="dialogue-turn">
+            <span class="turn-speaker">Clauder:</span>
+            <span class="turn-text"><mark class="hl">Good morning</mark>! <mark class="hl">My name is</mark> Clauder. <mark class="hl">I&#039;m</mark> a new literature teacher here.</span>
+          </div>
+        
+          <div class="dialogue-turn">
+            <span class="turn-speaker">Elena:</span>
+            <span class="turn-text">Good morning, Clauder! <mark class="hl">Nice to meet you</mark>. <mark class="hl">I&#039;m</mark> Elena. <mark class="hl">Your</mark> classroom is room 4.</span>
+          </div>
+        
+          <div class="dialogue-turn">
+            <span class="turn-speaker">Clauder:</span>
+            <span class="turn-text">Thank you! And <mark class="hl">this is my friend</mark>, Marco. <mark class="hl">He&#039;s</mark> a music teacher. <mark class="hl">His</mark> office is next door.</span>
+          </div>
+        
+          <div class="dialogue-turn">
+            <span class="turn-speaker">Elena:</span>
+            <span class="turn-text">Welcome, Marco! And look, over there is Sofia. <mark class="hl">She&#039;s</mark> a reading coach. <mark class="hl">Her</mark> desk is near the window.</span>
+          </div>
+        
+          <div class="dialogue-turn">
+            <span class="turn-speaker">Clauder:</span>
+            <span class="turn-text">Great! It is time for class. <mark class="hl">Have a good day</mark>, Elena!</span>
+          </div>
+        
+          <div class="dialogue-turn">
+            <span class="turn-speaker">Elena:</span>
+            <span class="turn-text">Thank you, Clauder. <mark class="hl">See you later</mark>!</span>
+          </div>
+        
+      </div>
+    
+          
+            <div class="questions-box">
+              <h4 style="color: #93c5fd; margin-bottom: 0.55rem; font-size: 0.98rem;">Quick Analysis &amp; Opinion:</h4>
+              <ol style="padding-left: 1.35rem; font-size: 0.95rem; color: #e2e8f0; line-height: 1.65;">
+                <li>What is Clauder&#039;s subject at the academy?</li><li>Who is Marco, and what is his subject?</li>
+              </ol>
+            </div>
+          
+        
+
+        <div>
+          <h3 class="toolkit-section-title">🧰 Speaking Toolkit</h3>
+          <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 0.75rem;">
+            Key expressions for this lesson, seen in context before we unpack the pattern:
+          </p>
+
+          
+            <div class="toolkit-group">
+              <div class="toolkit-group-title">Greetings &amp; Introductions</div>
+              <div class="toolkit-grid">
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">good morning</span>
+                    <span class="toolkit-meaning">a polite greeting used before 12:00 PM</span>
+                    <span class="toolkit-example">"Good morning, everyone! Welcome to class."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">my name is</span>
+                    <span class="toolkit-meaning">a phrase to say your name to someone</span>
+                    <span class="toolkit-example">"Hello, my name is Clauder."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">nice to meet you</span>
+                    <span class="toolkit-meaning">a friendly phrase you say when meeting someone for the first time</span>
+                    <span class="toolkit-example">"Nice to meet you, Elena."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">this is my friend</span>
+                    <span class="toolkit-meaning">a phrase to introduce someone close to you</span>
+                    <span class="toolkit-example">"This is my friend, Marco. He is an artist."</span>
+                  </div>
+                
+              </div>
+            </div>
+          
+            <div class="toolkit-group">
+              <div class="toolkit-group-title">Saying Good-bye</div>
+              <div class="toolkit-grid">
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">have a good day</span>
+                    <span class="toolkit-meaning">a warm way to wish someone a pleasant day when leaving</span>
+                    <span class="toolkit-example">"Thanks for the chat. Have a good day!"</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">see you later</span>
+                    <span class="toolkit-meaning">a friendly way to say good-bye when you will meet again soon</span>
+                    <span class="toolkit-example">"Class starts soon. See you later!"</span>
+                  </div>
+                
+              </div>
+            </div>
+          
+        </div>
+
+        
+        <div class="quick-check-panel">
+          <h3 style="font-size: 1.12rem; font-weight: 800; color: #93c5fd; margin-bottom: 0.25rem;">⚡ Quick Toolkit Check</h3>
+          <p style="font-size: 0.88rem; color: var(--muted);">
+            Click an input box below, then type or click an expression from the Toolkit Word Bank:
+          </p>
+          <div class="word-bank">
+            
+              <button type="button" class="bank-chip" data-scope="qc" data-insert-text="see you later">see you later</button>
+            
+              <button type="button" class="bank-chip" data-scope="qc" data-insert-text="nice to meet you">nice to meet you</button>
+            
+              <button type="button" class="bank-chip" data-scope="qc" data-insert-text="have a good day">have a good day</button>
+            
+              <button type="button" class="bank-chip" data-scope="qc" data-insert-text="my name is">my name is</button>
+            
+              <button type="button" class="bank-chip" data-scope="qc" data-insert-text="good morning">good morning</button>
+            
+              <button type="button" class="bank-chip" data-scope="qc" data-insert-text="this is my friend">this is my friend</button>
+            
+          </div>
+
+          
+            <div class="qc-item">
+              <div class="qc-prompt"><strong>1.</strong> You meet a colleague at 9:00 AM. You say: &#039;___! Welcome to our school.&#039;</div>
+              <div class="input-action-row">
+                <input type="text" class="gap-input qc-input" id="qc-input-0" data-scope="qc" placeholder="Type or click an expression above...">
+                <button type="button" class="btn-check-inline" data-input-id="qc-input-0" data-fb-id="qc-fb-0" data-expected="good morning" data-explanation="Use &#039;good morning&#039; as a polite greeting in the early part of the day.">Check</button>
+              </div>
+              <div class="inline-feedback" id="qc-fb-0"></div>
+            </div>
+          
+            <div class="qc-item">
+              <div class="qc-prompt"><strong>2.</strong> You tell someone who you are: &#039;Hello, ___ Clauder.&#039;</div>
+              <div class="input-action-row">
+                <input type="text" class="gap-input qc-input" id="qc-input-1" data-scope="qc" placeholder="Type or click an expression above...">
+                <button type="button" class="btn-check-inline" data-input-id="qc-input-1" data-fb-id="qc-fb-1" data-expected="my name is" data-explanation="Use &#039;my name is&#039; to tell someone your identity.">Check</button>
+              </div>
+              <div class="inline-feedback" id="qc-fb-1"></div>
+            </div>
+          
+            <div class="qc-item">
+              <div class="qc-prompt"><strong>3.</strong> You introduce a colleague to a visitor: &#039;Clauder, ___ Marco.&#039;</div>
+              <div class="input-action-row">
+                <input type="text" class="gap-input qc-input" id="qc-input-2" data-scope="qc" placeholder="Type or click an expression above...">
+                <button type="button" class="btn-check-inline" data-input-id="qc-input-2" data-fb-id="qc-fb-2" data-expected="this is my friend" data-explanation="Use &#039;this is my friend&#039; to introduce a companion.">Check</button>
+              </div>
+              <div class="inline-feedback" id="qc-fb-2"></div>
+            </div>
+          
+            <div class="qc-item">
+              <div class="qc-prompt"><strong>4.</strong> You leave the school in the afternoon. You tell a friend: &#039;Good-bye! ___!&#039;</div>
+              <div class="input-action-row">
+                <input type="text" class="gap-input qc-input" id="qc-input-3" data-scope="qc" placeholder="Type or click an expression above...">
+                <button type="button" class="btn-check-inline" data-input-id="qc-input-3" data-fb-id="qc-fb-3" data-expected="see you later" data-explanation="Use &#039;see you later&#039; or &#039;have a good day&#039; when saying good-bye.">Check</button>
+              </div>
+              <div class="inline-feedback" id="qc-fb-3"></div>
+            </div>
+          
+        </div>
+        
+      </div>
+    </section>
+
+    <!-- STAGE 2: TARGET STRUCTURE ANALYSIS (GUIDED DISCOVERY) -->
+    <section id="stage-2" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 2 • Guided Discovery</span>
+        <h2 class="stage-title">Say Hello and Introduce Friends</h2>
+        <p class="stage-desc">Look at how Clauder and Elena talk about themselves and other people in the dialogue.</p>
+
+        <!-- 3 Contrasted Pairs pulled from Stage 1 -->
+        <div class="pairs-grid">
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">I am Clauder. The name belongs to me.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">Target</span>
+                <span class="pair-text foc"><mark class="hl">I&#039;m</mark> Clauder and <mark class="hl">my</mark> name is on the schedule.</span>
+              </div>
+            </div>
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">He is Marco. The office belongs to him.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">Target</span>
+                <span class="pair-text foc"><mark class="hl">He&#039;s</mark> Marco and <mark class="hl">his</mark> office is next door.</span>
+              </div>
+            </div>
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">She is Sofia. The desk belongs to her.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">Target</span>
+                <span class="pair-text foc"><mark class="hl">She&#039;s</mark> Sofia and <mark class="hl">her</mark> desk is near the window.</span>
+              </div>
+            </div>
+          
+        </div>
+
+        <!-- Guided Observation Questions -->
+        <div class="discovery-box">
+          <div class="discovery-title">🤔 Notice &amp; Discuss with Your Teacher:</div>
+          <ol class="discovery-list">
+            <li>Look at &#039;I&#039;m&#039; and &#039;my&#039;. Which word tells who you ARE, and which word tells what POSSESSIONS or things connect to you?</li><li>Notice &#039;he&#039;s&#039; and &#039;she&#039;s&#039;. What letters disappear when we combine &#039;he is&#039; and &#039;she is&#039;?</li><li>Look at &#039;his office&#039; and &#039;her desk&#039;. Which word do we use for a man, and which word for a woman?</li>
+          </ol>
+        </div>
+
+        <!-- Hidden Pattern Reveal -->
+        <button type="button" class="btn-reveal-takeaway" id="btn-toggle-takeaway">
+          💡 Show Pattern &amp; What Unlocks This?
+        </button>
+
+        <div class="takeaway-content" id="box-takeaway">
+          <h3 style="font-size: 1.1rem; color: #93c5fd; margin-bottom: 0.45rem;">How it works:</h3>
+          <p style="font-size: 0.97rem; line-height: 1.65; color: #e2e8f0;">
+            Use &#039;I&#039;m&#039;, &#039;you&#039;re&#039;, &#039;he&#039;s&#039;, and &#039;she&#039;s&#039; to identify a person. Use &#039;my&#039;, &#039;your&#039;, &#039;his&#039;, and &#039;her&#039; before a noun (like name, friend, book, desk) to show who it belongs to.
+          </p>
+
+          
+    <div class="diagram-flow">
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Person (Verb &#039;Be&#039;)</span>
+          <span class="diagram-step-text">I&#039;m / You&#039;re / He&#039;s / She&#039;s + a teacher / a student / happy</span>
+        </div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Possessive Word</span>
+          <span class="diagram-step-text">my / your / his / her + name / desk / book / friend</span>
+        </div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Complete Idea</span>
+          <span class="diagram-step-text">She&#039;s an educator, and her lesson is ready.</span>
+        </div>
+        
+      
+    </div>
+  
+
+          <h3 style="font-size: 1.05rem; color: #c4b5fd; margin-top: 1.25rem; margin-bottom: 0.6rem;">🔓 What Unlocks This?</h3>
+          <div class="unlocks-grid">
+            <div class="unlock-item">
+              <strong style="color: #93c5fd;">⚡ Triggers:</strong> Introducing yourself, introducing friends, or naming possessions like rooms, books, and instruments.
+            </div>
+            <div class="unlock-item gold">
+              <strong style="color: #fbbf24;">⭐ Golden Rule:</strong> Use &#039;he&#039;s&#039; / &#039;she&#039;s&#039; for the person. Use &#039;his&#039; / &#039;her&#039; before the noun they own.
+            </div>
+            <div class="unlock-item watch">
+              <strong style="color: #fca5a5;">⚠️ Watch Out:</strong> Do not mix up &#039;he&#039;s&#039; (he is) with &#039;his&#039; (belonging to him). &#039;His&#039; always goes with a noun.
+            </div>
+          </div>
+
+          <div class="formula-badge">
+            📐 [Pronoun + &#039;s / &#039;m / &#039;re] = Person | [my / your / his / her] + Noun = Possession
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 3: CONTROLLED PRACTICE (MIXED, SHUFFLED, SAFE data-* CHECK HANDLERS) -->
+    <section id="stage-3" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 3 • Controlled Practice</span>
+        <h2 class="stage-title">Choose, Complete &amp; Fix</h2>
+        <p class="stage-desc">6 focused items (60 min pace). Check your answer and compare the contrast note.</p>
+
+        <div class="card-nav-header">
+          <div class="stepper" id="s3-stepper">
+            
+              <button type="button" class="step-dot active" data-s3-jump="0">1</button>
+            
+              <button type="button" class="step-dot " data-s3-jump="1">2</button>
+            
+              <button type="button" class="step-dot " data-s3-jump="2">3</button>
+            
+              <button type="button" class="step-dot " data-s3-jump="3">4</button>
+            
+              <button type="button" class="step-dot " data-s3-jump="4">5</button>
+            
+              <button type="button" class="step-dot " data-s3-jump="5">6</button>
+            
+          </div>
+          <button type="button" class="toggle-view-btn" id="btn-toggle-s3-view">View All at Once</button>
+        </div>
+
+        <div id="s3-cards-container">
+          
+            <div class="nav-card s3-card " data-idx="0" data-type="multiple_choice">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 1 of 6</span>
+                <span class="type-badge">Multiple Choice</span>
+              </div>
+              <div class="card-prompt">Elena says: &#039;Hello! ___ a teacher here, and ___ name is Elena.&#039;</div>
+
+              
+                <div class="options-grid">
+                  
+                    <button type="button" class="option-btn" data-correct="false">My / I&#039;m</button>
+                  
+                    <button type="button" class="option-btn" data-correct="true">I&#039;m / my</button>
+                  
+                    <button type="button" class="option-btn" data-correct="false">He&#039;s / his</button>
+                  
+                </div>
+              
+
+              
+
+              
+
+              <button type="button" class="reveal-ans-btn" data-reveal-id="ans-0">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-0">
+                <strong>Best fit:</strong> I&#039;m / my<br>
+                <span>Use &#039;I&#039;m&#039; for the person (I am) and &#039;my&#039; before the noun &#039;name&#039;.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="1" data-type="multiple_choice">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 2 of 6</span>
+                <span class="type-badge">Multiple Choice</span>
+              </div>
+              <div class="card-prompt">Marco is in the music room. &#039;___ a great guitarist, and ___ guitar is red.&#039;</div>
+
+              
+                <div class="options-grid">
+                  
+                    <button type="button" class="option-btn" data-correct="true">He&#039;s / his</button>
+                  
+                    <button type="button" class="option-btn" data-correct="false">She&#039;s / her</button>
+                  
+                    <button type="button" class="option-btn" data-correct="false">His / he&#039;s</button>
+                  
+                </div>
+              
+
+              
+
+              
+
+              <button type="button" class="reveal-ans-btn" data-reveal-id="ans-1">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-1">
+                <strong>Best fit:</strong> He&#039;s / his<br>
+                <span>Use &#039;He&#039;s&#039; (he is) for the person, and &#039;his&#039; for a man&#039;s possession (his guitar).</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="2" data-type="fill_gap">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 3 of 6</span>
+                <span class="type-badge">Fill the Gap</span>
+              </div>
+              <div class="card-prompt">Sofia is in room 2. ___ lesson starts now, and ___ desk is clean.</div>
+
+              
+
+              
+                
+                  <div class="word-bank">
+                    
+                      <button type="button" class="bank-chip" data-target-id="s3-gap-2" data-insert-text="She&#039;s">She&#039;s</button>
+                    
+                      <button type="button" class="bank-chip" data-target-id="s3-gap-2" data-insert-text="His">His</button>
+                    
+                      <button type="button" class="bank-chip" data-target-id="s3-gap-2" data-insert-text="Her">Her</button>
+                    
+                  </div>
+                
+                <div class="input-action-row" style="margin-bottom: 0.65rem;">
+                  <input type="text" class="gap-input" id="s3-gap-2" placeholder="Type or click a form from the bank...">
+                  <button type="button" class="btn-check-inline" data-input-id="s3-gap-2" data-fb-id="s3-fb-2" data-expected="Her" data-explanation="&#039;Her&#039; shows possession for a woman before nouns like &#039;lesson&#039; and &#039;desk&#039;.">Check</button>
+                </div>
+                <div class="inline-feedback" id="s3-fb-2"></div>
+              
+
+              
+
+              <button type="button" class="reveal-ans-btn" data-reveal-id="ans-2">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-2">
+                <strong>Best fit:</strong> Her<br>
+                <span>&#039;Her&#039; shows possession for a woman before nouns like &#039;lesson&#039; and &#039;desk&#039;.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="3" data-type="fill_gap">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 4 of 6</span>
+                <span class="type-badge">Fill the Gap</span>
+              </div>
+              <div class="card-prompt">You talk to Clauder: &#039;Welcome! ___ in my study group.&#039;</div>
+
+              
+
+              
+                
+                  <div class="word-bank">
+                    
+                      <button type="button" class="bank-chip" data-target-id="s3-gap-3" data-insert-text="She&#039;s">She&#039;s</button>
+                    
+                      <button type="button" class="bank-chip" data-target-id="s3-gap-3" data-insert-text="You&#039;re">You&#039;re</button>
+                    
+                      <button type="button" class="bank-chip" data-target-id="s3-gap-3" data-insert-text="Your">Your</button>
+                    
+                  </div>
+                
+                <div class="input-action-row" style="margin-bottom: 0.65rem;">
+                  <input type="text" class="gap-input" id="s3-gap-3" placeholder="Type or click a form from the bank...">
+                  <button type="button" class="btn-check-inline" data-input-id="s3-gap-3" data-fb-id="s3-fb-3" data-expected="You&#039;re" data-explanation="&#039;You&#039;re&#039; is the contraction of &#039;you are&#039;, used to address the person directly.">Check</button>
+                </div>
+                <div class="inline-feedback" id="s3-fb-3"></div>
+              
+
+              
+
+              <button type="button" class="reveal-ans-btn" data-reveal-id="ans-3">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-3">
+                <strong>Best fit:</strong> You&#039;re<br>
+                <span>&#039;You&#039;re&#039; is the contraction of &#039;you are&#039;, used to address the person directly.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="4" data-type="fix_sentence">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 5 of 6</span>
+                <span class="type-badge">Fix the Sentence</span>
+              </div>
+              <div class="card-prompt">Fix the mistake in this sentence:</div>
+
+              
+
+              
+
+              
+                <div class="buggy-box">✏️ <strong>Sentence to fix:</strong> "He is an author and he book is popular."</div>
+                <div class="input-action-row" style="margin-bottom: 0.65rem;">
+                  <input type="text" class="gap-input" id="s3-fix-4" value="He is an author and he book is popular." placeholder="Edit the sentence to fix the mistake...">
+                  <button type="button" class="btn-check-inline" data-input-id="s3-fix-4" data-fb-id="s3-fb-4" data-expected="He is an author and his book is popular." data-explanation="Change &#039;he&#039; to the possessive adjective &#039;his&#039; before the noun &#039;book&#039;.">Check</button>
+                </div>
+                <div class="inline-feedback" id="s3-fb-4"></div>
+              
+
+              <button type="button" class="reveal-ans-btn" data-reveal-id="ans-4">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-4">
+                <strong>Best fit:</strong> He is an author and his book is popular.<br>
+                <span>Change &#039;he&#039; to the possessive adjective &#039;his&#039; before the noun &#039;book&#039;.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="5" data-type="fix_sentence">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 6 of 6</span>
+                <span class="type-badge">Fix the Sentence</span>
+              </div>
+              <div class="card-prompt">Fix the mistake in this sentence:</div>
+
+              
+
+              
+
+              
+                <div class="buggy-box">✏️ <strong>Sentence to fix:</strong> "She name is Clara and she is a student."</div>
+                <div class="input-action-row" style="margin-bottom: 0.65rem;">
+                  <input type="text" class="gap-input" id="s3-fix-5" value="She name is Clara and she is a student." placeholder="Edit the sentence to fix the mistake...">
+                  <button type="button" class="btn-check-inline" data-input-id="s3-fix-5" data-fb-id="s3-fb-5" data-expected="Her name is Clara and she is a student." data-explanation="Change &#039;She&#039; to &#039;Her&#039; because &#039;name&#039; is a noun that needs a possessive word.">Check</button>
+                </div>
+                <div class="inline-feedback" id="s3-fb-5"></div>
+              
+
+              <button type="button" class="reveal-ans-btn" data-reveal-id="ans-5">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-5">
+                <strong>Best fit:</strong> Her name is Clara and she is a student.<br>
+                <span>Change &#039;She&#039; to &#039;Her&#039; because &#039;name&#039; is a noun that needs a possessive word.</span>
+              </div>
+            </div>
+          
+        </div>
+
+        <div class="card-controls" id="s3-card-controls">
+          <button type="button" class="card-nav-btn" id="s3-back-btn" disabled>← Earlier</button>
+          <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s3-counter-label">Item 1 of 6</span>
+          <button type="button" class="card-nav-btn" id="s3-forward-btn" >Continue →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 4: GUIDED TURNS (RAW UNCONJUGATED CUES ONLY — NO SPOILED ANSWERS) -->
+    <section id="stage-4" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 4 • Guided Turns</span>
+        <h2 class="stage-title">Build Your Own Response</h2>
+        <p class="stage-desc">Listen to your teacher's cue and construct a natural 1–2 sentence reply from the raw cues below (conjugate the verbs and combine with the Toolkit yourself).</p>
+
+        <div class="card-nav-header">
+          <div class="stepper" id="s4-stepper">
+            
+              <button type="button" class="step-dot active" data-s4-jump="0">1</button>
+            
+              <button type="button" class="step-dot " data-s4-jump="1">2</button>
+            
+              <button type="button" class="step-dot " data-s4-jump="2">3</button>
+            
+              <button type="button" class="step-dot " data-s4-jump="3">4</button>
+            
+          </div>
+          <button type="button" class="toggle-view-btn" id="btn-toggle-s4-view">View All Turns</button>
+        </div>
+
+        <div id="s4-cards-container">
+          
+            <div class="nav-card s4-card " data-idx="0">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 1 of 4</span>
+                <span class="scenario-group-pill">Live Guided Exchange</span>
+              </div>
+              <div style="font-size: 1.05rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.85rem;">Turn 1: Greet and Introduce Yourself</div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Good morning! Welcome to the literature department.
+              </div>
+              <div class="raw-cues-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #fbbf24; margin-bottom: 0.4rem;">Raw Cues (unconjugated — build your sentence)</div>
+                <ul class="raw-cues-list">
+                  <li>greet / morning</li><li>my name / Clauder</li><li>I / be / literature teacher</li>
+                </ul>
+              </div>
+              
+                <div style="font-size: 0.78rem; color: var(--muted); margin-bottom: 0.3rem;">Toolkit expressions to weave in:</div>
+                <div class="keywords-badge">
+                  <span class="kw-tag">good morning</span><span class="kw-tag">my name is</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="1">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 2 of 4</span>
+                <span class="scenario-group-pill">Live Guided Exchange</span>
+              </div>
+              <div style="font-size: 1.05rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.85rem;">Turn 2: Introduce a Male Friend</div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Nice to meet you, Clauder. Who is that with you?
+              </div>
+              <div class="raw-cues-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #fbbf24; margin-bottom: 0.4rem;">Raw Cues (unconjugated — build your sentence)</div>
+                <ul class="raw-cues-list">
+                  <li>this / friend / Marco</li><li>he / be / music teacher</li><li>his class / room 3</li>
+                </ul>
+              </div>
+              
+                <div style="font-size: 0.78rem; color: var(--muted); margin-bottom: 0.3rem;">Toolkit expressions to weave in:</div>
+                <div class="keywords-badge">
+                  <span class="kw-tag">this is my friend</span><span class="kw-tag">nice to meet you</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="2">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 3 of 4</span>
+                <span class="scenario-group-pill">Live Guided Exchange</span>
+              </div>
+              <div style="font-size: 1.05rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.85rem;">Turn 3: Introduce a Female Colleague</div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Wonderful. And who is the woman with the notebook?
+              </div>
+              <div class="raw-cues-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #fbbf24; margin-bottom: 0.4rem;">Raw Cues (unconjugated — build your sentence)</div>
+                <ul class="raw-cues-list">
+                  <li>she / be / Sofia</li><li>she / be / coach</li><li>her project / reading skills</li>
+                </ul>
+              </div>
+              
+                <div style="font-size: 0.78rem; color: var(--muted); margin-bottom: 0.3rem;">Toolkit expressions to weave in:</div>
+                <div class="keywords-badge">
+                  <span class="kw-tag">this is my friend</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="3">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 4 of 4</span>
+                <span class="scenario-group-pill">Live Guided Exchange</span>
+              </div>
+              <div style="font-size: 1.05rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.85rem;">Turn 4: Leave for Class and Say Good-bye</div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Great! The bell is ringing for the first session.
+              </div>
+              <div class="raw-cues-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #fbbf24; margin-bottom: 0.4rem;">Raw Cues (unconjugated — build your sentence)</div>
+                <ul class="raw-cues-list">
+                  <li>time / class</li><li>wish / good day</li><li>see / later</li>
+                </ul>
+              </div>
+              
+                <div style="font-size: 0.78rem; color: var(--muted); margin-bottom: 0.3rem;">Toolkit expressions to weave in:</div>
+                <div class="keywords-badge">
+                  <span class="kw-tag">have a good day</span><span class="kw-tag">see you later</span>
+                </div>
+              
+            </div>
+          
+        </div>
+
+        <div class="card-controls" id="s4-card-controls">
+          <button type="button" class="card-nav-btn" id="s4-back-btn" disabled>← Earlier</button>
+          <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s4-counter-label">Turn 1 of 4</span>
+          <button type="button" class="card-nav-btn" id="s4-forward-btn" >Continue →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 5: OPEN TALK + LIVE CHECKLIST (NO TEACHER DEBRIEF) -->
+    <section id="stage-5" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 5 • Open Talk (60 min)</span>
+        <h2 class="stage-title">Real-Life Conversation</h2>
+
+        <div class="open-talk-layout">
+          <div>
+            <div class="case-box">
+              You are at a local arts and education meetup. You meet another educator, introduce yourself, talk about two colleagues (one man, one woman), and say good-bye before heading to a workshop.
+            </div>
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: #93c5fd; margin-bottom: 0.75rem;">Conversation Triggers:</h3>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">1.</strong> Greet your partner, give your name, and say what you do.
+              </div>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">2.</strong> Introduce a friend who loves music and mention his class or instrument.
+              </div>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">3.</strong> Talk about a female colleague who loves books and mention her project, then say a warm good-bye.
+              </div>
+            
+          </div>
+
+          <div class="checklist-panel">
+            <div class="checklist-header">
+              <h3 style="font-size: 1rem; font-weight: 700; color: #c4b5fd;">✅ Live Speaking Checklist</h3>
+              <span class="checklist-progress" id="checklist-progress">0 / 6 used</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 0.85rem;">
+              Check off patterns and expressions as you use them naturally:
+            </p>
+            <div id="speaking-checklist">
+              
+                <label class="check-item" id="chk-row-0">
+                  <input type="checkbox" data-chk-idx="0">
+                  <span>Use &#039;good morning&#039; or &#039;nice to meet you&#039;</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-1">
+                  <input type="checkbox" data-chk-idx="1">
+                  <span>Use &#039;my name is&#039; and &#039;I&#039;m&#039;</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-2">
+                  <input type="checkbox" data-chk-idx="2">
+                  <span>Introduce a friend with &#039;this is my friend&#039;</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-3">
+                  <input type="checkbox" data-chk-idx="3">
+                  <span>Use &#039;he&#039;s&#039; and &#039;his&#039; correctly for a male friend</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-4">
+                  <input type="checkbox" data-chk-idx="4">
+                  <span>Use &#039;she&#039;s&#039; and &#039;her&#039; correctly for a female colleague</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-5">
+                  <input type="checkbox" data-chk-idx="5">
+                  <span>Say good-bye with &#039;have a good day&#039; or &#039;see you later&#039;</span>
+                </label>
+              
+            </div>
+
+            
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OPTIONAL LISTENING -->
+    
+  </main>
+
+  <script>
+    // ==========================================
+    // NATIVE ELT LIVE INTEGRATION API (window)
+    // ==========================================
+    const stages = Array.from(document.querySelectorAll('.slide-stage'));
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+
+    window.currentSlide = 1;
+
+    window.show = function(indexBase0) {
+      const idx = Math.max(0, Math.min(stages.length - 1, Number(indexBase0) || 0));
+      stages.forEach((s, i) => s.classList.toggle('active', i === idx));
+      tabBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+      window.currentSlide = idx + 1;
+      const counterEl = document.getElementById('counter');
+      if (counterEl) {
+        counterEl.textContent = window.currentSlide + ' / ' + stages.length;
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.goToSlide = function(numBase1) {
+      window.show((Number(numBase1) || 1) - 1);
+    };
+
+    window.next = function() {
+      if (window.currentSlide < stages.length) {
+        window.show(window.currentSlide);
+      }
+    };
+
+    window.prev = function() {
+      if (window.currentSlide > 1) {
+        window.show(window.currentSlide - 2);
+      }
+    };
+
+    tabBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => window.show(idx));
+    });
+
+    window.show(0);
+
+    // ==========================================
+    // STAGE 2: REVEAL PATTERN & WHAT UNLOCKS THIS
+    // ==========================================
+    const btnToggleTakeaway = document.getElementById('btn-toggle-takeaway');
+    if (btnToggleTakeaway) {
+      btnToggleTakeaway.addEventListener('click', () => {
+        const box = document.getElementById('box-takeaway');
+        if (!box) return;
+        const isOpen = box.style.display === 'block';
+        box.style.display = isOpen ? 'none' : 'block';
+        btnToggleTakeaway.innerHTML = isOpen
+          ? '💡 Show Pattern &amp; What Unlocks This?'
+          : '🙈 Hide Pattern &amp; What Unlocks This?';
+      });
+    }
+
+    // ==========================================
+    // SAFE DATA-ATTRIBUTE HANDLERS FOR ALL CHECK & WORD BANK BUTTONS
+    // ==========================================
+    const activeInputs = {};
+    document.querySelectorAll('.gap-input[data-scope]').forEach(inp => {
+      inp.addEventListener('focus', () => {
+        activeInputs[inp.dataset.scope] = inp;
+      });
+    });
+
+    document.querySelectorAll('.bank-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const text = chip.dataset.insertText || chip.textContent || '';
+        const targetId = chip.dataset.targetId;
+        const scope = chip.dataset.scope;
+        let target = null;
+        if (targetId) {
+          target = document.getElementById(targetId);
+        } else if (scope) {
+          target = activeInputs[scope] || document.querySelector('.' + scope + '-input');
+        }
+        if (target) {
+          target.value = text;
+          target.focus();
+        }
+      });
+    });
+
+    function normalizeAnswer(str) {
+      return String(str || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[“”"'.,!?;:]/g, '')
+        .replace(/s+/g, ' ');
+    }
+
+    document.querySelectorAll('.btn-check-inline').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const inputEl = document.getElementById(btn.dataset.inputId);
+        const fbEl = document.getElementById(btn.dataset.fbId);
+        if (!inputEl || !fbEl) return;
+
+        const expected = btn.dataset.expected || '';
+        const explanation = btn.dataset.explanation || '';
+        const isRight = normalizeAnswer(inputEl.value) === normalizeAnswer(expected);
+
+        fbEl.style.display = 'block';
+        fbEl.textContent = '';
+
+        const statusStrong = document.createElement('strong');
+        if (isRight) {
+          fbEl.style.background = 'rgba(16, 185, 129, 0.16)';
+          fbEl.style.color = '#6ee7b7';
+          statusStrong.textContent = '✔ Correct! ';
+          fbEl.appendChild(statusStrong);
+        } else {
+          fbEl.style.background = 'rgba(239, 68, 68, 0.16)';
+          fbEl.style.color = '#fca5a5';
+          fbEl.appendChild(document.createTextNode('✘ Best fit: '));
+          statusStrong.textContent = expected;
+          fbEl.appendChild(statusStrong);
+          fbEl.appendChild(document.createTextNode('. '));
+        }
+
+        if (explanation) {
+          const em = document.createElement('em');
+          em.textContent = explanation;
+          fbEl.appendChild(em);
+        }
+      });
+    });
+
+    // ==========================================
+    // STAGE 3: CONTROLLED PRACTICE CARDS
+    // ==========================================
+    let currentPracticeIdx = 0;
+    let practiceViewAll = false;
+    const s3Cards = Array.from(document.querySelectorAll('.s3-card'));
+    const s3Dots = Array.from(document.querySelectorAll('#s3-stepper .step-dot'));
+
+    function updatePracticeUI() {
+      const controls = document.getElementById('s3-card-controls');
+      if (practiceViewAll) {
+        s3Cards.forEach(c => c.classList.remove('card-hidden'));
+        if (controls) controls.style.display = 'none';
+        s3Dots.forEach(d => d.classList.remove('active'));
+      } else {
+        if (controls) controls.style.display = 'flex';
+        s3Cards.forEach((c, i) => c.classList.toggle('card-hidden', i !== currentPracticeIdx));
+        s3Dots.forEach((d, i) => d.classList.toggle('active', i === currentPracticeIdx));
+        const backBtn = document.getElementById('s3-back-btn');
+        const fwdBtn = document.getElementById('s3-forward-btn');
+        const lbl = document.getElementById('s3-counter-label');
+        if (backBtn) backBtn.disabled = currentPracticeIdx === 0;
+        if (fwdBtn) fwdBtn.disabled = currentPracticeIdx >= s3Cards.length - 1;
+        if (lbl) lbl.textContent = 'Item ' + (currentPracticeIdx + 1) + ' of ' + s3Cards.length;
+      }
+    }
+
+    s3Dots.forEach((dot, idx) => {
+      dot.addEventListener('click', () => {
+        currentPracticeIdx = idx;
+        if (practiceViewAll) {
+          practiceViewAll = false;
+          document.getElementById('btn-toggle-s3-view').textContent = 'View All at Once';
+        }
+        updatePracticeUI();
+      });
+    });
+    const s3Back = document.getElementById('s3-back-btn');
+    const s3Fwd = document.getElementById('s3-forward-btn');
+    const s3Toggle = document.getElementById('btn-toggle-s3-view');
+    if (s3Back) s3Back.addEventListener('click', () => { if (currentPracticeIdx > 0) { currentPracticeIdx--; updatePracticeUI(); } });
+    if (s3Fwd) s3Fwd.addEventListener('click', () => { if (currentPracticeIdx < s3Cards.length - 1) { currentPracticeIdx++; updatePracticeUI(); } });
+    if (s3Toggle) s3Toggle.addEventListener('click', () => {
+      practiceViewAll = !practiceViewAll;
+      s3Toggle.textContent = practiceViewAll ? 'Card by Card View' : 'View All at Once';
+      updatePracticeUI();
+    });
+
+    // ==========================================
+    // STAGE 4: GUIDED TURNS CARDS
+    // ==========================================
+    let currentTurnIdx = 0;
+    let turnViewAll = false;
+    const s4Cards = Array.from(document.querySelectorAll('.s4-card'));
+    const s4Dots = Array.from(document.querySelectorAll('#s4-stepper .step-dot'));
+
+    function updateTurnUI() {
+      const controls = document.getElementById('s4-card-controls');
+      if (turnViewAll) {
+        s4Cards.forEach(c => c.classList.remove('card-hidden'));
+        if (controls) controls.style.display = 'none';
+        s4Dots.forEach(d => d.classList.remove('active'));
+      } else {
+        if (controls) controls.style.display = 'flex';
+        s4Cards.forEach((c, i) => c.classList.toggle('card-hidden', i !== currentTurnIdx));
+        s4Dots.forEach((d, i) => d.classList.toggle('active', i === currentTurnIdx));
+        const backBtn = document.getElementById('s4-back-btn');
+        const fwdBtn = document.getElementById('s4-forward-btn');
+        const lbl = document.getElementById('s4-counter-label');
+        if (backBtn) backBtn.disabled = currentTurnIdx === 0;
+        if (fwdBtn) fwdBtn.disabled = currentTurnIdx >= s4Cards.length - 1;
+        if (lbl) lbl.textContent = 'Turn ' + (currentTurnIdx + 1) + ' of ' + s4Cards.length;
+      }
+    }
+
+    s4Dots.forEach((dot, idx) => {
+      dot.addEventListener('click', () => {
+        currentTurnIdx = idx;
+        if (turnViewAll) {
+          turnViewAll = false;
+          document.getElementById('btn-toggle-s4-view').textContent = 'View All Turns';
+        }
+        updateTurnUI();
+      });
+    });
+    const s4Back = document.getElementById('s4-back-btn');
+    const s4Fwd = document.getElementById('s4-forward-btn');
+    const s4Toggle = document.getElementById('btn-toggle-s4-view');
+    if (s4Back) s4Back.addEventListener('click', () => { if (currentTurnIdx > 0) { currentTurnIdx--; updateTurnUI(); } });
+    if (s4Fwd) s4Fwd.addEventListener('click', () => { if (currentTurnIdx < s4Cards.length - 1) { currentTurnIdx++; updateTurnUI(); } });
+    if (s4Toggle) s4Toggle.addEventListener('click', () => {
+      turnViewAll = !turnViewAll;
+      s4Toggle.textContent = turnViewAll ? 'Turn by Turn View' : 'View All Turns';
+      updateTurnUI();
+    });
+
+    // Interactive Multiple Choice & Answer Reveal
+    document.querySelectorAll('.option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isCorrect = btn.dataset.correct === 'true';
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+      });
+    });
+
+    document.querySelectorAll('.reveal-ans-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const el = document.getElementById(btn.dataset.revealId);
+        if (el) el.style.display = el.style.display === 'block' ? 'none' : 'block';
+      });
+    });
+
+    // ==========================================
+    // STAGE 5: INTERACTIVE SPEAKING CHECKLIST
+    // ==========================================
+    document.querySelectorAll('#speaking-checklist input[type="checkbox"]').forEach(chk => {
+      chk.addEventListener('change', () => {
+        const row = document.getElementById('chk-row-' + chk.dataset.chkIdx);
+        if (row) row.classList.toggle('checked', chk.checked);
+        const total = document.querySelectorAll('#speaking-checklist input[type="checkbox"]').length;
+        const checkedCount = document.querySelectorAll('#speaking-checklist input[type="checkbox"]:checked').length;
+        const progEl = document.getElementById('checklist-progress');
+        if (progEl) progEl.textContent = checkedCount + ' / ' + total + ' used';
+      });
+    });
+  </script>
+</body>
+</html>

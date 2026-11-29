@@ -1,0 +1,25 @@
+{
+  "lesson_id": "lesson_1795823613031_7c7006",
+  "student_id": 3,
+  "student_name": "Clauder Rojas",
+  "student_type": "individual",
+  "milestone_id": "B2-02",
+  "cefr_level": "B2",
+  "functional_cluster": "analysis_deduction",
+  "target_grammar": "Modals of deduction in the past (must have, might have, can't have + pp)",
+  "target_vocabulary": [
+    "root cause",
+    "rule out",
+    "point to",
+    "overlook a detail",
+    "jump to conclusions",
+    "in hindsight",
+    "leave room for doubt"
+  ],
+  "oral_prompts": [
+    "Reflect on a lesson or workshop that didn't go as planned: what must have happened behind the scenes?",
+    "When a student suddenly stops participating, what possibilities might have caused the change before you jump to conclusions?",
+    "In literary analysis or personal growth, why is it valuable to identify the root cause of human error rather than looking for quick blame?"
+  ],
+  "generated_at": "2026-11-27T23:53:33.041Z"
+}

@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Making Key Points Hit Harder — Presentation Deck</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --card-inner: #0f172a;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; line-height: 1.6; }
+    
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; flex-direction: column; gap: 0.2rem; }
+    .brand-top { display: flex; align-items: center; gap: 0.65rem; }
+    .badge-code { background: var(--primary); color: white; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.8rem; letter-spacing: 0.05em; }
+    .lesson-title { font-size: 1.15rem; font-weight: 700; color: var(--text); }
+    .lesson-subtitle { font-size: 0.84rem; color: var(--muted); }
+    
+    .nav-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.4rem 0.85rem;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--primary); background: rgba(59, 130, 246, 0.08); }
+    .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35); }
+
+    main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2.25rem 1.5rem; }
+    .slide-stage { display: none; width: 100%; max-width: 960px; animation: fadeIn 0.25s ease; }
+    .slide-stage.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .deck-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.25rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .stage-pill { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #c4b5fd; background: rgba(139, 92, 246, 0.18); border: 1px solid rgba(139, 92, 246, 0.3); padding: 0.25rem 0.65rem; border-radius: 6px; margin-bottom: 0.75rem; }
+    .stage-title { font-size: 1.55rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--text); }
+    .stage-desc { font-size: 0.96rem; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.6; }
+
+    /* Stage 1: Contrast Pairs & Guided Discovery */
+    .pairs-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+    .pair-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .pair-line { display: flex; align-items: flex-start; gap: 0.85rem; font-size: 1.02rem; }
+    .pair-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      min-width: 90px;
+      text-align: center;
+      margin-top: 0.15rem;
+    }
+    .pair-label.std { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
+    .pair-label.foc { background: rgba(59, 130, 246, 0.25); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
+    .pair-text.foc { font-weight: 600; color: #f8fafc; }
+
+    .discovery-box {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fef3c7;
+      border-radius: 10px;
+      padding: 1.25rem 1.35rem;
+      margin-bottom: 1.5rem;
+    }
+    .discovery-title { font-size: 0.95rem; font-weight: 700; color: #fbbf24; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem; }
+    .discovery-list { padding-left: 1.35rem; font-size: 0.95rem; line-height: 1.6; color: #fde68a; }
+
+    .btn-reveal-takeaway {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+    }
+    .btn-reveal-takeaway:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); }
+
+    .takeaway-content {
+      display: none;
+      margin-top: 1.5rem;
+      padding: 1.5rem;
+      background: var(--card-inner);
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      border-radius: 12px;
+      animation: fadeIn 0.3s ease;
+    }
+    .unlocks-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; margin-top: 1rem; }
+    .unlock-item { background: rgba(30, 41, 59, 0.6); padding: 0.85rem 1.1rem; border-radius: 8px; border-left: 4px solid var(--primary); font-size: 0.92rem; }
+    .unlock-item.gold { border-left-color: #fbbf24; }
+    .unlock-item.watch { border-left-color: #f87171; }
+    .formula-badge { background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(139, 92, 246, 0.15)); border: 1px solid var(--accent); padding: 0.85rem 1.15rem; border-radius: 8px; text-align: center; font-size: 1.05rem; font-weight: 700; color: #c4b5fd; margin-top: 1.15rem; }
+
+    /* Stage 2: Navigable Practice Cards */
+    .s2-nav-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
+    .s2-stepper { display: flex; gap: 0.4rem; align-items: center; }
+    .s2-dot { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-inner); color: var(--muted); font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
+    .s2-dot.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .s2-toggle-view { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 0.35rem 0.75rem; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .s2-toggle-view:hover { color: var(--text); border-color: var(--primary); }
+
+    .s2-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; }
+    .s2-card.card-hidden { display: none; }
+    .s2-prompt { font-size: 1.1rem; font-weight: 600; margin-bottom: 1.15rem; color: #f8fafc; }
+    .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.65rem; margin-bottom: 1rem; }
+    .option-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+    }
+    .option-btn:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.08); }
+    .option-btn.correct { background: rgba(16, 185, 129, 0.25); border-color: var(--success); color: #6ee7b7; font-weight: 600; }
+    .option-btn.wrong { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fca5a5; }
+    .reveal-ans-btn { background: transparent; border: 1px dashed var(--muted); color: var(--muted); font-size: 0.8rem; padding: 0.35rem 0.75rem; border-radius: 5px; cursor: pointer; transition: all 0.2s; }
+    .reveal-ans-btn:hover { border-color: #93c5fd; color: #93c5fd; }
+    .ans-box { display: none; margin-top: 0.75rem; font-size: 0.88rem; color: #6ee7b7; padding: 0.75rem 1rem; background: rgba(16, 185, 129, 0.12); border-radius: 6px; border-left: 3px solid var(--success); line-height: 1.5; }
+
+    .s2-card-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+    .card-nav-btn { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.45rem 1rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .card-nav-btn:hover:not(:disabled) { background: var(--primary); border-color: var(--primary); }
+    .card-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Stage 3: Applied Situations */
+    .roleplay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: 1rem; }
+    @media (max-width: 768px) { .roleplay-grid { grid-template-columns: 1fr; } }
+    .role-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
+    .role-title { font-size: 1.15rem; font-weight: 700; color: #93c5fd; }
+    .role-context { font-size: 0.92rem; color: var(--muted); line-height: 1.5; }
+    .role-prompt { font-size: 0.92rem; color: #fde68a; background: rgba(245, 158, 11, 0.1); padding: 0.65rem 0.85rem; border-radius: 6px; }
+    .role-details { font-size: 0.88rem; line-height: 1.5; color: #e2e8f0; }
+    .role-details strong { color: #cbd5e1; }
+    .keywords-badge { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+    .kw-tag { background: rgba(139, 92, 246, 0.2); color: #d8b4fe; font-size: 0.78rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 5px; }
+
+    /* Stage 4: Free Production */
+    .case-box { background: rgba(59, 130, 246, 0.08); border: 1px solid var(--primary); padding: 1.5rem; border-radius: 12px; margin-bottom: 1.5rem; font-size: 1.05rem; line-height: 1.6; }
+    .directives-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.75rem; color: #93c5fd; }
+    .directives-list { padding-left: 1.35rem; font-size: 1rem; color: var(--text); line-height: 1.7; }
+
+    /* Reading & Dialogue */
+    .reading-box { background: var(--card-inner); padding: 1.5rem; border-radius: 10px; line-height: 1.7; font-size: 1rem; margin-bottom: 1.5rem; border: 1px solid var(--border); }
+    .dialogue-box { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; background: var(--card-inner); padding: 1.25rem; border-radius: 10px; border: 1px solid var(--border); }
+    .dialogue-row { display: flex; gap: 0.85rem; font-size: 0.98rem; line-height: 1.5; }
+    .speaker-name { font-weight: 700; color: #93c5fd; min-width: 85px; }
+    .emotion-cue { font-size: 0.8rem; color: #fbbf24; font-style: italic; min-width: 95px; }
+
+    footer {
+      background: var(--card-bg);
+      border-top: 1px solid var(--border);
+      padding: 0.85rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .footer-btn { background: var(--card-inner); border: 1px solid var(--border); color: var(--text); padding: 0.45rem 1.15rem; border-radius: 7px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .footer-btn:hover { background: var(--primary); border-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-top">
+        <span class="badge-code">B2-05</span>
+        <span class="lesson-title">Making Key Points Hit Harder</span>
+      </div>
+      <span class="lesson-subtitle">Learn how to emphasize priority ideas naturally so your team knows exactly what matters most.</span>
+    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-target="stage-1">1. Discovery</button>
+      <button class="tab-btn" data-target="stage-reading">Reading</button>
+      <button class="tab-btn" data-target="stage-listening">Listening</button>
+      <button class="tab-btn" data-target="stage-2">2. Controlled</button>
+      <button class="tab-btn" data-target="stage-3">3. Semi-Controlled</button>
+      <button class="tab-btn" data-target="stage-4">4. Free Production</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ETAPA 1: GUIDED DISCOVERY -->
+    <section id="stage-1" class="slide-stage active">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 1 • Guided Discovery</span>
+        <h2 class="stage-title">Making Key Points Hit Harder</h2>
+        <p class="stage-desc">In project meetings, team members often present long lists of updates. How can you make your single most crucial point stand out immediately?</p>
+
+        <!-- Parte A: 2 Pares Contrastados -->
+        <div class="pairs-grid">
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">We need to align on the Q3 launch date before talking about design.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">With Focus</span>
+                <span class="pair-text foc">"What we really need to align on first is the Q3 launch date."</span>
+              </div>
+            </div>
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">I called this meeting to resolve the budget bottleneck.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">With Focus</span>
+                <span class="pair-text foc">"The main reason I called this meeting was to resolve the budget bottleneck."</span>
+              </div>
+            </div>
+          
+        </div>
+
+        <!-- Preguntas de Observación Guiada -->
+        <div class="discovery-box">
+          <div class="discovery-title">🤔 Guided Discovery (Notice &amp; Discuss with your teacher):</div>
+          <ol class="discovery-list">
+            <li>Notice the opening words of each second sentence. What words were added at the very start?</li><li>How does the listener feel when hearing the second sentence compared to the first?</li>
+          </ol>
+        </div>
+
+        <!-- Parte B: Revelación interactiva -->
+        <button class="btn-reveal-takeaway" id="btn-toggle-takeaway" onclick="toggleTakeaway()">
+          💡 Show Pattern &amp; Key Takeaway
+        </button>
+
+        <div class="takeaway-content" id="box-takeaway">
+          <h3 style="font-size: 1.1rem; color: #93c5fd; margin-bottom: 0.5rem;">How it works:</h3>
+          <p style="font-size: 0.95rem; line-height: 1.6; color: #e2e8f0; margin-bottom: 1rem;">
+            How it works: Start with a starter clause like &quot;What we need...&quot; or &quot;The thing that matters most is...&quot; to build immediate curiosity, then place your key message right after the verb &quot;is / was&quot;.
+          </p>
+
+          <div class="unlocks-grid">
+            <div class="unlock-item">
+              <strong style="color: #93c5fd;">⚡ Triggers:</strong> Use starter expressions such as &quot;What we need is...&quot;, &quot;The reason why...&quot;, or &quot;All we want to avoid is...&quot;.
+            </div>
+            <div class="unlock-item gold">
+              <strong style="color: #fbbf24;">⭐ Golden Rule:</strong> Put the introductory focus phrase first, followed by &quot;is / was&quot; + your key message.
+            </div>
+            <div class="unlock-item watch">
+              <strong style="color: #fca5a5;">⚠️ Watch Out:</strong> Do not use this for every minor sentence. Reserve it for 1 or 2 critical takeaways in your discussion.
+            </div>
+          </div>
+
+          <div class="formula-badge">
+            📐 What / The reason why + [Subject + Verb] + is/was + [Key Focus Point]
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OPTIONAL READING -->
+    
+    <section id="stage-reading" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Optional Module • In-Context Reading</span>
+        <h2 class="stage-title">Project Memo: Clear Priorities for Q3</h2>
+        <div class="reading-box">
+          Over the past sprint, several cross-functional teams reported communication bottlenecks. While overall output volume remains high, revision cycles took longer than expected. What we need right now is not more meetings, but crisper alignment on our top two deliverables. The reason leadership is introducing weekly focus check-ins is to remove blockers before they affect delivery. By clarifying ownership early, every squad can move forward with confidence and maintain our quality standards.
+        </div>
+        <h4 style="color: #93c5fd; margin-bottom: 0.65rem; font-size: 1.05rem;">Analysis Questions:</h4>
+        <ol style="padding-left: 1.35rem; font-size: 0.95rem; color: var(--muted); line-height: 1.6;">
+          <li>According to the memo, what does the team need right now instead of more meetings?</li><li>What is the main reason leadership is introducing weekly focus check-ins?</li>
+        </ol>
+      </div>
+    </section>
+    
+
+    <!-- OPTIONAL LISTENING -->
+    
+    <section id="stage-listening" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Optional Module • Audio &amp; Expressive Dialogue</span>
+        <h2 class="stage-title">Conversation: Clarifying the Next Milestone</h2>
+        <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem;">Two project leads discuss conflicting priorities before a stakeholder review.</p>
+        
+        <div class="dialogue-box">
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Alex</span>
+              <span class="emotion-cue">[diplomatic]</span>
+              <span>"Thanks for meeting on short notice. We have a lot of items on the agenda today."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Jordan</span>
+              <span class="emotion-cue">[focused]</span>
+              <span>"Agreed. What we really need to solve in this call is the database migration timeline."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Alex</span>
+              <span class="emotion-cue">[thoughtful]</span>
+              <span>"I agree. The reason I flagged it yesterday is that the QA team needs two full days of testing."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Jordan</span>
+              <span class="emotion-cue">[collaborative]</span>
+              <span>"That makes sense. What matters most is shipping a stable version, not rushing the release."</span>
+            </div>
+          
+        </div>
+
+        <div style="margin-top: 1.25rem;">
+          <h4 style="color: #93c5fd; font-size: 0.95rem; margin-bottom: 0.45rem;">Follow-up Discussion:</h4>
+          <ul style="padding-left: 1.35rem; font-size: 0.9rem; color: var(--muted); line-height: 1.6;">
+            <li>How does Jordan immediately direct the conversation to the most important topic?</li><li>What shared priority do Alex and Jordan agree on?</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    
+
+    <!-- ETAPA 2: CONTROLLED PRACTICE (CARDS) -->
+    <section id="stage-2" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 2 • Controlled Practice</span>
+        <h2 class="stage-title">Pattern Automation &amp; Accuracy</h2>
+        <p class="stage-desc">5 quick items to build spontaneous recall. Test your intuition before revealing the answer.</p>
+
+        <div class="s2-nav-header">
+          <div class="s2-stepper" id="s2-stepper">
+            
+              <button class="s2-dot active" onclick="goToS2Card(0)">1</button>
+            
+              <button class="s2-dot " onclick="goToS2Card(1)">2</button>
+            
+              <button class="s2-dot " onclick="goToS2Card(2)">3</button>
+            
+              <button class="s2-dot " onclick="goToS2Card(3)">4</button>
+            
+              <button class="s2-dot " onclick="goToS2Card(4)">5</button>
+            
+          </div>
+          <button class="s2-toggle-view" id="btn-toggle-s2-view" onclick="toggleS2ViewMode()">View All at Once</button>
+        </div>
+
+        <div class="s2-cards-container" id="s2-cards-container">
+          
+            <div class="s2-card " data-idx="0">
+              <div class="s2-prompt">1. ___ we really need to finalize by Friday is the revised vendor contract.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">That</button>
+                  
+                    <button class="option-btn" data-correct="true">What</button>
+                  
+                    <button class="option-btn" data-correct="false">Which</button>
+                  
+                </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem;">
+                <button class="reveal-ans-btn" onclick="toggleAnswer('ans-0')">👁️ Reveal Answer &amp; Note</button>
+                <span style="font-size: 0.78rem; color: var(--muted);">Item 1 of 5</span>
+              </div>
+              <div class="ans-box" id="ans-0">
+                <strong>Answer:</strong> What<br>
+                <span>Use &#039;What&#039; as a focus starter to highlight the essential deliverable.</span>
+              </div>
+            </div>
+          
+            <div class="s2-card card-hidden" data-idx="1">
+              <div class="s2-prompt">2. Select the sentence that places maximum emphasis on the budget constraint:</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">The budget is somewhat tight for this quarter.</button>
+                  
+                    <button class="option-btn" data-correct="true">What worries our team most is the tight quarterly budget.</button>
+                  
+                    <button class="option-btn" data-correct="false">We have a budget that seems tight.</button>
+                  
+                </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem;">
+                <button class="reveal-ans-btn" onclick="toggleAnswer('ans-1')">👁️ Reveal Answer &amp; Note</button>
+                <span style="font-size: 0.78rem; color: var(--muted);">Item 2 of 5</span>
+              </div>
+              <div class="ans-box" id="ans-1">
+                <strong>Answer:</strong> What worries our team most is the tight quarterly budget.<br>
+                <span>Starting with &#039;What worries our team most is...&#039; clearly isolates and spotlights the core problem.</span>
+              </div>
+            </div>
+          
+            <div class="s2-card card-hidden" data-idx="2">
+              <div class="s2-prompt">3. Transform into an emphatic opener: &quot;We only want clear communication between teams.&quot;</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">All we want is clear communication between teams.</button>
+                  
+                    <button class="option-btn" data-correct="false">Clear communication is what everyone wants.</button>
+                  
+                    <button class="option-btn" data-correct="false">We want nothing except communication.</button>
+                  
+                </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem;">
+                <button class="reveal-ans-btn" onclick="toggleAnswer('ans-2')">👁️ Reveal Answer &amp; Note</button>
+                <span style="font-size: 0.78rem; color: var(--muted);">Item 3 of 5</span>
+              </div>
+              <div class="ans-box" id="ans-2">
+                <strong>Answer:</strong> All we want is clear communication between teams.<br>
+                <span>&#039;All we want is...&#039; creates a crisp, direct summary of your core requirement.</span>
+              </div>
+            </div>
+          
+            <div class="s2-card card-hidden" data-idx="3">
+              <div class="s2-prompt">4. Find the most natural version without awkward over-complication:</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">What the reason I called you is for a status update.</button>
+                  
+                    <button class="option-btn" data-correct="true">The reason I reached out is to get a quick status update.</button>
+                  
+                    <button class="option-btn" data-correct="false">The thing reason that I called is status updates.</button>
+                  
+                </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem;">
+                <button class="reveal-ans-btn" onclick="toggleAnswer('ans-3')">👁️ Reveal Answer &amp; Note</button>
+                <span style="font-size: 0.78rem; color: var(--muted);">Item 4 of 5</span>
+              </div>
+              <div class="ans-box" id="ans-3">
+                <strong>Answer:</strong> The reason I reached out is to get a quick status update.<br>
+                <span>Keep the starter clean: &#039;The reason I reached out is...&#039; without doubling unnecessary words.</span>
+              </div>
+            </div>
+          
+            <div class="s2-card card-hidden" data-idx="4">
+              <div class="s2-prompt">5. The person ___ approved the final deployment schedule was the VP of Engineering.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">who</button>
+                  
+                    <button class="option-btn" data-correct="false">which</button>
+                  
+                    <button class="option-btn" data-correct="false">what</button>
+                  
+                </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem;">
+                <button class="reveal-ans-btn" onclick="toggleAnswer('ans-4')">👁️ Reveal Answer &amp; Note</button>
+                <span style="font-size: 0.78rem; color: var(--muted);">Item 5 of 5</span>
+              </div>
+              <div class="ans-box" id="ans-4">
+                <strong>Answer:</strong> who<br>
+                <span>When putting emphasis on a specific decision-maker, use &#039;The person who...&#039;.</span>
+              </div>
+            </div>
+          
+        </div>
+
+        <div class="s2-card-controls" id="s2-card-controls">
+          <button class="card-nav-btn" id="s2-prev-btn" onclick="navS2Card(-1)" disabled>← Previous Item</button>
+          <button class="card-nav-btn" id="s2-next-btn" onclick="navS2Card(1)">Next Item →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ETAPA 3: SEMI-CONTROLLED (NO TIMERS) -->
+    <section id="stage-3" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 3 • Semi-Controlled Practice</span>
+        <h2 class="stage-title">Applied Situations &amp; Role-Plays</h2>
+        <p class="stage-desc">Use the target structure and key expressions naturally in these two realistic workplace scenarios.</p>
+        
+        <div class="roleplay-grid">
+          
+            <div class="role-card">
+              <div>
+                <div class="role-title">Aligning on Delivery Scope</div>
+                <p class="role-context" style="margin-top: 0.4rem;">Your team received 5 feature requests, but you only have capacity to deliver 2 this sprint.</p>
+                <p class="role-prompt" style="margin-top: 0.65rem;">Explain your priority to your partner using a focus structure and 2 key expressions.</p>
+              </div>
+
+              <div class="role-details">
+                <p style="margin-bottom: 0.35rem;"><strong>Role A:</strong> Carlos Méndez (Engineering Manager)</p>
+                <p style="margin-bottom: 0.5rem;"><strong>Role B:</strong> Senior Stakeholder / Teacher</p>
+                <div style="border-top: 1px solid var(--border); padding-top: 0.65rem; font-size: 0.82rem; color: #93c5fd;">
+                  <strong>Target Structure:</strong> Start with: &quot;What we really need to prioritize is...&quot;
+                </div>
+                <div class="keywords-badge">
+                  <span class="kw-tag">trade-off</span><span class="kw-tag">core deliverable</span><span class="kw-tag">streamline</span>
+                </div>
+              </div>
+            </div>
+          
+            <div class="role-card">
+              <div>
+                <div class="role-title">Addressing an Unrealistic Deadline</div>
+                <p class="role-context" style="margin-top: 0.4rem;">A client asked to move the project launch forward by three weeks without reducing scope.</p>
+                <p class="role-prompt" style="margin-top: 0.65rem;">Politely reset expectations by clearly identifying what is and isn&#039;t realistic.</p>
+              </div>
+
+              <div class="role-details">
+                <p style="margin-bottom: 0.35rem;"><strong>Role A:</strong> Carlos Méndez (Engineering Manager)</p>
+                <p style="margin-bottom: 0.5rem;"><strong>Role B:</strong> Senior Stakeholder / Teacher</p>
+                <div style="border-top: 1px solid var(--border); padding-top: 0.65rem; font-size: 0.82rem; color: #93c5fd;">
+                  <strong>Target Structure:</strong> Start with: &quot;The reason we cannot compress the timeline is...&quot;
+                </div>
+                <div class="keywords-badge">
+                  <span class="kw-tag">contingency plan</span><span class="kw-tag">feasible option</span><span class="kw-tag">mitigate risks</span>
+                </div>
+              </div>
+            </div>
+          
+        </div>
+      </div>
+    </section>
+
+    <!-- ETAPA 4: FREE PRODUCTION (NO TEACHER DEBRIEF ON STUDENT VIEW) -->
+    <section id="stage-4" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 4 • Free Production</span>
+        <h2 class="stage-title">Open Workplace Discussion</h2>
+        
+        <div class="case-box">
+          A sudden operational change has delayed your main quarterly initiative. You must brief your leadership team on what happened and present your single most important next step.
+        </div>
+
+        <h3 class="directives-title">Discussion Triggers:</h3>
+        <ol class="directives-list">
+          <li>1. What is the single biggest bottleneck that caused the delay?</li><li>2. What is the one concrete action your team must take by end of week?</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="footer-btn" id="prev-btn">← Previous Stage</button>
+    <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="slide-indicator">Stage 1 of 4</span>
+    <button class="footer-btn" id="next-btn">Next Stage →</button>
+  </footer>
+
+  <script>
+    // Stage Navigation
+    const stages = Array.from(document.querySelectorAll('.slide-stage'));
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+    let currentIdx = 0;
+
+    function goToStage(idx) {
+      if (idx < 0 || idx >= stages.length) return;
+      stages.forEach((s, i) => s.classList.toggle('active', i === idx));
+      tabBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+      currentIdx = idx;
+      document.getElementById('slide-indicator').textContent = 'Stage ' + (idx + 1) + ' of ' + stages.length;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    tabBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => goToStage(idx));
+    });
+
+    document.getElementById('prev-btn').addEventListener('click', () => goToStage(currentIdx - 1));
+    document.getElementById('next-btn').addEventListener('click', () => goToStage(currentIdx + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') goToStage(currentIdx + 1);
+      if (e.key === 'ArrowLeft') goToStage(currentIdx - 1);
+    });
+
+    // Stage 1 Takeaway Toggle
+    function toggleTakeaway() {
+      const box = document.getElementById('box-takeaway');
+      const btn = document.getElementById('btn-toggle-takeaway');
+      if (box.style.display === 'block') {
+        box.style.display = 'none';
+        btn.innerHTML = '💡 Show Pattern &amp; Key Takeaway';
+      } else {
+        box.style.display = 'block';
+        btn.innerHTML = '🙈 Hide Pattern &amp; Key Takeaway';
+      }
+    }
+
+    // Stage 2 Practice Cards Logic
+    let currentS2Card = 0;
+    let s2ViewAll = false;
+    const s2Cards = Array.from(document.querySelectorAll('.s2-card'));
+    const s2Dots = Array.from(document.querySelectorAll('.s2-dot'));
+
+    function updateS2CardsUI() {
+      if (s2ViewAll) {
+        s2Cards.forEach(c => c.classList.remove('card-hidden'));
+        document.getElementById('s2-card-controls').style.display = 'none';
+        s2Dots.forEach(d => d.classList.remove('active'));
+      } else {
+        document.getElementById('s2-card-controls').style.display = 'flex';
+        s2Cards.forEach((c, i) => c.classList.toggle('card-hidden', i !== currentS2Card));
+        s2Dots.forEach((d, i) => d.classList.toggle('active', i === currentS2Card));
+        document.getElementById('s2-prev-btn').disabled = currentS2Card === 0;
+        document.getElementById('s2-next-btn').disabled = currentS2Card === s2Cards.length - 1;
+      }
+    }
+
+    function goToS2Card(idx) {
+      if (idx < 0 || idx >= s2Cards.length) return;
+      currentS2Card = idx;
+      if (s2ViewAll) {
+        toggleS2ViewMode();
+      } else {
+        updateS2CardsUI();
+      }
+    }
+
+    function navS2Card(delta) {
+      goToS2Card(currentS2Card + delta);
+    }
+
+    function toggleS2ViewMode() {
+      s2ViewAll = !s2ViewAll;
+      const btn = document.getElementById('btn-toggle-s2-view');
+      btn.textContent = s2ViewAll ? 'Card by Card View' : 'View All at Once';
+      updateS2CardsUI();
+    }
+
+    // Interactive Option Selection
+    document.querySelectorAll('.option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isCorrect = btn.dataset.correct === 'true';
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+      });
+    });
+
+    function toggleAnswer(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+[
+  {
+    "milestone_id": "B1-01",
+    "cefr_level": "B1",
+    "functional_cluster": "life_experiences",
+    "communicative_function": "Hablar de experiencias de vida y logros sin fijar fecha exacta",
+    "target_grammar": "Present Perfect Simple (ever, never, already, yet, just) vs. Past Simple",
+    "spiral_recycling": "Past Simple (eventos fechados) -> contraste experiencia vs. momento específico",
+    "core_vocabulary_tier": "Verbos de logro y trayectoria (achieve, apply for, take part in, gain)",
+    "thematic_domain": "Trayectoria profesional, proyectos personales o aprendizajes"
+  },
+  {
+    "milestone_id": "B1-02",
+    "cefr_level": "B1",
+    "functional_cluster": "time_continuity",
+    "communicative_function": "Explicar cuánto tiempo lleva ocurriendo una situación actual",
+    "target_grammar": "Present Perfect con for y since + How long...?",
+    "spiral_recycling": "Present Simple (I work / I live) -> duración desde el pasado hasta hoy",
+    "core_vocabulary_tier": "Expresiones de tiempo y permanencia (so far, for ages, since then, lately)",
+    "thematic_domain": "Antigüedad en el trabajo, hábitos actuales o ciudad de residencia"
+  },
+  {
+    "milestone_id": "B1-03",
+    "cefr_level": "B1",
+    "functional_cluster": "narrating_events",
+    "communicative_function": "Narrar una anécdota o incidente diferenciando acción en curso e interrupción",
+    "target_grammar": "Past Continuous + Past Simple (when / while / as)",
+    "spiral_recycling": "Past Simple secuencial (first, then) -> escenas simultáneas e interrupciones",
+    "core_vocabulary_tier": "Conectores narrativos y verbos de acción (suddenly, fortunately, realize, notice)",
+    "thematic_domain": "Imprevistos de viaje, fallos técnicos o anécdotas cotidianas"
+  },
+  {
+    "milestone_id": "B1-04",
+    "cefr_level": "B1",
+    "functional_cluster": "plans_predictions",
+    "communicative_function": "Diferenciar planes confirmados, intenciones y decisiones espontáneas",
+    "target_grammar": "Present Continuous (arreglos) vs. Going to vs. Will",
+    "spiral_recycling": "Going to básico -> precisión en certeza y espontaneidad futura",
+    "core_vocabulary_tier": "Vocabulario de agenda y organización (schedule, arrange, postpone, sort out)",
+    "thematic_domain": "Planificación de la semana, reuniones o proyectos próximos"
+  },
+  {
+    "milestone_id": "B1-05",
+    "cefr_level": "B1",
+    "functional_cluster": "advice_rules",
+    "communicative_function": "Dar consejos, expresar obligación interna/externa y falta de necesidad",
+    "target_grammar": "Should / Ought to, Must / Have to vs. Don't have to / Mustn't",
+    "spiral_recycling": "Can / Can't (permiso básico) -> matices de deber, recomendación y prohibición",
+    "core_vocabulary_tier": "Collocations de normas y recomendaciones (meet a deadline, avoid, mandatory, optional)",
+    "thematic_domain": "Políticas de trabajo, salud, bienestar o adaptación a un lugar"
+  },
+  {
+    "milestone_id": "B1-06",
+    "cefr_level": "B1",
+    "functional_cluster": "comparing_evaluating",
+    "communicative_function": "Comparar opciones detalladamente y expresar igualdad o progresión",
+    "target_grammar": "Comparatives & Superlatives + (not) as... as, much / a bit + comparative",
+    "spiral_recycling": "Adjetivos comparativos cortos (bigger, better) -> comparación matizada",
+    "core_vocabulary_tier": "Adjetivos descriptivos y de evaluación (reliable, efficient, worth it, affordable)",
+    "thematic_domain": "Comparación de herramientas, servicios, ciudades o métodos"
+  },
+  {
+    "milestone_id": "B1-07",
+    "cefr_level": "B1",
+    "functional_cluster": "defining_describing",
+    "communicative_function": "Definir personas, objetos y lugares sin cortar la frase",
+    "target_grammar": "Defining Relative Clauses (who, which, that, where)",
+    "spiral_recycling": "Adjetivos simples -> descripción funcional mediante cláusulas",
+    "core_vocabulary_tier": "Verbos de función y utilidad (allow, provide, deal with, specialize in)",
+    "thematic_domain": "Descripción de roles laborales, aplicaciones, lugares o herramientas"
+  },
+  {
+    "milestone_id": "B1-08",
+    "cefr_level": "B1",
+    "functional_cluster": "conditions_consequences",
+    "communicative_function": "Plantear condiciones reales, advertencias y consecuencias probables",
+    "target_grammar": "First Conditional (If / Unless / When + Present Simple, will / can / might)",
+    "spiral_recycling": "Present Simple + Will separados -> relación causa-efecto condicional",
+    "core_vocabulary_tier": "Verbos de resultado y prevención (prevent, run out of, depend on, guarantee)",
+    "thematic_domain": "Negociación básica, toma de decisiones cotidianas o prevención de problemas"
+  },
+  {
+    "milestone_id": "B1-09",
+    "cefr_level": "B1",
+    "functional_cluster": "habits_past",
+    "communicative_function": "Contrastar rutinas del pasado con la situación actual",
+    "target_grammar": "Used to + infinitivo (afirmativo, negativo y pregunta)",
+    "spiral_recycling": "Past Simple + always/usually -> hábitos o estados que ya no existen",
+    "core_vocabulary_tier": "Léxico de evolución y cambio (nowadays, no longer, switch to, get rid of)",
+    "thematic_domain": "Evolución de la tecnología, estilo de vida o formas de trabajar"
+  },
+  {
+    "milestone_id": "B1-10",
+    "cefr_level": "B1",
+    "functional_cluster": "describing_processes",
+    "communicative_function": "Explicar cómo se hace algo o qué ocurrió cuando el foco es el objeto/resultado",
+    "target_grammar": "Passive Voice en presente y pasado simple (is made, was built, were sent)",
+    "spiral_recycling": "Orden activo básico (SVO) -> cambio de enfoque hacia el proceso o producto",
+    "core_vocabulary_tier": "Verbos de producción y gestión (manufacture, deliver, design, update)",
+    "thematic_domain": "Procesos de trabajo, fabricación de productos o noticias generales"
+  },
+  {
+    "milestone_id": "B1-11",
+    "cefr_level": "B1",
+    "functional_cluster": "hypothetical_thinking",
+    "communicative_function": "Imaginar situaciones irreales o poco probables y dar consejos hipotéticos",
+    "target_grammar": "Second Conditional (If + Past Simple, would / could + infinitive)",
+    "spiral_recycling": "Past Simple + Would like -> pensamiento hipotético en el presente",
+    "core_vocabulary_tier": "Expresiones de preferencia y escenario (if I were you, ideally, budget, priority)",
+    "thematic_domain": "Dilemas laborales, cambios de carrera o mejoras ideales"
+  },
+  {
+    "milestone_id": "B1-12",
+    "cefr_level": "B1",
+    "functional_cluster": "quantities_lifestyle",
+    "communicative_function": "Evaluar cantidades, excesos y suficiencia en recursos o tiempo",
+    "target_grammar": "Quantifiers (too much/many, enough, a few, a little, plenty of)",
+    "spiral_recycling": "Some / Any / Much / Many -> valoración crítica de recursos",
+    "core_vocabulary_tier": "Sustantivos contables/incontables clave (workload, time off, resources, feedback)",
+    "thematic_domain": "Gestión del tiempo, carga laboral, finanzas personales o hábitos"
+  },
+  {
+    "milestone_id": "B1-13",
+    "cefr_level": "B1",
+    "functional_cluster": "narrating_events",
+    "communicative_function": "Ordenar eventos en el pasado mostrando qué ocurrió antes de otro momento",
+    "target_grammar": "Past Perfect Simple básico (had + pp) con by the time, before, after",
+    "spiral_recycling": "Past Simple (B1-03) -> salto atrás en la línea temporal",
+    "core_vocabulary_tier": "Verbos de preparación y cierre (prepare, miss, realize, already)",
+    "thematic_domain": "Historias de viajes, entregas de proyectos o malentendidos"
+  },
+  {
+    "milestone_id": "B1-14",
+    "cefr_level": "B1",
+    "functional_cluster": "advice_rules",
+    "communicative_function": "Hacer solicitudes corteses, pedir favores y ofrecer ayuda con tacto",
+    "target_grammar": "Modal Requests & Offers (Could you...?, Would you mind + -ing?, Shall I...?, I'd appreciate...)",
+    "spiral_recycling": "Can you...? / Please -> registro educado profesional y social",
+    "core_vocabulary_tier": "Fórmulas de interacción y servicio (assist, confirm, look into, get back to)",
+    "thematic_domain": "Atención al cliente, correos o llamadas laborales y favores"
+  },
+  {
+    "milestone_id": "B1-15",
+    "cefr_level": "B1",
+    "functional_cluster": "life_experiences",
+    "communicative_function": "Describir resultados visibles actuales de acciones recientes",
+    "target_grammar": "Present Perfect para resultados presentes + been vs. gone",
+    "spiral_recycling": "Present Perfect (B1-01) -> conexión directa entre acción reciente y estado actual",
+    "core_vocabulary_tier": "Verbos de cambio de estado (improve, increase, fix, run out, break down)",
+    "thematic_domain": "Reporte de avances, estado de tareas o novedades recientes"
+  },
+  {
+    "milestone_id": "B1-16",
+    "cefr_level": "B1",
+    "functional_cluster": "expressing_opinion",
+    "communicative_function": "Dar razones, expresar propósito y conectar ideas de causa y contraste",
+    "target_grammar": "Connectors of Purpose, Reason & Contrast (so that, in order to, because of, although, however)",
+    "spiral_recycling": "Because / But / So -> frases compuestas con cohesión B1",
+    "core_vocabulary_tier": "Conectores y verbos de argumentación (therefore, on the other hand, support, suggest)",
+    "thematic_domain": "Opiniones sobre trabajo remoto, aprendizaje, ciudad o tendencias"
+  },
+  {
+    "milestone_id": "B1-17",
+    "cefr_level": "B1",
+    "functional_cluster": "reporting_info",
+    "communicative_function": "Transmitir lo que alguien dijo o pidió en conversaciones cotidianas",
+    "target_grammar": "Reported Speech básico (say / tell + cambio de tiempo verbal y pronombres)",
+    "spiral_recycling": "Present / Past Simple directo -> reporte indirecto básico",
+    "core_vocabulary_tier": "Verbos de comunicación (mention, explain, remind, promise)",
+    "thematic_domain": "Resumen de llamadas, mensajes de compañeros o instrucciones"
+  },
+  {
+    "milestone_id": "B1-18",
+    "cefr_level": "B1",
+    "functional_cluster": "verb_patterns",
+    "communicative_function": "Expresar gustos, intenciones, planes y reacciones combinando dos verbos",
+    "target_grammar": "Verb Patterns (Verb + -ing vs. Verb + to-infinitive: enjoy, avoid, decide, manage, afford)",
+    "spiral_recycling": "Like / Want + verb -> dominio de patrones verbales frecuentes en B1",
+    "core_vocabulary_tier": "Verbos de actitud y decisión (consider, suggest, refuse, fail to, keep + -ing)",
+    "thematic_domain": "Metas personales, pasatiempos, hábitos de estudio o decisiones"
+  },
+  {
+    "milestone_id": "B1-19",
+    "cefr_level": "B1",
+    "functional_cluster": "comparing_evaluating",
+    "communicative_function": "Describir personas, situaciones y emociones diferenciando causa y efecto",
+    "target_grammar": "-ed vs. -ing Adjectives + intensificadores (quite, rather, extremely, totally)",
+    "spiral_recycling": "Adjetivos básicos (happy, tired, good) -> precisión emocional y descriptiva",
+    "core_vocabulary_tier": "Pares de adjetivos clave (frustrating/frustrated, overwhelming/overwhelmed, exhausting/exhausted)",
+    "thematic_domain": "Experiencias laborales, películas, libros o retos personales"
+  },
+  {
+    "milestone_id": "B1-20",
+    "cefr_level": "B1",
+    "functional_cluster": "plans_predictions",
+    "communicative_function": "Hacer predicciones con distintos grados de certeza y resumir conclusiones",
+    "target_grammar": "Modals of Probability (will definitely, might, may, probably won't) + marcadores de cierre",
+    "spiral_recycling": "Will / Going to (B1-04) -> expresión de probabilidad y cierre discursivo",
+    "core_vocabulary_tier": "Léxico de proyección y síntesis (likely, unlikely, overall, to sum up, in the long run)",
+    "thematic_domain": "Proyecciones personales, metas del próximo año o evaluación final"
+  }
+]

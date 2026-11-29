@@ -1,0 +1,26 @@
+{
+  "lesson_id": "lesson_1795974727687_ba569c",
+  "student_id": 3,
+  "student_name": "Clauder Rojas",
+  "student_type": "individual",
+  "duration": 60,
+  "milestone_id": "INT0-U01B-1",
+  "book_code": "INT0",
+  "cefr_level": "A1",
+  "functional_cluster": "INT0",
+  "target_grammar": "Questions with What's and spelling/number exchanges (0-10)",
+  "target_vocabulary": [
+    "excuse me",
+    "how do you spell",
+    "first name",
+    "last name",
+    "phone number",
+    "email address"
+  ],
+  "oral_prompts": [
+    "What's your first name, and how do you spell it?",
+    "What's your last name, and how do you spell it?",
+    "What's your phone number or email address?"
+  ],
+  "generated_at": "2026-11-29T17:52:13.012Z"
+}

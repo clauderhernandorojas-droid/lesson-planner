@@ -1,0 +1,26 @@
+{
+  "lesson_id": "lesson_1795976188038_d527fd",
+  "student_id": 3,
+  "student_name": "Clauder Rojas",
+  "student_type": "individual",
+  "duration": 60,
+  "milestone_id": "INT3-U01A-1",
+  "book_code": "INT3",
+  "cefr_level": "B1",
+  "functional_cluster": "INT3",
+  "target_grammar": "Relative pronouns as subjects (who / that)",
+  "target_vocabulary": [
+    "easygoing person",
+    "down to earth",
+    "good sense of humor",
+    "supportive friend",
+    "speak your mind",
+    "count on someone"
+  ],
+  "oral_prompts": [
+    "What kind of person makes the best conversation partner over a cup of coffee?",
+    "Do you prefer friends who are totally easygoing or friends who push you to work harder? Why?",
+    "Describe one person from your family or circle of friends who has a wonderful sense of humor."
+  ],
+  "generated_at": "2026-11-29T18:16:31.914Z"
+}

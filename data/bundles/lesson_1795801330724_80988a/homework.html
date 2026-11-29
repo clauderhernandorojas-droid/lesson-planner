@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>C2-01 — Interactive Homework &amp; Summary</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --primary: #3b82f6;
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 2rem 1rem; line-height: 1.5; }
+    .container { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.75rem; }
+
+    .header-card {
+      background: linear-gradient(135deg, #1e293b, #283548);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .badge-m { font-size: 0.9rem; font-weight: 700; background: var(--primary); color: white; padding: 0.25rem 0.65rem; border-radius: 6px; }
+    .badge-level { font-size: 0.8rem; font-weight: 600; background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid var(--accent); padding: 0.2rem 0.5rem; border-radius: 4px; }
+    
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.75rem;
+    }
+    .section-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; color: var(--text); }
+
+    /* Summary */
+    .rule-box { background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--primary); padding: 1rem 1.25rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.95rem; }
+    .mistake-box { background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); padding: 0.85rem 1.25rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.9rem; color: #fca5a5; }
+    
+    .vocab-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.88rem; }
+    .vocab-table th, .vocab-table td { padding: 0.65rem 0.85rem; border: 1px solid var(--border); text-align: left; }
+    .vocab-table th { background: rgba(15, 23, 42, 0.6); color: #cbd5e1; font-weight: 600; }
+    .vocab-term { font-weight: 700; color: #93c5fd; }
+
+    /* Interactive Quiz */
+    .quiz-item { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); border-radius: 8px; padding: 1.1rem; margin-bottom: 1rem; }
+    .quiz-prompt { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.75rem; }
+    .quiz-options { display: flex; flex-direction: column; gap: 0.4rem; }
+    .quiz-label {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .quiz-label:hover { border-color: var(--primary); }
+    .feedback-note { margin-top: 0.5rem; font-size: 0.82rem; display: none; padding: 0.4rem 0.6rem; border-radius: 4px; }
+    
+    .btn-check-all {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 0.5rem;
+    }
+    .score-banner { display: none; margin-top: 1rem; padding: 1rem; border-radius: 8px; font-weight: 700; font-size: 1.1rem; text-align: center; }
+
+    /* Speaking Prompts */
+    .speaking-card {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(30, 41, 59, 0.9));
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    .prompt-box { background: rgba(15, 23, 42, 0.7); border-left: 4px solid var(--accent); padding: 0.85rem 1.1rem; border-radius: 6px; margin-bottom: 0.65rem; font-size: 0.95rem; color: #f1f5f9; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    
+    <!-- HEADER -->
+    <div class="header-card">
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+          <span class="badge-m">C2-01</span>
+          <span class="badge-level">C2</span>
+        </div>
+        <h1 style="font-size: 1.35rem; font-weight: 800;">Rhetorical Cadence: Complex Inversion and Fronting in Cultural Criticism</h1>
+        <p style="font-size: 0.85rem; color: var(--muted);">Assigned to: <strong>Clauder Rojas</strong></p>
+      </div>
+      <div style="text-align: right; font-size: 0.8rem; color: var(--muted);">
+        Self-Contained All-in-One Sheet<br>
+        <em>No internet or login required</em>
+      </div>
+    </div>
+
+    <!-- 1. GRAMMAR & VOCABULARY SUMMARY -->
+    <div class="section-card">
+      <h2 class="section-title">⚡ 1. 30-Second Grammar &amp; Vocabulary Summary</h2>
+      
+      <div class="rule-box">
+        <strong>Rule in 30 Seconds:</strong><br>
+        To amplify rhetorical gravity: use &#039;So + Adj + [be/aux] + S + that&#039; or &#039;Such + be + NP + that&#039; for extreme degree; &#039;Little + aux + S + Verb&#039; for unawareness; and &#039;Prepositional Phrase + Full Verb + S&#039; (no auxiliary/do-support) for spatial or thematic orientation.
+      </div>
+
+      <div style="margin-bottom: 1rem; font-size: 0.9rem;">
+        <strong style="color: #93c5fd;">Real-World Model Examples:</strong>
+        <ul style="padding-left: 1.25rem; margin-top: 0.25rem; color: #cbd5e1;">
+          <li>"So compelling was the maestro&#039;s interpretation that the symphony hall remained utterly silent for several moments."</li><li>"Beneath the veneer of technological efficiency lies a profound longing for genuine artistic expression."</li>
+        </ul>
+      </div>
+
+      
+      <div class="mistake-box">
+        <strong>⚠️ Common Pitfall to Avoid:</strong> Avoid inserting dummy &#039;did/do&#039; in locative fronting. Say: &#039;Beneath the surface lies the problem&#039; (CORRECT), NOT: &#039;Beneath the surface does lie the problem&#039; (INCORRECT, unless intended as archaic emphatic do).
+      </div>
+      
+
+      <h3 style="font-size: 1rem; margin-top: 1.25rem; color: #cbd5e1;">Key Expressions &amp; Collocations (Day's Deck):</h3>
+      <table class="vocab-table">
+        <thead>
+          <tr>
+            <th>Expression / Phrasal Verb</th>
+            <th>Meaning</th>
+            <th>In Context</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td class="vocab-term">herald</td>
+              <td>To be a sign that something important is about to happen or begin</td>
+              <td style="color: #cbd5e1;"><em>"This pedagogical experiment may herald a broader cultural renaissance."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">underscore</td>
+              <td>To emphasize or make clear the critical importance of something</td>
+              <td style="color: #cbd5e1;"><em>"The speaker&#039;s closing remarks underscore the necessity of artistic literacy."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">utterly</td>
+              <td>Completely and without qualification; used for emphatic intensification</td>
+              <td style="color: #cbd5e1;"><em>"The traditional curriculum was utterly transformed by integrative arts."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">overwhelmingly</td>
+              <td>To a decisive, immense, or predominantly undeniable degree</td>
+              <td style="color: #cbd5e1;"><em>"The student evaluations were overwhelmingly in favor of literary workshops."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">pivotal</td>
+              <td>Of crucial importance in relation to the development or success of something</td>
+              <td style="color: #cbd5e1;"><em>"A pivotal moment occurred when literature was placed at the heart of the course."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">reverberate</td>
+              <td>To have a continuing and widespread effect; to echo forcefully</td>
+              <td style="color: #cbd5e1;"><em>"The philosophical implications of this lecture will reverberate across academia."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">cadence</td>
+              <td>The rhythmic flow of a sequence of sounds or words in speech or music</td>
+              <td style="color: #cbd5e1;"><em>"Her speech possessed a solemn cadence that captivated the auditorium."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">subterranean</td>
+              <td>Hidden, deep-seated, or operating beneath the conscious or visible surface</td>
+              <td style="color: #cbd5e1;"><em>"We must attune our students to the subterranean subtleties of poetic text."</em></td>
+            </tr>
+          
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2. INTERACTIVE HOMEWORK EXERCISES -->
+    <div class="section-card">
+      <h2 class="section-title">✍️ 2. Interactive Self-Checking Practice</h2>
+      <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 1.25rem;">
+        Solve the exercises below. Click "Check Answers" at the bottom to verify your score and explanations immediately.
+      </p>
+
+      <form id="hw-form">
+        
+          <div class="quiz-item" data-id="0" data-correct="was">
+            <div class="quiz-prompt">1. So evocative ___ the composer&#039;s harmonic progression that several audience members were moved to tears.</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_0" value="was">
+                  <span>was</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_0" value="did">
+                  <span>did</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_0" value="had">
+                  <span>had</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_0"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="1" data-correct="did">
+            <div class="quiz-prompt">2. Little ___ the author suspect that his critique would provoke such furious cultural debate.</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_1" value="did">
+                  <span>did</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_1" value="was">
+                  <span>was</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_1" value="had">
+                  <span>had</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_1"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="2" data-correct="At the heart of humanistic inquiry lies the solution to student disengagement.">
+            <div class="quiz-prompt">3. Rewrite using locative fronting: The solution to student disengagement lies at the heart of humanistic inquiry.</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_2" value="At the heart of humanistic inquiry lies the solution to student disengagement.">
+                  <span>At the heart of humanistic inquiry lies the solution to student disengagement.</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_2" value="At the heart of humanistic inquiry does lie the solution to student disengagement.">
+                  <span>At the heart of humanistic inquiry does lie the solution to student disengagement.</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_2" value="At the heart of humanistic inquiry is lying the solution to student disengagement.">
+                  <span>At the heart of humanistic inquiry is lying the solution to student disengagement.</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_2"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="3" data-correct="was">
+            <div class="quiz-prompt">4. Such ___ the authority of the pedagogical tradition that few dared to question its premise.</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_3" value="was">
+                  <span>was</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_3" value="did">
+                  <span>did</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_3" value="being">
+                  <span>being</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_3"></div>
+          </div>
+        
+
+        <button type="button" class="btn-check-all" id="btn-grade">Check My Answers</button>
+      </form>
+
+      <div class="score-banner" id="score-banner"></div>
+
+      <!-- PROMPT DE PRODUCCIÓN -->
+      
+      <div style="margin-top: 1.5rem; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border); padding: 1.25rem; border-radius: 8px;">
+        <h4 style="color: #fde68a; margin-bottom: 0.35rem;">🎙️ 60-Second Production Prompt:</h4>
+        <p style="font-size: 0.92rem; color: #e2e8f0;">Record a 90-second audio editorial addressed to fellow educators. Argue passionately for why either music or literature must play a pivotal role in advanced language acquisition. You must integrate at least one &#039;So [adj] was/were...&#039;, one &#039;Little did...&#039;, and one locative fronted sentence (&#039;Behind this debate lies...&#039;). Maintain elevated oratorical cadence.</p>
+      </div>
+      
+    </div>
+
+    <!-- 3. ORAL SPEAKING PROMPTS -->
+    <div class="speaking-card">
+      <h2 style="font-size: 1.2rem; font-weight: 700; color: #d8b4fe; margin-bottom: 0.5rem;">
+        🎙️ 3. Cumulative Speaking Bank Prompts (Keep Handy)
+      </h2>
+      <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 1rem;">
+        These questions are stored in your cumulative evaluation bank. Practice them out loud before your periodic oral review:
+      </p>
+
+      
+        <div class="prompt-box">
+          <strong>Question 1:</strong> "In cultural criticism, does the acoustic rhythm and stylistic syntax of a speech matter as much as its empirical data? Defend your view using fronted syntax."
+        </div>
+      
+        <div class="prompt-box">
+          <strong>Question 2:</strong> "Consider the transition from traditional literature to digital content in pedagogy: So entrenched has technology become that we risk losing deep contemplative reading. Do you agree?"
+        </div>
+      
+        <div class="prompt-box">
+          <strong>Question 3:</strong> "Think of a musical composition or literary work that altered your philosophical outlook: Little did you realize at the time... what ultimate impact would it have on your development?"
+        </div>
+      
+    </div>
+
+  </div>
+
+  <script>
+    document.getElementById('btn-grade').addEventListener('click', () => {
+      const items = document.querySelectorAll('.quiz-item');
+      let score = 0;
+
+      items.forEach(item => {
+        const idx = item.dataset.id;
+        const correct = item.dataset.correct;
+        const selected = item.querySelector('input[name="q_' + idx + '"]:checked');
+        const feedbackEl = document.getElementById('feedback_' + idx);
+
+        feedbackEl.style.display = 'block';
+
+        if (selected && selected.value === correct) {
+          score++;
+          feedbackEl.style.background = 'rgba(16, 185, 129, 0.15)';
+          feedbackEl.style.color = '#6ee7b7';
+          feedbackEl.innerHTML = '✔ Correct!';
+        } else {
+          feedbackEl.style.background = 'rgba(239, 68, 68, 0.15)';
+          feedbackEl.style.color = '#fca5a5';
+          feedbackEl.innerHTML = '✘ Correct answer: <strong>' + correct + '</strong>';
+        }
+      });
+
+      const banner = document.getElementById('score-banner');
+      banner.style.display = 'block';
+      const pct = Math.round((score / items.length) * 100);
+      if (pct >= 75) {
+        banner.style.background = 'rgba(16, 185, 129, 0.2)';
+        banner.style.color = '#6ee7b7';
+        banner.innerHTML = '🎉 Excellent Job! ' + score + ' / ' + items.length + ' correct (' + pct + '%)';
+      } else {
+        banner.style.background = 'rgba(245, 158, 11, 0.2)';
+        banner.style.color = '#fde68a';
+        banner.innerHTML = 'Keep practicing: ' + score + ' / ' + items.length + ' correct (' + pct + '%). Review the explanations above.';
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "lesson_id": "lesson_1795804716763_d85c25",
+  "student_id": 1,
+  "student_name": "Carlos Méndez",
+  "student_type": "individual",
+  "milestone_id": "B2-05",
+  "cefr_level": "B2",
+  "functional_cluster": "emphasis_and_nuance",
+  "target_grammar": "Wh-cleft sentences (What we need is...)",
+  "target_vocabulary": [
+    "core deliverable",
+    "streamline workflow",
+    "trade-off",
+    "mitigate risks",
+    "feasible option"
+  ],
+  "oral_prompts": [
+    "What is the single biggest operational bottleneck in your current workflow, and how would you fix it?",
+    "When priorities conflict in a cross-team meeting, how do you emphasize your department's core deliverable?",
+    "Describe a high-stakes decision where clarifying the main trade-off helped your team move forward."
+  ],
+  "generated_at": "2026-11-27T18:38:36.768Z"
+}

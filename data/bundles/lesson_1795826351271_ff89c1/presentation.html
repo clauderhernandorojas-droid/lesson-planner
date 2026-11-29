@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Talking About Experiences and Achievements — Presentation Deck</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --card-inner: #0f172a;
+      --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; line-height: 1.65; }
+
+    /* Soft visual highlight for key pieces */
+    mark.hl {
+      background: rgba(59, 130, 246, 0.24);
+      color: #bfdbfe;
+      padding: 0.08rem 0.35rem;
+      border-radius: 5px;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(147, 197, 253, 0.45);
+    }
+
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; flex-direction: column; gap: 0.2rem; max-width: 460px; }
+    .brand-top { display: flex; align-items: center; gap: 0.6rem; }
+    .badge-code { background: var(--primary); color: white; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.78rem; letter-spacing: 0.05em; }
+    .lesson-title { font-size: 1.12rem; font-weight: 700; color: var(--text); }
+    .lesson-subtitle { font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+
+    /* Teacher Pace Bar + ELT Live #counter */
+    .teacher-pace-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.65rem;
+      border-radius: 10px;
+    }
+    .pace-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #a78bfa;
+      padding: 0 0.3rem;
+    }
+    #counter {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      padding: 0.22rem 0.55rem;
+      border-radius: 6px;
+      margin-left: 0.2rem;
+      white-space: nowrap;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 0.36rem 0.7rem;
+      border-radius: 7px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--border); background: rgba(59, 130, 246, 0.08); }
+    .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35); }
+
+    main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 2.25rem 1.5rem 3.5rem; }
+    .slide-stage { display: none; width: 100%; max-width: 980px; animation: fadeIn 0.25s ease; }
+    .slide-stage.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .deck-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.25rem 2.5rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    @media (max-width: 640px) { .deck-card { padding: 1.5rem; } }
+
+    .stage-pill { display: inline-block; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #c4b5fd; background: rgba(139, 92, 246, 0.18); border: 1px solid rgba(139, 92, 246, 0.32); padding: 0.25rem 0.65rem; border-radius: 6px; margin-bottom: 0.75rem; }
+    .stage-title { font-size: 1.6rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--text); }
+    .stage-desc { font-size: 0.98rem; color: var(--muted); margin-bottom: 1.65rem; line-height: 1.65; }
+
+    /* Stage 1: Contrast Pairs (3 pairs), Discovery & Visual Diagram */
+    .pairs-grid { display: grid; grid-template-columns: 1fr; gap: 0.95rem; margin-bottom: 1.5rem; }
+    .pair-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.68rem;
+    }
+    .pair-line { display: flex; align-items: flex-start; gap: 0.85rem; font-size: 1.03rem; }
+    .pair-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.22rem 0.55rem;
+      border-radius: 5px;
+      min-width: 92px;
+      text-align: center;
+      margin-top: 0.18rem;
+      flex-shrink: 0;
+    }
+    .pair-label.std { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
+    .pair-label.foc { background: rgba(59, 130, 246, 0.22); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
+    .pair-text.foc { font-weight: 500; color: #f8fafc; }
+
+    .discovery-box {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 12px;
+      padding: 1.25rem 1.45rem;
+      margin-bottom: 1.6rem;
+    }
+    .discovery-title { font-size: 0.96rem; font-weight: 700; color: #fbbf24; margin-bottom: 0.55rem; }
+    .discovery-list { padding-left: 1.35rem; font-size: 0.96rem; line-height: 1.65; color: #fde68a; }
+
+    .btn-reveal-takeaway {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border: none;
+      padding: 0.8rem 1.55rem;
+      font-size: 0.96rem;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+    }
+    .btn-reveal-takeaway:hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(59, 130, 246, 0.4); }
+
+    .takeaway-content {
+      display: none;
+      margin-top: 1.5rem;
+      padding: 1.65rem;
+      background: var(--card-inner);
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      border-radius: 14px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    /* Visual Diagram */
+    .diagram-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin: 1.25rem 0;
+      padding: 1.1rem;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px dashed rgba(139, 92, 246, 0.45);
+      border-radius: 10px;
+    }
+    .diagram-node {
+      background: var(--card-bg);
+      border: 1px solid var(--primary);
+      border-radius: 9px;
+      padding: 0.65rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      min-width: 150px;
+    }
+    .diagram-step-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; margin-bottom: 0.2rem; }
+    .diagram-step-text { font-size: 0.95rem; font-weight: 700; color: #f8fafc; }
+    .diagram-arrow { font-size: 1.25rem; font-weight: 800; color: #a78bfa; }
+
+    .unlocks-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; margin-top: 1.15rem; }
+    .unlock-item { background: rgba(30, 41, 59, 0.65); padding: 0.9rem 1.15rem; border-radius: 8px; border-left: 4px solid var(--primary); font-size: 0.94rem; }
+    .unlock-item.gold { border-left-color: #fbbf24; }
+    .unlock-item.watch { border-left-color: #f87171; }
+    .formula-badge { background: linear-gradient(135deg, rgba(59, 130, 246, 0.16), rgba(139, 92, 246, 0.16)); border: 1px solid var(--accent); padding: 0.85rem 1.15rem; border-radius: 9px; text-align: center; font-size: 1.02rem; font-weight: 700; color: #c4b5fd; margin-top: 1.15rem; }
+
+    /* Stage 2: Context Reading + Grouped Speaking Toolkit + Quick Toolkit Check */
+    .format-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #6ee7b7; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0.2rem 0.55rem; border-radius: 5px; margin-bottom: 0.6rem; }
+    .reading-box { background: var(--card-inner); padding: 1.5rem 1.65rem; border-radius: 12px; line-height: 1.75; font-size: 1.02rem; margin-bottom: 1.35rem; border: 1px solid var(--border); color: #e2e8f0; }
+    .questions-box { background: rgba(59, 130, 246, 0.07); border: 1px solid rgba(59, 130, 246, 0.25); padding: 1.15rem 1.4rem; border-radius: 10px; margin-bottom: 2rem; }
+
+    .toolkit-section-title { font-size: 1.25rem; font-weight: 800; color: #f8fafc; margin-bottom: 0.35rem; }
+    .toolkit-group { margin-top: 1.25rem; }
+    .toolkit-group-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #93c5fd; margin-bottom: 0.7rem; }
+    .toolkit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
+    .toolkit-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.05rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .toolkit-term { font-size: 1.02rem; font-weight: 700; color: #bfdbfe; }
+    .toolkit-meaning { font-size: 0.88rem; color: #cbd5e1; }
+    .toolkit-example { font-size: 0.86rem; color: #94a3b8; font-style: italic; border-top: 1px solid rgba(51, 65, 85, 0.6); padding-top: 0.4rem; margin-top: 0.2rem; }
+
+    /* Quick Toolkit Check (Stage 2 micro-practice) */
+    .quick-check-panel {
+      margin-top: 2rem;
+      padding: 1.5rem 1.65rem;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(59, 130, 246, 0.38);
+      border-radius: 14px;
+    }
+    .word-bank { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.75rem 0 1.2rem; }
+    .bank-chip {
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #bfdbfe;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .bank-chip:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .qc-item { padding: 0.85rem 1rem; background: var(--card-bg); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 0.75rem; }
+    .qc-prompt { font-size: 0.95rem; color: #f1f5f9; margin-bottom: 0.55rem; }
+    .input-action-row { display: flex; gap: 0.55rem; flex-wrap: wrap; align-items: center; }
+    .gap-input {
+      flex: 1;
+      min-width: 210px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 0.85rem;
+      border-radius: 7px;
+      font-size: 0.92rem;
+    }
+    .gap-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25); }
+    .btn-check-inline {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 0.55rem 1rem;
+      border-radius: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-check-inline:hover { background: #2563eb; }
+    .inline-feedback { display: none; margin-top: 0.55rem; font-size: 0.86rem; padding: 0.5rem 0.75rem; border-radius: 6px; line-height: 1.45; }
+
+    /* Stage 3 & Stage 4: Navigable Cards (Practice 1-10 & Guided Turns 1-6) */
+    .card-nav-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
+    .stepper { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
+    .step-dot { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-inner); color: var(--muted); font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
+    .step-dot:hover { border-color: var(--primary); color: var(--text); }
+    .step-dot.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .toggle-view-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 0.38rem 0.8rem; border-radius: 7px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .toggle-view-btn:hover { color: var(--text); border-color: var(--primary); }
+
+    .nav-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 1.6rem; margin-bottom: 1rem; }
+    .nav-card.card-hidden { display: none; }
+    .card-meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; gap: 0.5rem; flex-wrap: wrap; }
+    .card-counter { font-size: 0.78rem; font-weight: 700; color: #93c5fd; text-transform: uppercase; letter-spacing: 0.05em; }
+    .type-badge { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.18rem 0.55rem; border-radius: 5px; background: rgba(139, 92, 246, 0.18); color: #d8b4fe; border: 1px solid rgba(139, 92, 246, 0.35); }
+    .card-prompt { font-size: 1.1rem; font-weight: 600; margin-bottom: 1.1rem; color: #f8fafc; line-height: 1.55; }
+    .buggy-box { background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); color: #fecaca; padding: 0.85rem 1.1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 1rem; }
+
+    .options-grid { display: grid; grid-template-columns: 1fr; gap: 0.65rem; margin-bottom: 1.1rem; }
+    .option-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.8rem 1.1rem;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+      line-height: 1.45;
+    }
+    .option-btn:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.1); }
+    .option-btn.correct { background: rgba(16, 185, 129, 0.22); border-color: var(--success); color: #6ee7b7; font-weight: 600; }
+    .option-btn.wrong { background: rgba(239, 68, 68, 0.22); border-color: var(--danger); color: #fca5a5; }
+    .reveal-ans-btn { background: transparent; border: 1px dashed var(--muted); color: var(--muted); font-size: 0.82rem; padding: 0.38rem 0.8rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; margin-top: 0.5rem; }
+    .reveal-ans-btn:hover { border-color: #93c5fd; color: #93c5fd; }
+    .ans-box { display: none; margin-top: 0.85rem; font-size: 0.92rem; color: #6ee7b7; padding: 0.85rem 1.1rem; background: rgba(16, 185, 129, 0.12); border-radius: 8px; border-left: 3px solid var(--success); line-height: 1.55; }
+
+    .card-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 1.1rem; }
+    .card-nav-btn { background: var(--card-inner); border: 1px solid var(--border); color: var(--text); padding: 0.5rem 1.15rem; border-radius: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .card-nav-btn:hover:not(:disabled) { background: var(--primary); border-color: var(--primary); }
+    .card-nav-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    /* Stage 4: Guided Turns */
+    .teacher-cue-box { background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--primary); padding: 1.1rem 1.3rem; border-radius: 8px; margin-bottom: 1rem; font-size: 1.05rem; color: #f8fafc; }
+    .student-goal-box { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); padding: 0.9rem 1.15rem; border-radius: 8px; color: #fde68a; font-size: 0.95rem; margin-bottom: 1rem; }
+    .keywords-badge { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.5rem; }
+    .kw-tag { background: rgba(139, 92, 246, 0.2); color: #d8b4fe; border: 1px solid rgba(139, 92, 246, 0.35); font-size: 0.8rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 6px; }
+
+    /* Stage 5: Open Talk + Interactive Checklist */
+    .open-talk-layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 820px) { .open-talk-layout { grid-template-columns: 1fr; } }
+    .case-box { background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.4); padding: 1.25rem 1.45rem; border-radius: 12px; margin-bottom: 1.35rem; font-size: 1.02rem; line-height: 1.65; }
+    .trigger-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin-bottom: 0.8rem; font-size: 0.98rem; color: #f1f5f9; }
+    .checklist-panel { background: var(--card-inner); border: 1px solid rgba(139, 92, 246, 0.35); border-radius: 12px; padding: 1.35rem; }
+    .checklist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
+    .checklist-progress { font-size: 0.78rem; font-weight: 700; color: #6ee7b7; background: rgba(16, 185, 129, 0.16); padding: 0.2rem 0.55rem; border-radius: 5px; }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid transparent;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      transition: all 0.18s;
+    }
+    .check-item:hover { border-color: var(--primary); }
+    .check-item.checked { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; text-decoration: line-through; }
+    .check-item input { margin-top: 0.2rem; accent-color: var(--success); cursor: pointer; }
+
+    /* Optional Listening */
+    .dialogue-box { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; background: var(--card-inner); padding: 1.25rem; border-radius: 10px; border: 1px solid var(--border); }
+    .dialogue-row { display: flex; gap: 0.85rem; font-size: 0.98rem; line-height: 1.5; }
+    .speaker-name { font-weight: 700; color: #93c5fd; min-width: 85px; }
+    .emotion-cue { font-size: 0.8rem; color: #fbbf24; font-style: italic; min-width: 95px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-top">
+        <span class="badge-code">B1-01</span>
+        <span class="lesson-title">Talking About Experiences and Achievements</span>
+      </div>
+      <span class="lesson-subtitle">Share your proudest life milestones without worrying about exact dates, and switch to specific details when needed.</span>
+    </div>
+
+    <!-- Teacher Pace Bar + ELT Live #counter -->
+    <nav class="teacher-pace-bar" aria-label="Teacher Pace">
+      <span class="pace-label">Teacher Pace</span>
+      <button class="tab-btn active" data-slide-idx="0">1. Discovery</button>
+      <button class="tab-btn" data-slide-idx="1">2. Context &amp; Toolkit</button>
+      <button class="tab-btn" data-slide-idx="2">3. Practice (10)</button>
+      <button class="tab-btn" data-slide-idx="3">4. Guided Turns (6)</button>
+      <button class="tab-btn" data-slide-idx="4">5. Open Talk</button>
+      
+      <span id="counter">1 / 5</span>
+    </nav>
+  </header>
+
+  <main>
+    <!-- STAGE 1: GUIDED DISCOVERY (3 CONTRASTED PAIRS) + REVEAL + WHAT UNLOCKS THIS? -->
+    <section id="stage-1" class="slide-stage active">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 1 • Guided Discovery</span>
+        <h2 class="stage-title">Talking About Experiences and Achievements</h2>
+        <p class="stage-desc">Two educators are talking over coffee about their careers, writing projects, and creative hobbies.</p>
+
+        <!-- Part A (Visible upfront): 3 Contrasted Pairs -->
+        <div class="pairs-grid">
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">I finished a creative writing course two years ago.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">Focused</span>
+                <span class="pair-text foc">I <mark class="hl">have already finished</mark> an advanced writing course, so I feel ready to publish.</span>
+              </div>
+            </div>
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">Did you play in a music festival in 2022?</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">Focused</span>
+                <span class="pair-text foc"><mark class="hl">Have you ever played</mark> your songs live in front of a big audience?</span>
+              </div>
+            </div>
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">I sent my application for the teacher exchange program this morning at 9:00 AM.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">Focused</span>
+                <span class="pair-text foc">I <mark class="hl">have just applied for</mark> the teacher exchange program, and I am waiting for an answer.</span>
+              </div>
+            </div>
+          
+        </div>
+
+        <!-- Guided Observation Questions -->
+        <div class="discovery-box">
+          <div class="discovery-title">🤔 Notice &amp; Discuss with Your Teacher:</div>
+          <ol class="discovery-list">
+            <li>Look at the first sentence in each pair. Why do we mention specific words like &#039;two years ago&#039; or &#039;in 2022&#039;?</li><li>Look at the focused sentences. Do we know the exact day or time the action happened, or is the life experience more important?</li><li>Notice words like &#039;already&#039;, &#039;ever&#039;, and &#039;just&#039;. Where do they go in the sentence?</li>
+          </ol>
+        </div>
+
+        <!-- Part B (Hidden until clicked): Pattern + Visual Diagram + What Unlocks This? -->
+        <button class="btn-reveal-takeaway" id="btn-toggle-takeaway" onclick="toggleTakeaway()">
+          💡 Show Pattern &amp; What Unlocks This?
+        </button>
+
+        <div class="takeaway-content" id="box-takeaway">
+          <h3 style="font-size: 1.1rem; color: #93c5fd; margin-bottom: 0.45rem;">How it works:</h3>
+          <p style="font-size: 0.97rem; line-height: 1.65; color: #e2e8f0;">
+            Use the Present Perfect when you want to connect past life experiences to who you are today. The exact moment does not matter—only the experience does. If someone asks for specific details, or if you mention a finished time (like &#039;in 2020&#039; or &#039;last week&#039;), switch naturally to the Past Simple.
+          </p>
+
+          
+    <div class="diagram-flow">
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Person</span>
+          <span class="diagram-step-text">I / You / We / They / He / She</span>
+        </div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Helper + Time Word</span>
+          <span class="diagram-step-text">have / has (ever / never / already / just)</span>
+        </div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Main Action</span>
+          <span class="diagram-step-text">achieved / gained / applied (Past Participle)</span>
+        </div>
+        
+      
+    </div>
+  
+
+          <h3 style="font-size: 1.05rem; color: #c4b5fd; margin-top: 1.25rem; margin-bottom: 0.6rem;">🔓 What Unlocks This?</h3>
+          <div class="unlocks-grid">
+            <div class="unlock-item">
+              <strong style="color: #93c5fd;">⚡ Triggers:</strong> Talking about career milestones, creative projects, life goals, or checking if something is finished up to now.
+            </div>
+            <div class="unlock-item gold">
+              <strong style="color: #fbbf24;">⭐ Golden Rule:</strong> Experience up to now = have/has + 3rd form; finished past moment with a date/time = past simple.
+            </div>
+            <div class="unlock-item watch">
+              <strong style="color: #fca5a5;">⚠️ Watch Out:</strong> Never use specific past time words (yesterday, in 2018, two days ago) with &#039;have done&#039;.
+            </div>
+          </div>
+
+          <div class="formula-badge">
+            📐 have / has + past participle (life experience) VS past simple + time word (specific moment)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 2: VARIED CONTEXT (READING) + SPEAKING TOOLKIT + QUICK TOOLKIT CHECK -->
+    <section id="stage-2" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 2 • Real Context &amp; Speaking Toolkit</span>
+
+        
+          <span class="format-badge">short dialogue</span>
+          <h2 class="stage-title">Sharing Milestones Over Coffee</h2>
+          <div class="reading-box">
+            Elena: Clauder, <mark class="hl">have you ever thought</mark> about presenting your literature-based lessons at an international conference?
+
+Clauder: Actually, yes! I <mark class="hl">have already taken part in</mark> two regional workshops, but I <mark class="hl">haven&#039;t applied for</mark> a global conference <mark class="hl">yet</mark>.
+
+Elena: You definitely should. You <mark class="hl">have gained valuable experience</mark> blending songs, poetry, and language teaching.
+
+Clauder: Thank you. In fact, I <mark class="hl">have just achieved a major goal</mark>: last month, I designed a complete creative reading unit, and students loved it.
+
+Elena: That&#039;s great! When <mark class="hl">did you test</mark> it with your classes?
+
+Clauder: I <mark class="hl">tested</mark> it two weeks ago during our modern poetry week. It was a wonderful experience.
+          </div>
+          
+            <div class="questions-box">
+              <h4 style="color: #93c5fd; margin-bottom: 0.55rem; font-size: 0.98rem;">Quick Analysis &amp; Opinion:</h4>
+              <ol style="padding-left: 1.35rem; font-size: 0.95rem; color: #e2e8f0; line-height: 1.65;">
+                <li>What milestone has Clauder reached recently?</li><li>Why does Elena switch from &#039;have you thought&#039; to &#039;did you test&#039;?</li><li>Which of your own creative or professional projects are you most proud of?</li>
+              </ol>
+            </div>
+          
+        
+
+        <div>
+          <h3 class="toolkit-section-title">🧰 Speaking Toolkit</h3>
+          <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 0.75rem;">
+            Useful expressions grouped by function so you can sound natural and fluent in the speaking stages:
+          </p>
+
+          
+            <div class="toolkit-group">
+              <div class="toolkit-group-title">Highlighting Achievements</div>
+              <div class="toolkit-grid">
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">achieve a major goal</span>
+                    <span class="toolkit-meaning">reach an important milestone you worked hard for</span>
+                    <span class="toolkit-example">"I have achieved a major goal by designing my own curriculum."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">gain valuable experience</span>
+                    <span class="toolkit-meaning">learn useful skills through real practice over time</span>
+                    <span class="toolkit-example">"She has gained valuable experience working with adult learners."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">reach a milestone</span>
+                    <span class="toolkit-meaning">arrive at an important point of progress in your journey</span>
+                    <span class="toolkit-example">"Our team has reached a milestone by publishing the first chapter."</span>
+                  </div>
+                
+              </div>
+            </div>
+          
+            <div class="toolkit-group">
+              <div class="toolkit-group-title">Professional Initiatives</div>
+              <div class="toolkit-grid">
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">take part in</span>
+                    <span class="toolkit-meaning">participate or be involved in an event or project</span>
+                    <span class="toolkit-example">"I have taken part in several pedagogy seminars this year."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">apply for</span>
+                    <span class="toolkit-meaning">send a formal request for a job, course, or grant</span>
+                    <span class="toolkit-example">"He has already applied for the creative writing residency."</span>
+                  </div>
+                
+              </div>
+            </div>
+          
+            <div class="toolkit-group">
+              <div class="toolkit-group-title">Personal Growth</div>
+              <div class="toolkit-grid">
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">develop new methods</span>
+                    <span class="toolkit-meaning">create and improve ways of doing something</span>
+                    <span class="toolkit-example">"We have developed new methods to teach literature dynamically."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">broaden my horizons</span>
+                    <span class="toolkit-meaning">expand your knowledge, perspective, or life experience</span>
+                    <span class="toolkit-example">"Traveling and reading widely have broadened my horizons as a teacher."</span>
+                  </div>
+                
+              </div>
+            </div>
+          
+        </div>
+
+        
+        <div class="quick-check-panel">
+          <h3 style="font-size: 1.12rem; font-weight: 800; color: #93c5fd; margin-bottom: 0.25rem;">⚡ Quick Toolkit Check</h3>
+          <p style="font-size: 0.88rem; color: var(--muted);">
+            Activate the expressions before Stage 3. Click a box below, then type or click a phrase from the Toolkit Word Bank:
+          </p>
+          <div class="word-bank">
+            
+              <button type="button" class="bank-chip" onclick="insertIntoActiveInput('qc', 'develop new methods')">develop new methods</button>
+            
+              <button type="button" class="bank-chip" onclick="insertIntoActiveInput('qc', 'broaden my horizons')">broaden my horizons</button>
+            
+              <button type="button" class="bank-chip" onclick="insertIntoActiveInput('qc', 'apply for')">apply for</button>
+            
+              <button type="button" class="bank-chip" onclick="insertIntoActiveInput('qc', 'reach a milestone')">reach a milestone</button>
+            
+              <button type="button" class="bank-chip" onclick="insertIntoActiveInput('qc', 'achieve a major goal')">achieve a major goal</button>
+            
+              <button type="button" class="bank-chip" onclick="insertIntoActiveInput('qc', 'gain valuable experience')">gain valuable experience</button>
+            
+              <button type="button" class="bank-chip" onclick="insertIntoActiveInput('qc', 'take part in')">take part in</button>
+            
+          </div>
+
+          
+            <div class="qc-item">
+              <div class="qc-prompt"><strong>1.</strong> Leading workshops has helped me ___ with different types of learners.</div>
+              <div class="input-action-row">
+                <input type="text" class="gap-input qc-input" id="qc-input-0" placeholder="Type or click an expression above..." onfocus="setActiveInput('qc', this)">
+                <button type="button" class="btn-check-inline" onclick="checkGapInput('qc-input-0', 'qc-fb-0', 'gain valuable experience', '&#039;Gain valuable experience&#039; is the natural phrase for learning skills over time through practice.')">Check</button>
+              </div>
+              <div class="inline-feedback" id="qc-fb-0"></div>
+            </div>
+          
+            <div class="qc-item">
+              <div class="qc-prompt"><strong>2.</strong> I was very excited when I managed to ___ of publishing my first poetry article.</div>
+              <div class="input-action-row">
+                <input type="text" class="gap-input qc-input" id="qc-input-1" placeholder="Type or click an expression above..." onfocus="setActiveInput('qc', this)">
+                <button type="button" class="btn-check-inline" onclick="checkGapInput('qc-input-1', 'qc-fb-1', 'achieve a major goal', '&#039;Achieve a major goal&#039; collocates naturally with reaching an important dream or milestone.')">Check</button>
+              </div>
+              <div class="inline-feedback" id="qc-fb-1"></div>
+            </div>
+          
+            <div class="qc-item">
+              <div class="qc-prompt"><strong>3.</strong> Have you ever wanted to ___ an international scholarship in pedagogy?</div>
+              <div class="input-action-row">
+                <input type="text" class="gap-input qc-input" id="qc-input-2" placeholder="Type or click an expression above..." onfocus="setActiveInput('qc', this)">
+                <button type="button" class="btn-check-inline" onclick="checkGapInput('qc-input-2', 'qc-fb-2', 'apply for', 'You &#039;apply for&#039; an award, scholarship, grant, or job.')">Check</button>
+              </div>
+              <div class="inline-feedback" id="qc-fb-2"></div>
+            </div>
+          
+            <div class="qc-item">
+              <div class="qc-prompt"><strong>4.</strong> Last term, we decided to ___ an experimental teaching project with acoustic music in class.</div>
+              <div class="input-action-row">
+                <input type="text" class="gap-input qc-input" id="qc-input-3" placeholder="Type or click an expression above..." onfocus="setActiveInput('qc', this)">
+                <button type="button" class="btn-check-inline" onclick="checkGapInput('qc-input-3', 'qc-fb-3', 'take part in', '&#039;Take part in&#039; means to participate actively in a project or activity.')">Check</button>
+              </div>
+              <div class="inline-feedback" id="qc-fb-3"></div>
+            </div>
+          
+        </div>
+        
+      </div>
+    </section>
+
+    <!-- STAGE 3: MIXED CONTROLLED PRACTICE (10 NAVIGABLE CARDS: multiple_choice, fill_gap, fix_sentence) -->
+    <section id="stage-3" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 3 • Controlled Practice</span>
+        <h2 class="stage-title">Choose, Complete &amp; Fix</h2>
+        <p class="stage-desc">10 mixed items using the lesson's own patterns and expressions. Test your intuition, check your work, and compare the contrast note.</p>
+
+        <div class="card-nav-header">
+          <div class="stepper" id="s3-stepper">
+            
+              <button class="step-dot active" onclick="goToPracticeCard(0)">1</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(1)">2</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(2)">3</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(3)">4</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(4)">5</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(5)">6</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(6)">7</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(7)">8</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(8)">9</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(9)">10</button>
+            
+          </div>
+          <button class="toggle-view-btn" id="btn-toggle-s3-view" onclick="togglePracticeViewMode()">View All at Once</button>
+        </div>
+
+        <div id="s3-cards-container">
+          
+            <div class="nav-card s3-card " data-idx="0" data-type="multiple_choice">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 1 of 10</span>
+                <span class="type-badge">Multiple Choice</span>
+              </div>
+              <div class="card-prompt">Have you ___ presented your research at an education conference?</div>
+
+              
+                <div class="options-grid">
+                  
+                    <button type="button" class="option-btn" data-correct="false">yet</button>
+                  
+                    <button type="button" class="option-btn" data-correct="true">ever</button>
+                  
+                    <button type="button" class="option-btn" data-correct="false">never</button>
+                  
+                </div>
+              
+
+              
+
+              
+
+              <button type="button" class="reveal-ans-btn" onclick="toggleAnswer('ans-0')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-0">
+                <strong>Best fit:</strong> ever<br>
+                <span>We use &#039;ever&#039; in questions to ask about life experiences up to now.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="1" data-type="multiple_choice">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 2 of 10</span>
+                <span class="type-badge">Multiple Choice</span>
+              </div>
+              <div class="card-prompt">I don&#039;t need that pedagogy book anymore because I have ___ read it twice.</div>
+
+              
+                <div class="options-grid">
+                  
+                    <button type="button" class="option-btn" data-correct="true">already</button>
+                  
+                    <button type="button" class="option-btn" data-correct="false">ever</button>
+                  
+                    <button type="button" class="option-btn" data-correct="false">yet</button>
+                  
+                </div>
+              
+
+              
+
+              
+
+              <button type="button" class="reveal-ans-btn" onclick="toggleAnswer('ans-1')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-1">
+                <strong>Best fit:</strong> already<br>
+                <span>&#039;Already&#039; shows that an action was completed before now, often earlier than expected.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="2" data-type="multiple_choice">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 3 of 10</span>
+                <span class="type-badge">Multiple Choice</span>
+              </div>
+              <div class="card-prompt">Clauder is excited because he has ___ received the feedback from the publishing editor a few minutes ago.</div>
+
+              
+                <div class="options-grid">
+                  
+                    <button type="button" class="option-btn" data-correct="true">just</button>
+                  
+                    <button type="button" class="option-btn" data-correct="false">yet</button>
+                  
+                    <button type="button" class="option-btn" data-correct="false">ever</button>
+                  
+                </div>
+              
+
+              
+
+              
+
+              <button type="button" class="reveal-ans-btn" onclick="toggleAnswer('ans-2')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-2">
+                <strong>Best fit:</strong> just<br>
+                <span>&#039;Just&#039; describes an action that happened a very short time ago.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="3" data-type="multiple_choice">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 4 of 10</span>
+                <span class="type-badge">Multiple Choice</span>
+              </div>
+              <div class="card-prompt">I haven&#039;t submitted the proposal for the teacher training project ___.</div>
+
+              
+                <div class="options-grid">
+                  
+                    <button type="button" class="option-btn" data-correct="false">already</button>
+                  
+                    <button type="button" class="option-btn" data-correct="true">yet</button>
+                  
+                    <button type="button" class="option-btn" data-correct="false">just</button>
+                  
+                </div>
+              
+
+              
+
+              
+
+              <button type="button" class="reveal-ans-btn" onclick="toggleAnswer('ans-3')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-3">
+                <strong>Best fit:</strong> yet<br>
+                <span>&#039;Yet&#039; goes at the end of negative sentences and questions to show we expect it to happen soon.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="4" data-type="fill_gap">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 5 of 10</span>
+                <span class="type-badge">Fill the Gap</span>
+              </div>
+              <div class="card-prompt">Complete with the correct word: I have ___ written a song in English, but I want to try this year.</div>
+
+              
+
+              
+                
+                  <div class="word-bank">
+                    
+                      <button type="button" class="bank-chip" onclick="insertIntoSpecificInput('s3-gap-4', 'yet')">yet</button>
+                    
+                      <button type="button" class="bank-chip" onclick="insertIntoSpecificInput('s3-gap-4', 'already')">already</button>
+                    
+                      <button type="button" class="bank-chip" onclick="insertIntoSpecificInput('s3-gap-4', 'never')">never</button>
+                    
+                  </div>
+                
+                <div class="input-action-row" style="margin-bottom: 0.65rem;">
+                  <input type="text" class="gap-input" id="s3-gap-4" placeholder="Type or click a form from the bank...">
+                  <button type="button" class="btn-check-inline" onclick="checkGapInput('s3-gap-4', 's3-fb-4', 'never', '&#039;Never&#039; gives a negative meaning to express zero experience up to the present moment.')">Check</button>
+                </div>
+                <div class="inline-feedback" id="s3-fb-4"></div>
+              
+
+              
+
+              <button type="button" class="reveal-ans-btn" onclick="toggleAnswer('ans-4')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-4">
+                <strong>Best fit:</strong> never<br>
+                <span>&#039;Never&#039; gives a negative meaning to express zero experience up to the present moment.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="5" data-type="fill_gap">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 6 of 10</span>
+                <span class="type-badge">Fill the Gap</span>
+              </div>
+              <div class="card-prompt">Complete the dialogue: &#039;Did you finish the syllabus?&#039; — &#039;Yes, I ___ it yesterday evening.&#039;</div>
+
+              
+
+              
+                
+                  <div class="word-bank">
+                    
+                      <button type="button" class="bank-chip" onclick="insertIntoSpecificInput('s3-gap-5', 'finish')">finish</button>
+                    
+                      <button type="button" class="bank-chip" onclick="insertIntoSpecificInput('s3-gap-5', 'finished')">finished</button>
+                    
+                      <button type="button" class="bank-chip" onclick="insertIntoSpecificInput('s3-gap-5', 'have finished')">have finished</button>
+                    
+                  </div>
+                
+                <div class="input-action-row" style="margin-bottom: 0.65rem;">
+                  <input type="text" class="gap-input" id="s3-gap-5" placeholder="Type or click a form from the bank...">
+                  <button type="button" class="btn-check-inline" onclick="checkGapInput('s3-gap-5', 's3-fb-5', 'finished', '&#039;Yesterday evening&#039; is a finished past time, so we must use the Past Simple &#039;finished&#039;.')">Check</button>
+                </div>
+                <div class="inline-feedback" id="s3-fb-5"></div>
+              
+
+              
+
+              <button type="button" class="reveal-ans-btn" onclick="toggleAnswer('ans-5')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-5">
+                <strong>Best fit:</strong> finished<br>
+                <span>&#039;Yesterday evening&#039; is a finished past time, so we must use the Past Simple &#039;finished&#039;.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="6" data-type="fill_gap">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 7 of 10</span>
+                <span class="type-badge">Fill the Gap</span>
+              </div>
+              <div class="card-prompt">Complete the sentence: In my career, I ___ in three international teaching projects.</div>
+
+              
+
+              
+                
+                  <div class="word-bank">
+                    
+                      <button type="button" class="bank-chip" onclick="insertIntoSpecificInput('s3-gap-6', 'have took part')">have took part</button>
+                    
+                      <button type="button" class="bank-chip" onclick="insertIntoSpecificInput('s3-gap-6', 'have taken part')">have taken part</button>
+                    
+                      <button type="button" class="bank-chip" onclick="insertIntoSpecificInput('s3-gap-6', 'took part ago')">took part ago</button>
+                    
+                  </div>
+                
+                <div class="input-action-row" style="margin-bottom: 0.65rem;">
+                  <input type="text" class="gap-input" id="s3-gap-6" placeholder="Type or click a form from the bank...">
+                  <button type="button" class="btn-check-inline" onclick="checkGapInput('s3-gap-6', 's3-fb-6', 'have taken part', 'We need the Present Perfect &#039;have taken part&#039; (have + past participle) to talk about total life experiences.')">Check</button>
+                </div>
+                <div class="inline-feedback" id="s3-fb-6"></div>
+              
+
+              
+
+              <button type="button" class="reveal-ans-btn" onclick="toggleAnswer('ans-6')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-6">
+                <strong>Best fit:</strong> have taken part<br>
+                <span>We need the Present Perfect &#039;have taken part&#039; (have + past participle) to talk about total life experiences.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="7" data-type="fix_sentence">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 8 of 10</span>
+                <span class="type-badge">Fix the Sentence</span>
+              </div>
+              <div class="card-prompt">Fix the mistake in this sentence:</div>
+
+              
+
+              
+
+              
+                <div class="buggy-box">✏️ <strong>Sentence to fix:</strong> "I have achieved my major goal last year when I opened my online academy."</div>
+                <div class="input-action-row" style="margin-bottom: 0.65rem;">
+                  <input type="text" class="gap-input" id="s3-fix-7" value="I have achieved my major goal last year when I opened my online academy." placeholder="Edit the sentence to fix the mistake...">
+                  <button type="button" class="btn-check-inline" onclick="checkGapInput('s3-fix-7', 's3-fb-7', 'I achieved my major goal last year when I opened my online academy.', 'Because &#039;last year&#039; refers to a specific, finished time period, you cannot use &#039;have achieved&#039;; use Past Simple &#039;achieved&#039;.')">Check</button>
+                </div>
+                <div class="inline-feedback" id="s3-fb-7"></div>
+              
+
+              <button type="button" class="reveal-ans-btn" onclick="toggleAnswer('ans-7')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-7">
+                <strong>Best fit:</strong> I achieved my major goal last year when I opened my online academy.<br>
+                <span>Because &#039;last year&#039; refers to a specific, finished time period, you cannot use &#039;have achieved&#039;; use Past Simple &#039;achieved&#039;.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="8" data-type="fix_sentence">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 9 of 10</span>
+                <span class="type-badge">Fix the Sentence</span>
+              </div>
+              <div class="card-prompt">Fix the mistake in this sentence:</div>
+
+              
+
+              
+
+              
+                <div class="buggy-box">✏️ <strong>Sentence to fix:</strong> "Have you ever applied for that grant yesterday?"</div>
+                <div class="input-action-row" style="margin-bottom: 0.65rem;">
+                  <input type="text" class="gap-input" id="s3-fix-8" value="Have you ever applied for that grant yesterday?" placeholder="Edit the sentence to fix the mistake...">
+                  <button type="button" class="btn-check-inline" onclick="checkGapInput('s3-fix-8', 's3-fb-8', 'Did you apply for that grant yesterday?', '&#039;Yesterday&#039; requires Past Simple (&#039;Did you apply...?&#039;). You cannot combine &#039;ever&#039; and Present Perfect with a specific past day.')">Check</button>
+                </div>
+                <div class="inline-feedback" id="s3-fb-8"></div>
+              
+
+              <button type="button" class="reveal-ans-btn" onclick="toggleAnswer('ans-8')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-8">
+                <strong>Best fit:</strong> Did you apply for that grant yesterday?<br>
+                <span>&#039;Yesterday&#039; requires Past Simple (&#039;Did you apply...?&#039;). You cannot combine &#039;ever&#039; and Present Perfect with a specific past day.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="9" data-type="fix_sentence">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 10 of 10</span>
+                <span class="type-badge">Fix the Sentence</span>
+              </div>
+              <div class="card-prompt">Fix the mistake in this sentence:</div>
+
+              
+
+              
+
+              
+                <div class="buggy-box">✏️ <strong>Sentence to fix:</strong> "She has yet prepared the lesson materials for next week."</div>
+                <div class="input-action-row" style="margin-bottom: 0.65rem;">
+                  <input type="text" class="gap-input" id="s3-fix-9" value="She has yet prepared the lesson materials for next week." placeholder="Edit the sentence to fix the mistake...">
+                  <button type="button" class="btn-check-inline" onclick="checkGapInput('s3-fix-9', 's3-fb-9', 'She has already prepared the lesson materials for next week.', 'In positive statements showing completion, use &#039;already&#039; instead of &#039;yet&#039;.')">Check</button>
+                </div>
+                <div class="inline-feedback" id="s3-fb-9"></div>
+              
+
+              <button type="button" class="reveal-ans-btn" onclick="toggleAnswer('ans-9')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-9">
+                <strong>Best fit:</strong> She has already prepared the lesson materials for next week.<br>
+                <span>In positive statements showing completion, use &#039;already&#039; instead of &#039;yet&#039;.</span>
+              </div>
+            </div>
+          
+        </div>
+
+        <div class="card-controls" id="s3-card-controls">
+          <button type="button" class="card-nav-btn" id="s3-back-btn" onclick="navPracticeCard(-1)" disabled>← Earlier</button>
+          <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s3-counter-label">Item 1 of 10</span>
+          <button type="button" class="card-nav-btn" id="s3-forward-btn" onclick="navPracticeCard(1)" >Continue →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 4: GUIDED TURNS (6 MINI-EXCHANGES, NO RIGID TIMERS, NO PREV/NEXT COLLISION) -->
+    <section id="stage-4" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 4 • Guided Turns</span>
+        <h2 class="stage-title">Quick Live Responses</h2>
+        <p class="stage-desc">Your teacher will share a short cue or objection. Respond in 1–2 natural sentences combining today's pattern with the Speaking Toolkit.</p>
+
+        <div class="card-nav-header">
+          <div class="stepper" id="s4-stepper">
+            
+              <button class="step-dot active" onclick="goToTurnCard(0)">1</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(1)">2</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(2)">3</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(3)">4</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(4)">5</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(5)">6</button>
+            
+          </div>
+          <button class="toggle-view-btn" id="btn-toggle-s4-view" onclick="toggleTurnViewMode()">View All Turns</button>
+        </div>
+
+        <div id="s4-cards-container">
+          
+            <div class="nav-card s4-card " data-idx="0">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 1 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Turn 1: Music and Pedagogy Project</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                I am thinking about using songs to teach rhythm in language classes, but I don&#039;t know if it actually works.
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Reassure your colleague by mentioning your own experience using &#039;already&#039; or &#039;gain valuable experience&#039;.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> Present Perfect with &#039;already&#039; or &#039;just&#039;
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">gain valuable experience</span><span class="kw-tag">develop new methods</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="1">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 2 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Turn 2: International Teaching Fellowship</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Have you heard about the new international teacher exchange fellowship? The deadline is next month.
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Explain your current status using &#039;yet&#039; or &#039;already&#039; and the verb &#039;apply for&#039;.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> Present Perfect with &#039;yet&#039; or &#039;already&#039;
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">apply for</span><span class="kw-tag">reach a milestone</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="2">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 3 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Turn 3: Creative Writing Milestone</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Writing an educational book or short story collection takes years. It seems almost impossible to finish.
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Share an achievement or work-in-progress using &#039;achieve a major goal&#039; or &#039;take part in&#039;.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> Present Perfect with &#039;just&#039; or &#039;already&#039;
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">achieve a major goal</span><span class="kw-tag">broaden my horizons</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="3">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 4 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Turn 4: Asking About Specific Past Events</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                You mentioned you gave a lecture on literature in language teaching. When exactly did you do that?
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Answer with a specific past time (e.g., last year, in 2023) switching cleanly to the Past Simple.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> Past Simple with a specific time expression
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">take part in</span><span class="kw-tag">gain valuable experience</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="4">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 5 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Turn 5: Exploring Uncharted Interests</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Have you ever thought about recording an audiobook or publishing your own musical compositions?
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> State an experience you have never had, but mention your curiosity about it.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> Present Perfect with &#039;never&#039;
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">broaden my horizons</span><span class="kw-tag">achieve a major goal</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="5">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 6 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Turn 6: Urgent Curriculum Update</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                We need to send the updated lesson plans to the academic coordinator today. Did you finish yours?
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Confirm you completed it very recently using &#039;just&#039; and &#039;develop new methods&#039;.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> Present Perfect with &#039;just&#039;
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">develop new methods</span><span class="kw-tag">reach a milestone</span>
+                </div>
+              
+            </div>
+          
+        </div>
+
+        <div class="card-controls" id="s4-card-controls">
+          <button type="button" class="card-nav-btn" id="s4-back-btn" onclick="navTurnCard(-1)" disabled>← Earlier</button>
+          <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s4-counter-label">Turn 1 of 6</span>
+          <button type="button" class="card-nav-btn" id="s4-forward-btn" onclick="navTurnCard(1)" >Continue →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 5: OPEN TALK + INTERACTIVE CHECKLIST (NO TEACHER DEBRIEF) -->
+    <section id="stage-5" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 5 • Open Talk</span>
+        <h2 class="stage-title">Real-Life Conversation</h2>
+
+        <div class="open-talk-layout">
+          <div>
+            <div class="case-box">
+              Imagine you are a guest speaker on an educational and cultural podcast called &#039;Teachers Who Create.&#039; The host asks you about your journey combining language teaching, literature, and music, as well as the milestones you still want to reach.
+            </div>
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: #93c5fd; margin-bottom: 0.75rem;">Conversation Triggers:</h3>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">1.</strong> Describe 2 or 3 key milestones you have achieved in your teaching career and creative life without mentioning exact dates.
+              </div>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">2.</strong> The host asks follow-up questions about when one specific project started: switch smoothly to Past Simple with clear dates.
+              </div>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">3.</strong> Talk about a personal challenge or creative ambition you haven&#039;t completed yet, and why it matters to you.
+              </div>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">4.</strong> Ask the host about their own life experiences in creative education using &#039;Have you ever...?&#039;
+              </div>
+            
+          </div>
+
+          <div class="checklist-panel">
+            <div class="checklist-header">
+              <h3 style="font-size: 1rem; font-weight: 700; color: #c4b5fd;">✅ Live Speaking Checklist</h3>
+              <span class="checklist-progress" id="checklist-progress">0 / 6 used</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 0.85rem;">
+              Check off patterns and expressions as you use them naturally during the conversation:
+            </p>
+            <div id="speaking-checklist">
+              
+                <label class="check-item" id="chk-row-0">
+                  <input type="checkbox" onchange="toggleChecklistItem(0, this.checked)">
+                  <span>Used Present Perfect for open life experiences (have done / have been)</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-1">
+                  <input type="checkbox" onchange="toggleChecklistItem(1, this.checked)">
+                  <span>Used &#039;already&#039;, &#039;just&#039;, &#039;yet&#039;, &#039;ever&#039;, or &#039;never&#039; naturally</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-2">
+                  <input type="checkbox" onchange="toggleChecklistItem(2, this.checked)">
+                  <span>Switched to Past Simple when giving exact dates or moments (in 2021, two months ago)</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-3">
+                  <input type="checkbox" onchange="toggleChecklistItem(3, this.checked)">
+                  <span>Used &#039;gain valuable experience&#039; or &#039;achieve a major goal&#039;</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-4">
+                  <input type="checkbox" onchange="toggleChecklistItem(4, this.checked)">
+                  <span>Used &#039;take part in&#039; or &#039;apply for&#039;</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-5">
+                  <input type="checkbox" onchange="toggleChecklistItem(5, this.checked)">
+                  <span>Used &#039;develop new methods&#039; or &#039;broaden my horizons&#039;</span>
+                </label>
+              
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OPTIONAL LISTENING -->
+    
+  </main>
+
+  <script>
+    // ==========================================
+    // NATIVE ELT LIVE INTEGRATION API (window)
+    // ==========================================
+    const stages = Array.from(document.querySelectorAll('.slide-stage'));
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+
+    window.currentSlide = 1;
+
+    window.show = function(indexBase0) {
+      const idx = Math.max(0, Math.min(stages.length - 1, Number(indexBase0) || 0));
+      stages.forEach((s, i) => s.classList.toggle('active', i === idx));
+      tabBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+      window.currentSlide = idx + 1;
+      const counterEl = document.getElementById('counter');
+      if (counterEl) {
+        counterEl.textContent = window.currentSlide + ' / ' + stages.length;
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.goToSlide = function(numBase1) {
+      window.show((Number(numBase1) || 1) - 1);
+    };
+
+    window.next = function() {
+      if (window.currentSlide < stages.length) {
+        window.show(window.currentSlide);
+      }
+    };
+
+    window.prev = function() {
+      if (window.currentSlide > 1) {
+        window.show(window.currentSlide - 2);
+      }
+    };
+
+    // Clickable header stage tabs (local teacher use outside ELT Live)
+    tabBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => window.show(idx));
+    });
+
+    // Ensure Stage 1 active on initial load
+    window.show(0);
+
+    // ==========================================
+    // STAGE 1: REVEAL PATTERN & WHAT UNLOCKS THIS
+    // ==========================================
+    function toggleTakeaway() {
+      const box = document.getElementById('box-takeaway');
+      const btn = document.getElementById('btn-toggle-takeaway');
+      if (box.style.display === 'block') {
+        box.style.display = 'none';
+        btn.innerHTML = '💡 Show Pattern &amp; What Unlocks This?';
+      } else {
+        box.style.display = 'block';
+        btn.innerHTML = '🙈 Hide Pattern &amp; What Unlocks This?';
+      }
+    }
+
+    // ==========================================
+    // SHARED INPUT HELPERS (Stage 2 & Stage 3)
+    // ==========================================
+    const activeInputs = {};
+    function setActiveInput(scope, el) {
+      activeInputs[scope] = el;
+    }
+    function insertIntoActiveInput(scope, text) {
+      let target = activeInputs[scope];
+      if (!target) {
+        target = document.querySelector('.' + scope + '-input');
+      }
+      if (target) {
+        target.value = text;
+        target.focus();
+      }
+    }
+    function insertIntoSpecificInput(inputId, text) {
+      const el = document.getElementById(inputId);
+      if (el) {
+        el.value = text;
+        el.focus();
+      }
+    }
+    function normalizeAnswer(str) {
+      return String(str || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[“”"'.,!?;:]/g, '')
+        .replace(/s+/g, ' ');
+    }
+    function checkGapInput(inputId, fbId, expected, explanation) {
+      const inputEl = document.getElementById(inputId);
+      const fbEl = document.getElementById(fbId);
+      if (!inputEl || !fbEl) return;
+      const isRight = normalizeAnswer(inputEl.value) === normalizeAnswer(expected);
+      fbEl.style.display = 'block';
+      if (isRight) {
+        fbEl.style.background = 'rgba(16, 185, 129, 0.16)';
+        fbEl.style.color = '#6ee7b7';
+        fbEl.innerHTML = '✔ Correct! ' + (explanation ? '<em>' + explanation + '</em>' : '');
+      } else {
+        fbEl.style.background = 'rgba(239, 68, 68, 0.16)';
+        fbEl.style.color = '#fca5a5';
+        fbEl.innerHTML = '✘ Best fit: <strong>' + expected + '</strong>. ' + (explanation ? '<em>' + explanation + '</em>' : '');
+      }
+    }
+
+    // ==========================================
+    // STAGE 3: CONTROLLED PRACTICE CARDS (1..10)
+    // ==========================================
+    let currentPracticeIdx = 0;
+    let practiceViewAll = false;
+    const s3Cards = Array.from(document.querySelectorAll('.s3-card'));
+    const s3Dots = Array.from(document.querySelectorAll('#s3-stepper .step-dot'));
+
+    function updatePracticeUI() {
+      if (practiceViewAll) {
+        s3Cards.forEach(c => c.classList.remove('card-hidden'));
+        document.getElementById('s3-card-controls').style.display = 'none';
+        s3Dots.forEach(d => d.classList.remove('active'));
+      } else {
+        document.getElementById('s3-card-controls').style.display = 'flex';
+        s3Cards.forEach((c, i) => c.classList.toggle('card-hidden', i !== currentPracticeIdx));
+        s3Dots.forEach((d, i) => d.classList.toggle('active', i === currentPracticeIdx));
+        document.getElementById('s3-back-btn').disabled = currentPracticeIdx === 0;
+        document.getElementById('s3-forward-btn').disabled = currentPracticeIdx >= s3Cards.length - 1;
+        document.getElementById('s3-counter-label').textContent = 'Item ' + (currentPracticeIdx + 1) + ' of ' + s3Cards.length;
+      }
+    }
+
+    function goToPracticeCard(idx) {
+      if (idx < 0 || idx >= s3Cards.length) return;
+      currentPracticeIdx = idx;
+      if (practiceViewAll) togglePracticeViewMode();
+      else updatePracticeUI();
+    }
+
+    function navPracticeCard(delta) {
+      goToPracticeCard(currentPracticeIdx + delta);
+    }
+
+    function togglePracticeViewMode() {
+      practiceViewAll = !practiceViewAll;
+      document.getElementById('btn-toggle-s3-view').textContent = practiceViewAll ? 'Card by Card View' : 'View All at Once';
+      updatePracticeUI();
+    }
+
+    // ==========================================
+    // STAGE 4: GUIDED TURNS CARDS (1..6)
+    // ==========================================
+    let currentTurnIdx = 0;
+    let turnViewAll = false;
+    const s4Cards = Array.from(document.querySelectorAll('.s4-card'));
+    const s4Dots = Array.from(document.querySelectorAll('#s4-stepper .step-dot'));
+
+    function updateTurnUI() {
+      if (turnViewAll) {
+        s4Cards.forEach(c => c.classList.remove('card-hidden'));
+        document.getElementById('s4-card-controls').style.display = 'none';
+        s4Dots.forEach(d => d.classList.remove('active'));
+      } else {
+        document.getElementById('s4-card-controls').style.display = 'flex';
+        s4Cards.forEach((c, i) => c.classList.toggle('card-hidden', i !== currentTurnIdx));
+        s4Dots.forEach((d, i) => d.classList.toggle('active', i === currentTurnIdx));
+        document.getElementById('s4-back-btn').disabled = currentTurnIdx === 0;
+        document.getElementById('s4-forward-btn').disabled = currentTurnIdx >= s4Cards.length - 1;
+        document.getElementById('s4-counter-label').textContent = 'Turn ' + (currentTurnIdx + 1) + ' of ' + s4Cards.length;
+      }
+    }
+
+    function goToTurnCard(idx) {
+      if (idx < 0 || idx >= s4Cards.length) return;
+      currentTurnIdx = idx;
+      if (turnViewAll) toggleTurnViewMode();
+      else updateTurnUI();
+    }
+
+    function navTurnCard(delta) {
+      goToTurnCard(currentTurnIdx + delta);
+    }
+
+    function toggleTurnViewMode() {
+      turnViewAll = !turnViewAll;
+      document.getElementById('btn-toggle-s4-view').textContent = turnViewAll ? 'Turn by Turn View' : 'View All Turns';
+      updateTurnUI();
+    }
+
+    // Interactive Multiple Choice & Answer Reveal
+    document.querySelectorAll('.option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isCorrect = btn.dataset.correct === 'true';
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+      });
+    });
+
+    function toggleAnswer(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    }
+
+    // ==========================================
+    // STAGE 5: INTERACTIVE SPEAKING CHECKLIST
+    // ==========================================
+    function toggleChecklistItem(idx, isChecked) {
+      const row = document.getElementById('chk-row-' + idx);
+      if (row) row.classList.toggle('checked', isChecked);
+      const total = document.querySelectorAll('#speaking-checklist input[type="checkbox"]').length;
+      const checkedCount = document.querySelectorAll('#speaking-checklist input[type="checkbox"]:checked').length;
+      document.getElementById('checklist-progress').textContent = checkedCount + ' / ' + total + ' used';
+    }
+  </script>
+</body>
+</html>

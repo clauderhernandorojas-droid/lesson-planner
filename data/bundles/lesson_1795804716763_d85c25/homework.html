@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>B2-05 — Interactive Homework &amp; Summary</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --card-inner: #0f172a;
+      --primary: #3b82f6;
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 2.5rem 1.5rem; line-height: 1.6; }
+    .container { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 2rem; }
+
+    .header-card {
+      background: linear-gradient(135deg, #1e293b, #283548);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.85rem 2.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .badge-m { font-size: 0.85rem; font-weight: 700; background: var(--primary); color: white; padding: 0.25rem 0.65rem; border-radius: 6px; letter-spacing: 0.05em; }
+    .badge-level { font-size: 0.8rem; font-weight: 600; background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid var(--accent); padding: 0.2rem 0.55rem; border-radius: 6px; }
+    
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem 2.25rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .section-title { font-size: 1.35rem; font-weight: 800; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.6rem; color: var(--text); }
+
+    /* Summary */
+    .rule-box { background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--primary); padding: 1.15rem 1.35rem; border-radius: 8px; margin-bottom: 1.25rem; font-size: 1.02rem; line-height: 1.6; }
+    .unlocks-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; margin-bottom: 1.25rem; }
+    .unlock-item { background: var(--card-inner); padding: 0.95rem 1.25rem; border-radius: 8px; border-left: 4px solid var(--primary); font-size: 0.95rem; line-height: 1.5; }
+    .unlock-item.gold { border-left-color: #fbbf24; }
+    .unlock-item.watch { border-left-color: #f87171; }
+    .mistake-box { background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); padding: 0.95rem 1.25rem; border-radius: 8px; margin-bottom: 1.25rem; font-size: 0.94rem; color: #fca5a5; }
+    
+    /* Vocabulary Cards (No giant table) */
+    .vocab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .vocab-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .vocab-term { font-size: 1.05rem; font-weight: 700; color: #93c5fd; }
+    .vocab-meaning { font-size: 0.9rem; color: #cbd5e1; }
+    .vocab-example { font-size: 0.88rem; color: #94a3b8; font-style: italic; border-top: 1px solid rgba(51, 65, 85, 0.6); padding-top: 0.4rem; margin-top: 0.2rem; }
+
+    /* Interactive Quiz */
+    .quiz-item { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.15rem; }
+    .quiz-prompt { font-size: 1.02rem; font-weight: 600; margin-bottom: 0.85rem; color: #f8fafc; }
+    .quiz-options { display: flex; flex-direction: column; gap: 0.5rem; }
+    .quiz-label {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      padding: 0.65rem 0.95rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .quiz-label:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.08); }
+    .feedback-note { margin-top: 0.65rem; font-size: 0.88rem; display: none; padding: 0.55rem 0.85rem; border-radius: 6px; line-height: 1.5; }
+    
+    .btn-check-all {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border: none;
+      padding: 0.85rem 1.85rem;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 9px;
+      cursor: pointer;
+      margin-top: 0.75rem;
+      transition: all 0.2s;
+    }
+    .btn-check-all:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); }
+    .score-banner { display: none; margin-top: 1.25rem; padding: 1.1rem; border-radius: 10px; font-weight: 700; font-size: 1.1rem; text-align: center; }
+
+    /* Speaking Prompts */
+    .speaking-card {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(30, 41, 59, 0.95));
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      border-radius: 16px;
+      padding: 2rem 2.25rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .prompt-box { background: var(--card-inner); border-left: 4px solid var(--accent); padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 0.85rem; font-size: 1rem; color: #f1f5f9; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    
+    <!-- HEADER -->
+    <div class="header-card">
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem;">
+          <span class="badge-m">B2-05</span>
+          <span class="badge-level">B2</span>
+        </div>
+        <h1 style="font-size: 1.5rem; font-weight: 800; color: #f8fafc; margin-bottom: 0.25rem;">
+          Making Key Points Hit Harder
+        </h1>
+        <p style="font-size: 0.92rem; color: #cbd5e1; margin-bottom: 0.35rem;">Learn how to emphasize priority ideas naturally so your team knows exactly what matters most.</p>
+        <p style="font-size: 0.85rem; color: var(--muted);">Assigned to: <strong>Carlos Méndez</strong></p>
+      </div>
+      <div style="text-align: right; font-size: 0.82rem; color: var(--muted);">
+        Interactive Self-Contained Pack<br>
+        <em>No login or extra tools required</em>
+      </div>
+    </div>
+
+    <!-- 1. 30-SECOND B1 SUMMARY & WHAT UNLOCKS THIS -->
+    <div class="section-card">
+      <h2 class="section-title">⚡ 1. 30-Second Summary &amp; What Unlocks This</h2>
+      
+      <div class="rule-box">
+        <strong style="color: #93c5fd;">Core Takeaway:</strong><br>
+        Use focus openers (like &quot;What we need is...&quot; or &quot;The reason why is...&quot;) to highlight your primary takeaway so your listener instantly recognizes what matters most.
+      </div>
+
+      <div class="unlocks-grid">
+        <div class="unlock-item">
+          <strong style="color: #93c5fd;">⚡ Triggers:</strong> Use starter expressions such as &quot;What we need is...&quot;, &quot;The reason why...&quot;, or &quot;The person who...&quot;.
+        </div>
+        <div class="unlock-item gold">
+          <strong style="color: #fbbf24;">⭐ Golden Rule:</strong> Place the introductory starter clause first, then &quot;is / was&quot; + your key takeaway point.
+        </div>
+        <div class="unlock-item watch">
+          <strong style="color: #fca5a5;">⚠️ Watch Out:</strong> Save this pattern for your 1 or 2 most vital points to preserve maximum impact.
+        </div>
+      </div>
+
+      <div style="margin-bottom: 1.25rem; font-size: 0.95rem;">
+        <strong style="color: #93c5fd;">Model Examples:</strong>
+        <ul style="padding-left: 1.35rem; margin-top: 0.4rem; color: #cbd5e1; line-height: 1.6;">
+          <li>"&quot;What we really need to agree on is the final deadline.&quot;"</li><li>"&quot;The reason I recommended this change was to avoid future delays.&quot;"</li>
+        </ul>
+      </div>
+
+      
+      <div class="mistake-box">
+        <strong>⚠️ Common Mistake to Avoid:</strong> Don&#039;t double your starter words (avoid &quot;What the reason is...&quot;); keep it clean and direct.
+      </div>
+      
+    </div>
+
+    <!-- 2. HIGH-IMPACT EXPRESSIONS & COLLOCATIONS (CARD GRID) -->
+    <div class="section-card">
+      <h2 class="section-title">🔑 2. High-Impact Expressions (Day's Deck)</h2>
+      <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem;">
+        Active vocabulary to use in your speaking and emails:
+      </p>
+
+      <div class="vocab-grid">
+        
+          <div class="vocab-card">
+            <span class="vocab-term">core deliverable</span>
+            <span class="vocab-meaning">the most important output or result required</span>
+            <span class="vocab-example">"Our core deliverable this week is the revised architecture."</span>
+          </div>
+        
+          <div class="vocab-card">
+            <span class="vocab-term">streamline workflow</span>
+            <span class="vocab-meaning">to make a working process simpler and faster</span>
+            <span class="vocab-example">"We streamlined the approval workflow to save three days."</span>
+          </div>
+        
+          <div class="vocab-card">
+            <span class="vocab-term">trade-off</span>
+            <span class="vocab-meaning">balancing two desirable things where choosing one limits the other</span>
+            <span class="vocab-example">"We made a trade-off between extra features and delivery speed."</span>
+          </div>
+        
+          <div class="vocab-card">
+            <span class="vocab-term">mitigate risks</span>
+            <span class="vocab-meaning">to take actions that prevent potential problems</span>
+            <span class="vocab-example">"Having a backup server helped mitigate risks during deployment."</span>
+          </div>
+        
+          <div class="vocab-card">
+            <span class="vocab-term">feasible option</span>
+            <span class="vocab-meaning">a realistic plan that can actually be achieved</span>
+            <span class="vocab-example">"Phasing the rollout over two sprints is the most feasible option."</span>
+          </div>
+        
+      </div>
+    </div>
+
+    <!-- 3. INTERACTIVE HOMEWORK EXERCISES -->
+    <div class="section-card">
+      <h2 class="section-title">✍️ 3. Interactive Self-Checking Practice</h2>
+      <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1.25rem;">
+        Solve the 4 quick items below. Click "Check My Answers" to see your score and instant 1-line feedback.
+      </p>
+
+      <form id="hw-form">
+        
+          <div class="quiz-item" data-id="0" data-correct="What" data-explanation="&#039;What&#039; functions as the focus opener pointing directly to &#039;the project ownership&#039;.">
+            <div class="quiz-prompt">1. ___ we need to clarify first is the project ownership.</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_0" value="What">
+                  <span>What</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_0" value="Which">
+                  <span>Which</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_0" value="Where">
+                  <span>Where</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_0"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="1" data-correct="was" data-explanation="Use singular past &#039;was&#039; to match the singular subject &#039;The reason&#039;.">
+            <div class="quiz-prompt">2. The reason we delayed the release ___ to complete thorough security checks.</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_1" value="was">
+                  <span>was</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_1" value="were">
+                  <span>were</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_1" value="is been">
+                  <span>is been</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_1"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="2" data-correct="What slows down our release cycle most is manual approvals." data-explanation="The focus structure explicitly isolates &#039;manual approvals&#039; as the key culprit.">
+            <div class="quiz-prompt">3. Which sentence highlights the main bottleneck most effectively?</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_2" value="Manual approvals are slowing down our release cycle.">
+                  <span>Manual approvals are slowing down our release cycle.</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_2" value="What slows down our release cycle most is manual approvals.">
+                  <span>What slows down our release cycle most is manual approvals.</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_2" value="There are some slow things like manual approvals.">
+                  <span>There are some slow things like manual approvals.</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_2"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="3" data-correct="was" data-explanation="&#039;All I wanted to confirm was...&#039; cleanly links to the clarification clause.">
+            <div class="quiz-prompt">4. All I wanted to confirm ___ whether the client signed off on the scope change.</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_3" value="was">
+                  <span>was</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_3" value="were">
+                  <span>were</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_3" value="has">
+                  <span>has</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_3"></div>
+          </div>
+        
+
+        <button type="button" class="btn-check-all" id="btn-grade">Check My Answers</button>
+      </form>
+
+      <div class="score-banner" id="score-banner"></div>
+
+      <!-- PROMPT DE PRODUCCIÓN ORAL -->
+      
+      <div style="margin-top: 1.75rem; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(245, 158, 11, 0.35); padding: 1.35rem; border-radius: 10px;">
+        <h4 style="color: #fbbf24; font-size: 1rem; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.4rem;">
+          🎙️ 60-Second Speaking Challenge:
+        </h4>
+        <p style="font-size: 0.96rem; color: #f1f5f9; line-height: 1.6;">Record a 60-second voice note explaining the single most important priority in your current work project, starting with &#039;What we really need to focus on right now is...&#039;.</p>
+      </div>
+      
+    </div>
+
+    <!-- 4. ORAL SPEAKING PROMPTS -->
+    <div class="speaking-card">
+      <h2 style="font-size: 1.3rem; font-weight: 700; color: #d8b4fe; margin-bottom: 0.5rem;">
+        🗣️ 4. Speaking Bank Prompts (Keep Handy)
+      </h2>
+      <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1.25rem;">
+        These questions are stored in your cumulative evaluation bank. Practice answering them out loud before your periodic oral review:
+      </p>
+
+      
+        <div class="prompt-box">
+          <strong>Question 1:</strong> "What is the single biggest operational bottleneck in your current workflow, and how would you fix it?"
+        </div>
+      
+        <div class="prompt-box">
+          <strong>Question 2:</strong> "When priorities conflict in a cross-team meeting, how do you emphasize your department&#039;s core deliverable?"
+        </div>
+      
+        <div class="prompt-box">
+          <strong>Question 3:</strong> "Describe a high-stakes decision where clarifying the main trade-off helped your team move forward."
+        </div>
+      
+    </div>
+
+  </div>
+
+  <script>
+    document.getElementById('btn-grade').addEventListener('click', () => {
+      const items = document.querySelectorAll('.quiz-item');
+      let score = 0;
+
+      items.forEach(item => {
+        const idx = item.dataset.id;
+        const correct = item.dataset.correct;
+        const explanation = item.dataset.explanation;
+        const selected = item.querySelector('input[name="q_' + idx + '"]:checked');
+        const feedbackEl = document.getElementById('feedback_' + idx);
+
+        feedbackEl.style.display = 'block';
+
+        if (selected && selected.value === correct) {
+          score++;
+          feedbackEl.style.background = 'rgba(16, 185, 129, 0.15)';
+          feedbackEl.style.color = '#6ee7b7';
+          feedbackEl.innerHTML = '✔ Correct! ' + (explanation ? '<em>' + explanation + '</em>' : '');
+        } else {
+          feedbackEl.style.background = 'rgba(239, 68, 68, 0.15)';
+          feedbackEl.style.color = '#fca5a5';
+          feedbackEl.innerHTML = '✘ Correct answer: <strong>' + correct + '</strong>. ' + (explanation ? '<em>' + explanation + '</em>' : '');
+        }
+      });
+
+      const banner = document.getElementById('score-banner');
+      banner.style.display = 'block';
+      const pct = Math.round((score / items.length) * 100);
+      if (pct >= 75) {
+        banner.style.background = 'rgba(16, 185, 129, 0.2)';
+        banner.style.color = '#6ee7b7';
+        banner.innerHTML = '🎉 Excellent Job! ' + score + ' / ' + items.length + ' correct (' + pct + '%)';
+      } else {
+        banner.style.background = 'rgba(245, 158, 11, 0.2)';
+        banner.style.color = '#fde68a';
+        banner.innerHTML = 'Keep practicing: ' + score + ' / ' + items.length + ' correct (' + pct + '%). Review the explanations above.';
+      }
+    });
+  </script>
+</body>
+</html>

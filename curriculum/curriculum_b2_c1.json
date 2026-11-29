@@ -1,0 +1,202 @@
+[
+  {
+    "milestone_id": "C1-01",
+    "cefr_level": "C1",
+    "functional_cluster": "emphasis_rhetoric",
+    "communicative_function": "Dar énfasis dramático o formal invirtiendo el orden habitual de la frase",
+    "target_grammar": "Negative & Limiting Inversion (Never have I seen..., Not only did..., Seldom do...)",
+    "spiral_recycling": "Cleft sentences (B2-12) -> inversión auxiliar de alto impacto retórico",
+    "core_vocabulary_tier": "Adverbios restrictivos y verbos de impacto (hardly, scarcely, under no circumstances, trigger)",
+    "thematic_domain": "Presentaciones ejecutivas, análisis de crisis o hitos históricos"
+  },
+  {
+    "milestone_id": "C1-02",
+    "cefr_level": "C1",
+    "functional_cluster": "nuance_epistemic",
+    "communicative_function": "Expresar grados sutiles de certeza, duda o especulación sobre eventos pasados y futuros",
+    "target_grammar": "Advanced Modal Nuance & Epistemic Adverbs (might well have, could conceivably, bound to have, purportedly)",
+    "spiral_recycling": "Modals of deduction (B2-02) -> precisión probabilística y distanciamiento",
+    "core_vocabulary_tier": "Marcadores epistémicos (ostensibly, plausibly, arguably, indisputable)",
+    "thematic_domain": "Evaluación de informes, pronósticos económicos o noticias complejas"
+  },
+  {
+    "milestone_id": "C1-03",
+    "cefr_level": "C1",
+    "functional_cluster": "complex_conditions",
+    "communicative_function": "Plantear escenarios hipotéticos formales y condiciones invertidas sin if",
+    "target_grammar": "Inverted Conditionals (Had we known..., Were they to accept..., Should you require...)",
+    "spiral_recycling": "Mixed & Third Conditionals (B2-03, B2-07) -> registro ejecutivo y contractual",
+    "core_vocabulary_tier": "Léxico de contingencia y estrategia (foresee, mitigate, stipulate, jeopardize)",
+    "thematic_domain": "Negociaciones de alto nivel, gestión de riesgos o estrategia"
+  },
+  {
+    "milestone_id": "C1-04",
+    "cefr_level": "C1",
+    "functional_cluster": "syntactic_economy",
+    "communicative_function": "Condensar información compleja eliminando repeticiones innecesarias",
+    "target_grammar": "Ellipsis & Substitution (so, neither/nor, do so, one/ones, omisión tras auxiliares y to)",
+    "spiral_recycling": "Participle clauses (B2-14) -> fluidez nativa y economía verbal",
+    "core_vocabulary_tier": "Verbos de referencia y síntesis (entail, replicate, refrain from, opt to)",
+    "thematic_domain": "Debates ágiles, redacción ejecutiva o síntesis de reuniones"
+  },
+  {
+    "milestone_id": "C1-05",
+    "cefr_level": "C1",
+    "functional_cluster": "diplomacy_persuasion",
+    "communicative_function": "Formular críticas constructivas, exigencias o recomendaciones con máxima diplomacia",
+    "target_grammar": "The Subjunctive & Mandative Structures (insist that he be..., It is imperative that..., Lest...)",
+    "spiral_recycling": "Reporting verbs (B2-04) -> registro formal institucional y persuasivo",
+    "core_vocabulary_tier": "Verbos y adjetivos de mandato (paramount, imperative, advocate, mandate)",
+    "thematic_domain": "Gobernanza, políticas corporativas, ética o resolución de conflictos"
+  },
+  {
+    "milestone_id": "C1-06",
+    "cefr_level": "C1",
+    "functional_cluster": "concession_argument",
+    "communicative_function": "Reconocer contraargumentos complejos antes de refutarlos con solidez",
+    "target_grammar": "Advanced Concession Clauses (Much as I admire..., Albeit + adj/clause, However + adj + S + V)",
+    "spiral_recycling": "Despite / Whereas (B2-11) -> estructura dialéctica sofisticada",
+    "core_vocabulary_tier": "Conectores concesivos y de contraste (notwithstanding, conversely, by the same token)",
+    "thematic_domain": "Ensayos argumentativos, debates éticos o defensa de postura"
+  },
+  {
+    "milestone_id": "C1-07",
+    "cefr_level": "C1",
+    "functional_cluster": "precision_reference",
+    "communicative_function": "Especificar alcances, proporciones y relaciones dentro de cláusulas complejas",
+    "target_grammar": "Complex Relative Clauses with Quantifiers & Prepositions (many of whom, at which point, the extent to which)",
+    "spiral_recycling": "Non-defining relatives (B2-10) -> precisión analítica y académica",
+    "core_vocabulary_tier": "Sustantivos abstractos de alcance (scope, threshold, benchmark, correlation)",
+    "thematic_domain": "Análisis de datos, estudios de caso o descripción de sistemas"
+  },
+  {
+    "milestone_id": "C1-08",
+    "cefr_level": "C1",
+    "functional_cluster": "stance_distancing",
+    "communicative_function": "Atribuir afirmaciones a fuentes externas manteniendo neutralidad crítica",
+    "target_grammar": "Advanced Impersonal Passive & Reporting (is alleged to have been, is widely perceived as having...)",
+    "spiral_recycling": "Impersonal Passive (B2-16) -> infinitivos perfectos y pasivos en reporte",
+    "core_vocabulary_tier": "Verbos de atribución crítica (attribute to, contend, corroborate, refute)",
+    "thematic_domain": "Periodismo de investigación, análisis de mercado o debates públicos"
+  },
+  {
+    "milestone_id": "C1-09",
+    "cefr_level": "C1",
+    "functional_cluster": "emphasis_rhetoric",
+    "communicative_function": "Focalizar acciones, causas o resultados mediante estructuras hendidas avanzadas",
+    "target_grammar": "Advanced Cleft & Pseudo-cleft Sentences (All I'm saying is..., What happened was that..., It wasn't until... that...)",
+    "spiral_recycling": "Cleft sentences básicas (B2-12) -> control del foco informativo en el discurso",
+    "core_vocabulary_tier": "Marcadores de aclaración y énfasis (fundamentally, precisely, in essence, boil down to)",
+    "thematic_domain": "Aclaración de malentendidos complejos, pitches o entrevistas"
+  },
+  {
+    "milestone_id": "C1-10",
+    "cefr_level": "C1",
+    "functional_cluster": "nuance_epistemic",
+    "communicative_function": "Evaluar tendencias, cambios graduales y comparaciones proporcionales",
+    "target_grammar": "Double Comparatives & Gradual Change (The more..., the less...; increasingly; by far the most...)",
+    "spiral_recycling": "Future Continuous/Perfect (B2-13) -> relación causal dinámica",
+    "core_vocabulary_tier": "Adjetivos y adverbios de escala (exponentially, marginally, disproportionately, negligible)",
+    "thematic_domain": "Transformación tecnológica, economía o comportamiento social"
+  },
+  {
+    "milestone_id": "C1-11",
+    "cefr_level": "C1",
+    "functional_cluster": "diplomacy_persuasion",
+    "communicative_function": "Suavizar afirmaciones categóricas y proyectar humildad intelectual",
+    "target_grammar": "Strategic Hedging & Distancing Language (It would appear that..., I'm inclined to believe, To put it mildly)",
+    "spiral_recycling": "Hedging básico (B2-06) -> matización de nivel C1/IELTS Band 8",
+    "core_vocabulary_tier": "Collocations de matiz (a nuanced view, a double-edged sword, open to interpretation)",
+    "thematic_domain": "Evaluación de desempeño, consultoría o discusiones sensibles"
+  },
+  {
+    "milestone_id": "C1-12",
+    "cefr_level": "C1",
+    "functional_cluster": "syntactic_economy",
+    "communicative_function": "Integrar circunstancias paralelas, causas y resultados en una sola unidad fluida",
+    "target_grammar": "Perfect & Passive Participle Clauses (Having been warned..., Left unchecked, the issue...)",
+    "spiral_recycling": "Participle clauses activas (B2-14) -> voz pasiva y anterioridad en participio",
+    "core_vocabulary_tier": "Verbos de impacto sistémico (exacerbate, alleviate, stem from, culminate in)",
+    "thematic_domain": "Análisis de causa-raíz, informes ejecutivos o narración histórica"
+  },
+  {
+    "milestone_id": "C1-13",
+    "cefr_level": "C1",
+    "functional_cluster": "complex_conditions",
+    "communicative_function": "Expresar hipótesis irreales con matiz de intención, rechazo o improbabilidad",
+    "target_grammar": "Modal Variations in Conditionals (If it weren't for..., But for..., Even if they were to...)",
+    "spiral_recycling": "Mixed Conditionals (B2-07) -> condiciones de excepción y dependencia crítica",
+    "core_vocabulary_tier": "Expresiones de dependencia (hinge on, pivotal, indispensable, detrimental)",
+    "thematic_domain": "Planificación estratégica, dependencias de proyectos o crisis"
+  },
+  {
+    "milestone_id": "C1-14",
+    "cefr_level": "C1",
+    "functional_cluster": "concession_argument",
+    "communicative_function": "Estructurar un argumento multifacético equilibrando ventajas, riesgos y condiciones",
+    "target_grammar": "Discourse Markers for Structuring & Shifting (That having been said, On balance, In light of, Granted)",
+    "spiral_recycling": "Cohesive devices (B2-20) -> arquitectura retórica de discurso extenso",
+    "core_vocabulary_tier": "Léxico de ponderación (outweigh, trade-off, caveat, prerequisite)",
+    "thematic_domain": "Toma de decisiones complejas, paneles o presentaciones largas"
+  },
+  {
+    "milestone_id": "C1-15",
+    "cefr_level": "C1",
+    "functional_cluster": "precision_reference",
+    "communicative_function": "Describir procesos de transformación y causalidad con verbos de cambio de estado",
+    "target_grammar": "Ergative Verbs & Complex Causatives (have someone do, get something done, trigger/prompt X to Y)",
+    "spiral_recycling": "Causative Have/Get (B2-09) -> agencia indirecta y dinámica de sistemas",
+    "core_vocabulary_tier": "Verbos causativos formales (facilitate, impede, foster, undermine)",
+    "thematic_domain": "Gestión del cambio organizacional, liderazgo o innovación"
+  },
+  {
+    "milestone_id": "C1-16",
+    "cefr_level": "C1",
+    "functional_cluster": "stance_distancing",
+    "communicative_function": "Expresar arrepentimiento, crítica retrospectiva o expectativas incumplidas con precisión",
+    "target_grammar": "Past Modals with Continuous/Passive (should have been doing, needn't have worried, was to have been)",
+    "spiral_recycling": "Wish / If only (B2-08) -> matiz entre acción innecesaria y obligación incumplida",
+    "core_vocabulary_tier": "Léxico de retrospectiva y responsabilidad (oversight, accountability, hindsight, negligent)",
+    "thematic_domain": "Auditorías post-mortem, lecciones aprendidas o ética profesional"
+  },
+  {
+    "milestone_id": "C1-17",
+    "cefr_level": "C1",
+    "functional_cluster": "idiomatic_register",
+    "communicative_function": "Incorporar phrasal verbs de tres palabras y collocations formales según el registro",
+    "target_grammar": "Multi-word Verbs & Register Shifting (equivalencias entre phrasal verbs C1 y verbos latinos)",
+    "spiral_recycling": "Phrasal verbs B2 -> dominio de registro formal vs. semiformal",
+    "core_vocabulary_tier": "Pares de registro (put up with / tolerate, do away with / abolish, come down to / stem from)",
+    "thematic_domain": "Adaptación de discurso entre equipo interno, clientes y junta directiva"
+  },
+  {
+    "milestone_id": "C1-18",
+    "cefr_level": "C1",
+    "functional_cluster": "emphasis_rhetoric",
+    "communicative_function": "Hacer preguntas retóricas, comentarios evaluativos y fronting para captar atención",
+    "target_grammar": "Fronting & Comment Clauses (Crucial though this is..., Strange as it may seem..., Needless to say)",
+    "spiral_recycling": "Orden SVO estándar -> flexibilidad sintáctica expresiva",
+    "core_vocabulary_tier": "Adverbios de actitud (paradoxically, ironically, tellingly, ostensibly)",
+    "thematic_domain": "Storytelling profesional, discursos persuasivos o columnas de opinión"
+  },
+  {
+    "milestone_id": "C1-19",
+    "cefr_level": "C1",
+    "functional_cluster": "nuance_epistemic",
+    "communicative_function": "Negociar acuerdos complejos y establecer límites con cortesía firme",
+    "target_grammar": "Tentative Language & Polite Refusal (I'm afraid that wouldn't be feasible, Were we to compromise on...)",
+    "spiral_recycling": "Indirect questions (B2-19) -> negociación diplomática de alto nivel",
+    "core_vocabulary_tier": "Léxico de negociación (concession, deadlock, common ground, non-negotiable)",
+    "thematic_domain": "Negociaciones contractuales, resolución de disputas o alianzas"
+  },
+  {
+    "milestone_id": "C1-20",
+    "cefr_level": "C1",
+    "functional_cluster": "concession_argument",
+    "communicative_function": "Sintetizar posturas divergentes y cerrar una intervención con autoridad y cohesión",
+    "target_grammar": "Nominalization & Academic/Executive Cohesion (transformar verbos/adjetivos en sustantivos abstractos)",
+    "spiral_recycling": "Discourse markers (B2-20) -> densidad léxica característica del C1",
+    "core_vocabulary_tier": "Sustantivos abstractos clave (implementation, feasibility, proliferation, resilience)",
+    "thematic_domain": "Síntesis ejecutiva, defensa de tesis o cierre de debate complejo"
+  }
+]

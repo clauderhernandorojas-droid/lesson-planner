@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>B2-02 — Interactive Homework &amp; Summary</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --card-inner: #0f172a;
+      --primary: #3b82f6;
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 2.5rem 1.5rem; line-height: 1.6; }
+    .container { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 2rem; }
+
+    .header-card {
+      background: linear-gradient(135deg, #1e293b, #283548);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.85rem 2.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .badge-m { font-size: 0.85rem; font-weight: 700; background: var(--primary); color: white; padding: 0.25rem 0.65rem; border-radius: 6px; letter-spacing: 0.05em; }
+    .badge-level { font-size: 0.8rem; font-weight: 600; background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid var(--accent); padding: 0.2rem 0.55rem; border-radius: 6px; }
+    
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem 2.25rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .section-title { font-size: 1.35rem; font-weight: 800; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.6rem; color: var(--text); }
+
+    /* Summary */
+    .rule-box { background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--primary); padding: 1.15rem 1.35rem; border-radius: 8px; margin-bottom: 1.25rem; font-size: 1.02rem; line-height: 1.6; }
+    .unlocks-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; margin-bottom: 1.25rem; }
+    .unlock-item { background: var(--card-inner); padding: 0.95rem 1.25rem; border-radius: 8px; border-left: 4px solid var(--primary); font-size: 0.95rem; line-height: 1.5; }
+    .unlock-item.gold { border-left-color: #fbbf24; }
+    .unlock-item.watch { border-left-color: #f87171; }
+    .mistake-box { background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); padding: 0.95rem 1.25rem; border-radius: 8px; margin-bottom: 1.25rem; font-size: 0.94rem; color: #fca5a5; }
+    
+    /* Vocabulary Cards (No giant table) */
+    .vocab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .vocab-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .vocab-term { font-size: 1.05rem; font-weight: 700; color: #93c5fd; }
+    .vocab-meaning { font-size: 0.9rem; color: #cbd5e1; }
+    .vocab-example { font-size: 0.88rem; color: #94a3b8; font-style: italic; border-top: 1px solid rgba(51, 65, 85, 0.6); padding-top: 0.4rem; margin-top: 0.2rem; }
+
+    /* Interactive Quiz */
+    .quiz-item { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.15rem; }
+    .quiz-prompt { font-size: 1.02rem; font-weight: 600; margin-bottom: 0.85rem; color: #f8fafc; }
+    .quiz-options { display: flex; flex-direction: column; gap: 0.5rem; }
+    .quiz-label {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      padding: 0.65rem 0.95rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .quiz-label:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.08); }
+    .feedback-note { margin-top: 0.65rem; font-size: 0.88rem; display: none; padding: 0.55rem 0.85rem; border-radius: 6px; line-height: 1.5; }
+    
+    .btn-check-all {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border: none;
+      padding: 0.85rem 1.85rem;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 9px;
+      cursor: pointer;
+      margin-top: 0.75rem;
+      transition: all 0.2s;
+    }
+    .btn-check-all:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); }
+    .score-banner { display: none; margin-top: 1.25rem; padding: 1.1rem; border-radius: 10px; font-weight: 700; font-size: 1.1rem; text-align: center; }
+
+    /* Speaking Prompts */
+    .speaking-card {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(30, 41, 59, 0.95));
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      border-radius: 16px;
+      padding: 2rem 2.25rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .prompt-box { background: var(--card-inner); border-left: 4px solid var(--accent); padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 0.85rem; font-size: 1rem; color: #f1f5f9; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    
+    <!-- HEADER -->
+    <div class="header-card">
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem;">
+          <span class="badge-m">B2-02</span>
+          <span class="badge-level">B2</span>
+        </div>
+        <h1 style="font-size: 1.5rem; font-weight: 800; color: #f8fafc; margin-bottom: 0.25rem;">
+          Deducing Past Causes with Confidence
+        </h1>
+        <p style="font-size: 0.92rem; color: #cbd5e1; margin-bottom: 0.35rem;">Learn how to look at evidence from past incidents and explain what probably happened, might have happened, or was completely impossible.</p>
+        <p style="font-size: 0.85rem; color: var(--muted);">Assigned to: <strong>Clauder Rojas</strong></p>
+      </div>
+      <div style="text-align: right; font-size: 0.82rem; color: var(--muted);">
+        Interactive Self-Contained Pack<br>
+        <em>No login or extra tools required</em>
+      </div>
+    </div>
+
+    <!-- 1. 30-SECOND B1 SUMMARY & WHAT UNLOCKS THIS -->
+    <div class="section-card">
+      <h2 class="section-title">⚡ 1. 30-Second Summary &amp; What Unlocks This</h2>
+      
+      <div class="rule-box">
+        <strong style="color: #93c5fd;">Core Takeaway:</strong><br>
+        To deduce past events, combine a modal with &#039;have&#039; and a past participle. Use &#039;must have&#039; when you are almost sure, &#039;might/could have&#039; when something is possible, and &#039;can&#039;t have&#039; when facts prove it was impossible.
+      </div>
+
+      <div class="unlocks-grid">
+        <div class="unlock-item">
+          <strong style="color: #93c5fd;">⚡ Triggers:</strong> Investigating unexpected results, analyzing mistakes, reviewing data, or solving mysteries.
+        </div>
+        <div class="unlock-item gold">
+          <strong style="color: #fbbf24;">⭐ Golden Rule:</strong> Modal + have + past participle (never change &#039;have&#039; to &#039;has&#039; or &#039;had&#039;).
+        </div>
+        <div class="unlock-item watch">
+          <strong style="color: #fca5a5;">⚠️ Watch Out:</strong> Never use &#039;mustn&#039;t have&#039; to say something was impossible; always say &#039;can&#039;t have&#039;.
+        </div>
+      </div>
+
+      <div style="margin-bottom: 1.25rem; font-size: 0.95rem;">
+        <strong style="color: #93c5fd;">Model Examples:</strong>
+        <ul style="padding-left: 1.35rem; margin-top: 0.4rem; color: #cbd5e1; line-height: 1.6;">
+          <li>"They can&#039;t have received the file; otherwise, they would have answered."</li><li>"She must have left her phone on silent during the rehearsal."</li>
+        </ul>
+      </div>
+
+      
+      <div class="mistake-box">
+        <strong>⚠️ Common Mistake to Avoid:</strong> Saying &#039;He mustn&#039;t have known&#039; instead of &#039;He can&#039;t have known&#039; to express impossibility.
+      </div>
+      
+    </div>
+
+    <!-- 2. HIGH-IMPACT EXPRESSIONS & COLLOCATIONS (CARD GRID) -->
+    <div class="section-card">
+      <h2 class="section-title">🔑 2. High-Impact Expressions (Day's Deck)</h2>
+      <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem;">
+        Active vocabulary to use in your speaking and emails:
+      </p>
+
+      <div class="vocab-grid">
+        
+          <div class="vocab-card">
+            <span class="vocab-term">root cause</span>
+            <span class="vocab-meaning">the fundamental reason behind a problem or failure</span>
+            <span class="vocab-example">"We need to identify the root cause before changing the platform."</span>
+          </div>
+        
+          <div class="vocab-card">
+            <span class="vocab-term">rule out</span>
+            <span class="vocab-meaning">to decide that something is not possible after considering it</span>
+            <span class="vocab-example">"We can rule out bad internet because the office connection was fast."</span>
+          </div>
+        
+          <div class="vocab-card">
+            <span class="vocab-term">overlook</span>
+            <span class="vocab-meaning">to fail to notice or consider something important</span>
+            <span class="vocab-example">"The committee might have overlooked the time zone difference."</span>
+          </div>
+        
+          <div class="vocab-card">
+            <span class="vocab-term">draw conclusions</span>
+            <span class="vocab-meaning">to make a judgment based on facts and evidence</span>
+            <span class="vocab-example">"Let&#039;s review the diagnostic logs before we draw conclusions."</span>
+          </div>
+        
+      </div>
+    </div>
+
+    <!-- 3. INTERACTIVE HOMEWORK EXERCISES -->
+    <div class="section-card">
+      <h2 class="section-title">✍️ 3. Interactive Self-Checking Practice</h2>
+      <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1.25rem;">
+        Solve the 4 quick items below. Click "Check My Answers" to see your score and instant 1-line feedback.
+      </p>
+
+      <form id="hw-form">
+        
+          <div class="quiz-item" data-id="0" data-correct="must have" data-explanation="Strong evidence (dark building, no answer) indicates a near-certain deduction: &#039;must have&#039;.">
+            <div class="quiz-prompt">1. All the lights were off and nobody answered the bell. They ___ already left for the conference.</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_0" value="must have">
+                  <span>must have</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_0" value="can&#039;t have">
+                  <span>can&#039;t have</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_0" value="might to">
+                  <span>might to</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_0"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="1" data-correct="can&#039;t have been" data-explanation="It is physically impossible to be in two distant places at the same time, so we use &#039;can&#039;t have been&#039;.">
+            <div class="quiz-prompt">2. Arthur was presenting in London at 10 AM. He ___ seen in the Paris office at 10:15 AM.</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_1" value="can&#039;t have been">
+                  <span>can&#039;t have been</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_1" value="must have been">
+                  <span>must have been</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_1" value="might have been">
+                  <span>might have been</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_1"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="2" data-correct="might have left" data-explanation="&#039;Might have left&#039; expresses a possibility without complete certainty.">
+            <div class="quiz-prompt">3. I can&#039;t find my sheet music anywhere. I ___ it in the faculty lounge, but I am not certain.</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_2" value="might have left">
+                  <span>might have left</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_2" value="must have left">
+                  <span>must have left</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_2" value="can&#039;t have left">
+                  <span>can&#039;t have left</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_2"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="3" data-correct="Replace &#039;mustn&#039;t have&#039; with &#039;can&#039;t have&#039;" data-explanation="To state that an event is logically impossible based on evidence, English requires &#039;can&#039;t have&#039;.">
+            <div class="quiz-prompt">4. Spot the mistake: &#039;You mustn&#039;t have finished that 400-page novel in two hours! It&#039;s impossible!&#039;</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_3" value="Replace &#039;mustn&#039;t have&#039; with &#039;can&#039;t have&#039;">
+                  <span>Replace &#039;mustn&#039;t have&#039; with &#039;can&#039;t have&#039;</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_3" value="Replace &#039;finished&#039; with &#039;finish&#039;">
+                  <span>Replace &#039;finished&#039; with &#039;finish&#039;</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_3" value="Replace &#039;in two hours&#039; with &#039;for two hours&#039;">
+                  <span>Replace &#039;in two hours&#039; with &#039;for two hours&#039;</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_3"></div>
+          </div>
+        
+
+        <button type="button" class="btn-check-all" id="btn-grade">Check My Answers</button>
+      </form>
+
+      <div class="score-banner" id="score-banner"></div>
+
+      <!-- PROMPT DE PRODUCCIÓN ORAL -->
+      
+      <div style="margin-top: 1.75rem; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(245, 158, 11, 0.35); padding: 1.35rem; border-radius: 10px;">
+        <h4 style="color: #fbbf24; font-size: 1rem; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.4rem;">
+          🎙️ 60-Second Speaking Challenge:
+        </h4>
+        <p style="font-size: 0.96rem; color: #f1f5f9; line-height: 1.6;">Record a 60-second voice note explaining an unexpected mishap you experienced (for example, a cancelled class, a lost book, or a missed transport connection). Use &#039;must have&#039;, &#039;might have&#039;, and &#039;can&#039;t have&#039; to deduce what happened.</p>
+      </div>
+      
+    </div>
+
+    <!-- 4. ORAL SPEAKING PROMPTS -->
+    <div class="speaking-card">
+      <h2 style="font-size: 1.3rem; font-weight: 700; color: #d8b4fe; margin-bottom: 0.5rem;">
+        🗣️ 4. Speaking Bank Prompts (Keep Handy)
+      </h2>
+      <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1.25rem;">
+        These questions are stored in your cumulative evaluation bank. Practice answering them out loud before your periodic oral review:
+      </p>
+
+      
+        <div class="prompt-box">
+          <strong>Question 1:</strong> "Think of a time an online meeting or class failed technically. What must have caused it, and what can you rule out?"
+        </div>
+      
+        <div class="prompt-box">
+          <strong>Question 2:</strong> "If a student suddenly stops participating in class after weeks of high motivation, what might have happened?"
+        </div>
+      
+        <div class="prompt-box">
+          <strong>Question 3:</strong> "When a famous piece of art or music receives terrible initial reviews but becomes a classic later, how can you explain that shift?"
+        </div>
+      
+    </div>
+
+  </div>
+
+  <script>
+    document.getElementById('btn-grade').addEventListener('click', () => {
+      const items = document.querySelectorAll('.quiz-item');
+      let score = 0;
+
+      items.forEach(item => {
+        const idx = item.dataset.id;
+        const correct = item.dataset.correct;
+        const explanation = item.dataset.explanation;
+        const selected = item.querySelector('input[name="q_' + idx + '"]:checked');
+        const feedbackEl = document.getElementById('feedback_' + idx);
+
+        feedbackEl.style.display = 'block';
+
+        if (selected && selected.value === correct) {
+          score++;
+          feedbackEl.style.background = 'rgba(16, 185, 129, 0.15)';
+          feedbackEl.style.color = '#6ee7b7';
+          feedbackEl.innerHTML = '✔ Correct! ' + (explanation ? '<em>' + explanation + '</em>' : '');
+        } else {
+          feedbackEl.style.background = 'rgba(239, 68, 68, 0.15)';
+          feedbackEl.style.color = '#fca5a5';
+          feedbackEl.innerHTML = '✘ Correct answer: <strong>' + correct + '</strong>. ' + (explanation ? '<em>' + explanation + '</em>' : '');
+        }
+      });
+
+      const banner = document.getElementById('score-banner');
+      banner.style.display = 'block';
+      const pct = Math.round((score / items.length) * 100);
+      if (pct >= 75) {
+        banner.style.background = 'rgba(16, 185, 129, 0.2)';
+        banner.style.color = '#6ee7b7';
+        banner.innerHTML = '🎉 Excellent Job! ' + score + ' / ' + items.length + ' correct (' + pct + '%)';
+      } else {
+        banner.style.background = 'rgba(245, 158, 11, 0.2)';
+        banner.style.color = '#fde68a';
+        banner.innerHTML = 'Keep practicing: ' + score + ' / ' + items.length + ' correct (' + pct + '%). Review the explanations above.';
+      }
+    });
+  </script>
+</body>
+</html>

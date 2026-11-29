@@ -1,0 +1,23 @@
+{
+  "lesson_id": "lesson_1795804916699_e21c1f",
+  "student_id": 3,
+  "student_name": "Clauder Rojas",
+  "student_type": "individual",
+  "milestone_id": "C2-02",
+  "cefr_level": "C2",
+  "functional_cluster": "pragmatics_subtext",
+  "target_grammar": "Understatement, Litotes & Pragmatic Distancing (not altogether convincing, hardly a coincidence, I daresay)",
+  "target_vocabulary": [
+    "beg to differ",
+    "a far cry from",
+    "take with a pinch of salt",
+    "hardly a coincidence",
+    "with all due respect"
+  ],
+  "oral_prompts": [
+    "How do you handle disagreement with another teacher when their teaching style clashes with yours?",
+    "When you read book or music reviews, do you prefer authors who are brutally honest or subtly critical? Why?",
+    "Think of a widely accepted pedagogical trend. Which parts of it should we take with a pinch of salt?"
+  ],
+  "generated_at": "2026-11-27T18:42:19.552Z"
+}

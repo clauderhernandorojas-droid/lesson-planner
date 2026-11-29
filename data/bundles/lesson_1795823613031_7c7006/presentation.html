@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deducing Past Events and Mistakes — Presentation Deck</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --card-inner: #0f172a;
+      --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; line-height: 1.65; }
+
+    /* Highlight span for key pieces */
+    mark.hl {
+      background: rgba(59, 130, 246, 0.24);
+      color: #bfdbfe;
+      padding: 0.08rem 0.35rem;
+      border-radius: 5px;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(147, 197, 253, 0.45);
+    }
+
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0.9rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; flex-direction: column; gap: 0.2rem; max-width: 480px; }
+    .brand-top { display: flex; align-items: center; gap: 0.6rem; }
+    .badge-code { background: var(--primary); color: white; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.78rem; letter-spacing: 0.05em; }
+    .lesson-title { font-size: 1.12rem; font-weight: 700; color: var(--text); }
+    .lesson-subtitle { font-size: 0.83rem; color: var(--muted); line-height: 1.4; }
+
+    /* Teacher Pace Bar (Exclusive stage navigation) */
+    .teacher-pace-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.6rem;
+      border-radius: 10px;
+    }
+    .pace-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #a78bfa;
+      padding: 0 0.35rem;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 0.38rem 0.75rem;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--border); background: rgba(59, 130, 246, 0.08); }
+    .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35); }
+
+    main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 2.25rem 1.5rem 3.5rem; }
+    .slide-stage { display: none; width: 100%; max-width: 980px; animation: fadeIn 0.25s ease; }
+    .slide-stage.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .deck-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.25rem 2.5rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    @media (max-width: 640px) { .deck-card { padding: 1.5rem; } }
+
+    .stage-pill { display: inline-block; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #c4b5fd; background: rgba(139, 92, 246, 0.18); border: 1px solid rgba(139, 92, 246, 0.32); padding: 0.25rem 0.65rem; border-radius: 6px; margin-bottom: 0.75rem; }
+    .stage-title { font-size: 1.6rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--text); }
+    .stage-desc { font-size: 0.98rem; color: var(--muted); margin-bottom: 1.65rem; line-height: 1.65; }
+
+    /* Stage 1: Contrast Pairs, Discovery & Visual Diagram */
+    .pairs-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+    .pair-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.45rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .pair-line { display: flex; align-items: flex-start; gap: 0.85rem; font-size: 1.04rem; }
+    .pair-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.22rem 0.55rem;
+      border-radius: 5px;
+      min-width: 92px;
+      text-align: center;
+      margin-top: 0.18rem;
+      flex-shrink: 0;
+    }
+    .pair-label.std { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
+    .pair-label.foc { background: rgba(59, 130, 246, 0.22); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
+    .pair-text.foc { font-weight: 500; color: #f8fafc; }
+
+    .discovery-box {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 12px;
+      padding: 1.3rem 1.45rem;
+      margin-bottom: 1.65rem;
+    }
+    .discovery-title { font-size: 0.96rem; font-weight: 700; color: #fbbf24; margin-bottom: 0.55rem; }
+    .discovery-list { padding-left: 1.35rem; font-size: 0.96rem; line-height: 1.65; color: #fde68a; }
+
+    .btn-reveal-takeaway {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border: none;
+      padding: 0.8rem 1.55rem;
+      font-size: 0.96rem;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+    }
+    .btn-reveal-takeaway:hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(59, 130, 246, 0.4); }
+
+    .takeaway-content {
+      display: none;
+      margin-top: 1.5rem;
+      padding: 1.65rem;
+      background: var(--card-inner);
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      border-radius: 14px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    /* Visual Diagram */
+    .diagram-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin: 1.25rem 0;
+      padding: 1.1rem;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px dashed rgba(139, 92, 246, 0.45);
+      border-radius: 10px;
+    }
+    .diagram-node {
+      background: var(--card-bg);
+      border: 1px solid var(--primary);
+      border-radius: 9px;
+      padding: 0.65rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      min-width: 150px;
+    }
+    .diagram-step-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; margin-bottom: 0.2rem; }
+    .diagram-step-text { font-size: 0.95rem; font-weight: 700; color: #f8fafc; }
+    .diagram-arrow { font-size: 1.25rem; font-weight: 800; color: #a78bfa; }
+
+    .unlocks-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; margin-top: 1.15rem; }
+    .unlock-item { background: rgba(30, 41, 59, 0.65); padding: 0.9rem 1.15rem; border-radius: 8px; border-left: 4px solid var(--primary); font-size: 0.94rem; }
+    .unlock-item.gold { border-left-color: #fbbf24; }
+    .unlock-item.watch { border-left-color: #f87171; }
+    .formula-badge { background: linear-gradient(135deg, rgba(59, 130, 246, 0.16), rgba(139, 92, 246, 0.16)); border: 1px solid var(--accent); padding: 0.85rem 1.15rem; border-radius: 9px; text-align: center; font-size: 1.02rem; font-weight: 700; color: #c4b5fd; margin-top: 1.15rem; }
+
+    /* Stage 2: Context Reading + Grouped Speaking Toolkit */
+    .format-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #6ee7b7; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0.2rem 0.55rem; border-radius: 5px; margin-bottom: 0.6rem; }
+    .reading-box { background: var(--card-inner); padding: 1.5rem 1.65rem; border-radius: 12px; line-height: 1.75; font-size: 1.02rem; margin-bottom: 1.35rem; border: 1px solid var(--border); color: #e2e8f0; }
+    .questions-box { background: rgba(59, 130, 246, 0.07); border: 1px solid rgba(59, 130, 246, 0.25); padding: 1.15rem 1.4rem; border-radius: 10px; margin-bottom: 2rem; }
+
+    .toolkit-section-title { font-size: 1.25rem; font-weight: 800; color: #f8fafc; margin-bottom: 0.35rem; }
+    .toolkit-group { margin-top: 1.25rem; }
+    .toolkit-group-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #93c5fd; margin-bottom: 0.7rem; }
+    .toolkit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
+    .toolkit-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.05rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .toolkit-term { font-size: 1.02rem; font-weight: 700; color: #bfdbfe; }
+    .toolkit-meaning { font-size: 0.88rem; color: #cbd5e1; }
+    .toolkit-example { font-size: 0.86rem; color: #94a3b8; font-style: italic; border-top: 1px solid rgba(51, 65, 85, 0.6); padding-top: 0.4rem; margin-top: 0.2rem; }
+
+    /* Stage 3 & Stage 4: Navigable Cards (Practice 1-10 & Guided Turns 1-6) */
+    .card-nav-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
+    .stepper { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
+    .step-dot { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-inner); color: var(--muted); font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
+    .step-dot:hover { border-color: var(--primary); color: var(--text); }
+    .step-dot.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .toggle-view-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 0.38rem 0.8rem; border-radius: 7px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .toggle-view-btn:hover { color: var(--text); border-color: var(--primary); }
+
+    .nav-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 1.6rem; margin-bottom: 1rem; }
+    .nav-card.card-hidden { display: none; }
+    .card-meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; }
+    .card-counter { font-size: 0.78rem; font-weight: 700; color: #93c5fd; text-transform: uppercase; letter-spacing: 0.05em; }
+    .card-prompt { font-size: 1.1rem; font-weight: 600; margin-bottom: 1.2rem; color: #f8fafc; line-height: 1.55; }
+
+    .options-grid { display: grid; grid-template-columns: 1fr; gap: 0.65rem; margin-bottom: 1.1rem; }
+    .option-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.8rem 1.1rem;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+      line-height: 1.45;
+    }
+    .option-btn:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.1); }
+    .option-btn.correct { background: rgba(16, 185, 129, 0.22); border-color: var(--success); color: #6ee7b7; font-weight: 600; }
+    .option-btn.wrong { background: rgba(239, 68, 68, 0.22); border-color: var(--danger); color: #fca5a5; }
+    .reveal-ans-btn { background: transparent; border: 1px dashed var(--muted); color: var(--muted); font-size: 0.82rem; padding: 0.38rem 0.8rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+    .reveal-ans-btn:hover { border-color: #93c5fd; color: #93c5fd; }
+    .ans-box { display: none; margin-top: 0.85rem; font-size: 0.92rem; color: #6ee7b7; padding: 0.85rem 1.1rem; background: rgba(16, 185, 129, 0.12); border-radius: 8px; border-left: 3px solid var(--success); line-height: 1.55; }
+
+    .card-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 1.1rem; }
+    .card-nav-btn { background: var(--card-inner); border: 1px solid var(--border); color: var(--text); padding: 0.5rem 1.15rem; border-radius: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .card-nav-btn:hover:not(:disabled) { background: var(--primary); border-color: var(--primary); }
+    .card-nav-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    /* Stage 4: Guided Turns */
+    .teacher-cue-box { background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--primary); padding: 1.1rem 1.3rem; border-radius: 8px; margin-bottom: 1rem; font-size: 1.05rem; color: #f8fafc; }
+    .student-goal-box { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); padding: 0.9rem 1.15rem; border-radius: 8px; color: #fde68a; font-size: 0.95rem; margin-bottom: 1rem; }
+    .keywords-badge { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.5rem; }
+    .kw-tag { background: rgba(139, 92, 246, 0.2); color: #d8b4fe; border: 1px solid rgba(139, 92, 246, 0.35); font-size: 0.8rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 6px; }
+
+    /* Stage 5: Open Talk + Interactive Checklist */
+    .open-talk-layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 820px) { .open-talk-layout { grid-template-columns: 1fr; } }
+    .case-box { background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.4); padding: 1.25rem 1.45rem; border-radius: 12px; margin-bottom: 1.35rem; font-size: 1.02rem; line-height: 1.65; }
+    .trigger-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin-bottom: 0.8rem; font-size: 0.98rem; color: #f1f5f9; }
+    .checklist-panel { background: var(--card-inner); border: 1px solid rgba(139, 92, 246, 0.35); border-radius: 12px; padding: 1.35rem; }
+    .checklist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
+    .checklist-progress { font-size: 0.78rem; font-weight: 700; color: #6ee7b7; background: rgba(16, 185, 129, 0.16); padding: 0.2rem 0.55rem; border-radius: 5px; }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid transparent;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      transition: all 0.18s;
+    }
+    .check-item:hover { border-color: var(--primary); }
+    .check-item.checked { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; text-decoration: line-through; }
+    .check-item input { margin-top: 0.2rem; accent-color: var(--success); cursor: pointer; }
+
+    /* Optional Listening */
+    .dialogue-box { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; background: var(--card-inner); padding: 1.25rem; border-radius: 10px; border: 1px solid var(--border); }
+    .dialogue-row { display: flex; gap: 0.85rem; font-size: 0.98rem; line-height: 1.5; }
+    .speaker-name { font-weight: 700; color: #93c5fd; min-width: 85px; }
+    .emotion-cue { font-size: 0.8rem; color: #fbbf24; font-style: italic; min-width: 95px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-top">
+        <span class="badge-code">B2-02</span>
+        <span class="lesson-title">Deducing Past Events and Mistakes</span>
+      </div>
+      <span class="lesson-subtitle">Look at evidence from the past and explain what definitely happened, what was possible, or what was impossible.</span>
+    </div>
+
+    <!-- Teacher Pace Control (Exclusive stage switcher; no student footer stage buttons) -->
+    <nav class="teacher-pace-bar" aria-label="Teacher Pace">
+      <span class="pace-label">Teacher Pace</span>
+      <button class="tab-btn active" data-target="stage-1">1. Discovery</button>
+      <button class="tab-btn" data-target="stage-2">2. Context &amp; Toolkit</button>
+      <button class="tab-btn" data-target="stage-3">3. Practice (10)</button>
+      <button class="tab-btn" data-target="stage-4">4. Guided Turns (6)</button>
+      <button class="tab-btn" data-target="stage-5">5. Open Talk</button>
+      <button class="tab-btn" data-target="stage-listening">Listening</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- STAGE 1: GUIDED DISCOVERY + REVEAL + WHAT UNLOCKS THIS? -->
+    <section id="stage-1" class="slide-stage active">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 1 • Guided Discovery</span>
+        <h2 class="stage-title">Deducing Past Events and Mistakes</h2>
+        <p class="stage-desc">Two colleagues are looking at the empty auditorium for yesterday&#039;s teacher workshop. The event was scheduled for 2:00 PM, but nobody showed up.</p>
+
+        <!-- Part A (Visible upfront): 2 Contrasted Pairs -->
+        <div class="pairs-grid">
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">I am 100% sure someone sent the wrong calendar link.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">Focused</span>
+                <span class="pair-text foc">Someone <mark class="hl">must have sent</mark> the wrong calendar link.</span>
+              </div>
+            </div>
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">Maybe the coordinator forgot to confirm the room.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">Focused</span>
+                <span class="pair-text foc">The coordinator <mark class="hl">might have forgotten</mark> to confirm the room.</span>
+              </div>
+            </div>
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">It is impossible that the attendees ignored the email on purpose.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">Focused</span>
+                <span class="pair-text foc">The attendees <mark class="hl">can&#039;t have ignored</mark> the email on purpose.</span>
+              </div>
+            </div>
+          
+        </div>
+
+        <!-- Guided Observation Questions -->
+        <div class="discovery-box">
+          <div class="discovery-title">🤔 Notice &amp; Discuss with Your Teacher:</div>
+          <ol class="discovery-list">
+            <li>Look at the bold verbs. How do they show whether the speaker is completely sure or just guessing?</li><li>What auxiliary verb connects &#039;must&#039;, &#039;might&#039;, and &#039;can&#039;t&#039; to the main past action?</li><li>Why does saying &#039;They must have missed it&#039; sound smoother in conversation than &#039;I am sure that they missed it&#039;?</li>
+          </ol>
+        </div>
+
+        <!-- Part B (Hidden until clicked): Pattern + Visual Diagram + What Unlocks This? -->
+        <button class="btn-reveal-takeaway" id="btn-toggle-takeaway" onclick="toggleTakeaway()">
+          💡 Show Pattern &amp; What Unlocks This?
+        </button>
+
+        <div class="takeaway-content" id="box-takeaway">
+          <h3 style="font-size: 1.1rem; color: #93c5fd; margin-bottom: 0.45rem;">How it works:</h3>
+          <p style="font-size: 0.97rem; line-height: 1.65; color: #e2e8f0;">
+            When we look at clues now to explain something in the past, we combine a modal verb with &#039;have&#039; and the past participle. We use &#039;must have&#039; when the evidence makes us almost certain. We use &#039;can&#039;t have&#039; when facts prove something was impossible. We use &#039;might have&#039; (or &#039;could have&#039;) when an idea is simply one possibility among others.
+          </p>
+
+          
+    <div class="diagram-flow">
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Evidence / Deduction</span>
+          <span class="diagram-step-text">must / might / can&#039;t</span>
+        </div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Past Link</span>
+          <span class="diagram-step-text">have</span>
+        </div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Past Action</span>
+          <span class="diagram-step-text">sent / overlooked / understood</span>
+        </div>
+        
+      
+    </div>
+  
+
+          <h3 style="font-size: 1.05rem; color: #c4b5fd; margin-top: 1.25rem; margin-bottom: 0.6rem;">🔓 What Unlocks This?</h3>
+          <div class="unlocks-grid">
+            <div class="unlock-item">
+              <strong style="color: #93c5fd;">⚡ Triggers:</strong> Investigating past failures, analyzing strange results, reviewing unexpected student feedback, or diagnosing technical glitches.
+            </div>
+            <div class="unlock-item gold">
+              <strong style="color: #fbbf24;">⭐ Golden Rule:</strong> Always place &#039;have&#039; plus the past participle directly after the modal verb—never use a simple past tense like &#039;must saw&#039;.
+            </div>
+            <div class="unlock-item watch">
+              <strong style="color: #fca5a5;">⚠️ Watch Out:</strong> To say something was impossible, say &#039;can&#039;t have done&#039;, never &#039;mustn&#039;t have done&#039;.
+            </div>
+          </div>
+
+          <div class="formula-badge">
+            📐 [Subject] + [must / might / can&#039;t] + have + [Past Participle]
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 2: VARIED CONTEXT (READING) + SPEAKING TOOLKIT -->
+    <section id="stage-2" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 2 • Real Context &amp; Speaking Toolkit</span>
+
+        
+          <span class="format-badge">book excerpt</span>
+          <h2 class="stage-title">Excerpt from &#039;The Reflective Educator: Diagnosing What Went Wrong&#039;</h2>
+          <div class="reading-box">
+            When the final acoustic rehearsal collapsed into silence, the department director looked baffled. The students sat motionless, staring at their sheet music as if it were written in code. Our initial reaction was to blame technical errors, but that meant we had <mark class="hl">overlooked a detail</mark> in our preparation. The head teacher <mark class="hl">must have changed</mark> the repertoire at the last minute without updating the digital scores. We tried to find other reasons, but we quickly <mark class="hl">ruled out</mark> instrument failure; every piano and violin was in tune. A junior tutor suggested that the students were simply nervous, but they <mark class="hl">can&#039;t have panicked</mark> so uniformly across the entire orchestra. All signs began to <mark class="hl">point to</mark> poor communication between administrators. In the end, discovering the <mark class="hl">root cause</mark> helped us rebuild confidence instead of assigning unfair blame.
+          </div>
+          
+            <div class="questions-box">
+              <h4 style="color: #93c5fd; margin-bottom: 0.55rem; font-size: 0.98rem;">Quick Analysis &amp; Opinion:</h4>
+              <ol style="padding-left: 1.35rem; font-size: 0.95rem; color: #e2e8f0; line-height: 1.65;">
+                <li>What evidence proved that instrument failure was not the problem?</li><li>Why does the writer say the students &#039;can&#039;t have panicked&#039;?</li><li>In your teaching or creative projects, when did an unexpected mistake actually point to a deeper structural issue?</li>
+              </ol>
+            </div>
+          
+        
+
+        <div>
+          <h3 class="toolkit-section-title">🧰 Speaking Toolkit</h3>
+          <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 0.75rem;">
+            Useful expressions grouped by function so you can sound natural and fluent in the speaking stages:
+          </p>
+
+          
+            <div class="toolkit-group">
+              <div class="toolkit-group-title">Finding the Truth</div>
+              <div class="toolkit-grid">
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">root cause</span>
+                    <span class="toolkit-meaning">The real, fundamental reason behind an incident or failure.</span>
+                    <span class="toolkit-example">"Unclear directions were the root cause of the confusion."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">rule out</span>
+                    <span class="toolkit-meaning">To eliminate a possibility after checking the facts.</span>
+                    <span class="toolkit-example">"We can rule out server trouble because the network stayed online all night."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">point to</span>
+                    <span class="toolkit-meaning">To show clear signs that lead to a specific conclusion.</span>
+                    <span class="toolkit-example">"All the feedback forms point to a lack of preparation time."</span>
+                  </div>
+                
+              </div>
+            </div>
+          
+            <div class="toolkit-group">
+              <div class="toolkit-group-title">Evaluating Evidence</div>
+              <div class="toolkit-grid">
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">overlook a detail</span>
+                    <span class="toolkit-meaning">To miss or fail to notice an important piece of information.</span>
+                    <span class="toolkit-example">"The organizers must have overlooked a detail in the schedule."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">jump to conclusions</span>
+                    <span class="toolkit-meaning">To decide what happened too quickly without enough evidence.</span>
+                    <span class="toolkit-example">"Let&#039;s not jump to conclusions before speaking with the team."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">in hindsight</span>
+                    <span class="toolkit-meaning">Understanding a past event clearly after it has already finished.</span>
+                    <span class="toolkit-example">"In hindsight, we might have set unrealistic expectations."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">leave room for doubt</span>
+                    <span class="toolkit-meaning">To admit that we are not 100% sure about what happened.</span>
+                    <span class="toolkit-example">"The contradictory reports leave room for doubt about who made the call."</span>
+                  </div>
+                
+              </div>
+            </div>
+          
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 3: CONTROLLED PRACTICE (10 NAVIGABLE CARDS, SHUFFLED REPERTOIRE OPTIONS) -->
+    <section id="stage-3" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 3 • Controlled Practice</span>
+        <h2 class="stage-title">Choose, Fix &amp; Contrast</h2>
+        <p class="stage-desc">10 quick items using the lesson's own patterns and expressions. Pick the option that fits the meaning and grammar best.</p>
+
+        <div class="card-nav-header">
+          <div class="stepper" id="s3-stepper">
+            
+              <button class="step-dot active" onclick="goToPracticeCard(0)">1</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(1)">2</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(2)">3</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(3)">4</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(4)">5</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(5)">6</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(6)">7</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(7)">8</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(8)">9</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(9)">10</button>
+            
+          </div>
+          <button class="toggle-view-btn" id="btn-toggle-s3-view" onclick="togglePracticeViewMode()">View All at Once</button>
+        </div>
+
+        <div id="s3-cards-container">
+          
+            <div class="nav-card s3-card " data-idx="0">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 1 of 10</span>
+              </div>
+              <div class="card-prompt">The test scores dropped sharply, but the students studied hard. The exam designer ___ a critical error in the answer key.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">might have ruled out</button>
+                  
+                    <button class="option-btn" data-correct="true">must have overlooked</button>
+                  
+                    <button class="option-btn" data-correct="false">can&#039;t have overlooked</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-0')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-0">
+                <strong>Best fit:</strong> must have overlooked<br>
+                <span>Because the students studied well, the strong logical deduction is that the designer made an error; &#039;can&#039;t have&#039; contradicts the situation and &#039;might have ruled out&#039; does not make sense here.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="1">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 2 of 10</span>
+              </div>
+              <div class="card-prompt">Elena was in London delivering a keynote all afternoon. She ___ the training session in Madrid yesterday.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">must have led</button>
+                  
+                    <button class="option-btn" data-correct="false">might have led</button>
+                  
+                    <button class="option-btn" data-correct="true">can&#039;t have led</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-1')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-1">
+                <strong>Best fit:</strong> can&#039;t have led<br>
+                <span>&#039;Can&#039;t have led&#039; is correct because her physical presence in London makes it impossible for her to have been in Madrid.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="2">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 3 of 10</span>
+              </div>
+              <div class="card-prompt">We are still not sure why the audio stopped during the presentation. The speaker ___ the wrong microphone cable by accident.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">can&#039;t have disconnected</button>
+                  
+                    <button class="option-btn" data-correct="true">might have disconnected</button>
+                  
+                    <button class="option-btn" data-correct="false">must have disconnected</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-2')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-2">
+                <strong>Best fit:</strong> might have disconnected<br>
+                <span>The speaker explicitly says &#039;we are still not sure&#039;, which leaves room for doubt; &#039;might have&#039; expresses an open possibility.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="3">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 4 of 10</span>
+              </div>
+              <div class="card-prompt">Select the sentence that correctly expresses near-certainty based on strong clues:</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">The committee must have known about the issue beforehand.</button>
+                  
+                    <button class="option-btn" data-correct="false">The committee might have known about the issue beforehand.</button>
+                  
+                    <button class="option-btn" data-correct="false">The committee can&#039;t have known about the issue beforehand.</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-3')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-3">
+                <strong>Best fit:</strong> The committee must have known about the issue beforehand.<br>
+                <span>&#039;Must have&#039; expresses high certainty based on clues, whereas &#039;might have&#039; is uncertain and &#039;can&#039;t have&#039; indicates impossibility.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="4">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 5 of 10</span>
+              </div>
+              <div class="card-prompt">All security cameras show the door remained locked from 6 PM to 8 AM. Intruders ___ through the main entrance.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">might have entered</button>
+                  
+                    <button class="option-btn" data-correct="true">can&#039;t have entered</button>
+                  
+                    <button class="option-btn" data-correct="false">must have entered</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-4')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-4">
+                <strong>Best fit:</strong> can&#039;t have entered<br>
+                <span>The locked door proves that entering through the main door was impossible, requiring &#039;can&#039;t have entered&#039;.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="5">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 6 of 10</span>
+              </div>
+              <div class="card-prompt">Rephrase using target structures: &#039;Perhaps the author based the main character on her real mentor.&#039;</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">The author can&#039;t have based the main character on her real mentor.</button>
+                  
+                    <button class="option-btn" data-correct="true">The author might have based the main character on her real mentor.</button>
+                  
+                    <button class="option-btn" data-correct="false">The author must have based the main character on her real mentor.</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-5')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-5">
+                <strong>Best fit:</strong> The author might have based the main character on her real mentor.<br>
+                <span>&#039;Perhaps&#039; corresponds directly to possibility (&#039;might have&#039;), not certainty (&#039;must have&#039;) or impossibility (&#039;can&#039;t have&#039;).</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="6">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 7 of 10</span>
+              </div>
+              <div class="card-prompt">The feedback forms are unanimous: everyone complained about the cold room. We can easily ___ room temperature as the source of discomfort.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">jump to conclusions</button>
+                  
+                    <button class="option-btn" data-correct="false">rule out</button>
+                  
+                    <button class="option-btn" data-correct="true">point to</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-6')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-6">
+                <strong>Best fit:</strong> point to<br>
+                <span>The evidence directly indicates the cause, so the data &#039;points to&#039; room temperature. &#039;Rule out&#039; would mean eliminating it, which contradicts the prompt.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="7">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 8 of 10</span>
+              </div>
+              <div class="card-prompt">Choose the correctly formed deduction:</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">They must have overlooked the root cause during the first inspection.</button>
+                  
+                    <button class="option-btn" data-correct="false">They have must overlooked the root cause during the first inspection.</button>
+                  
+                    <button class="option-btn" data-correct="false">They must overlook have the root cause during the first inspection.</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-7')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-7">
+                <strong>Best fit:</strong> They must have overlooked the root cause during the first inspection.<br>
+                <span>The correct order is modal (&#039;must&#039;) + auxiliary (&#039;have&#039;) + past participle (&#039;overlooked&#039;).</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="8">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 9 of 10</span>
+              </div>
+              <div class="card-prompt">We inspected the electric wiring and found zero faults, so we can completely ___ power failure as the cause of the delay.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">rule out</button>
+                  
+                    <button class="option-btn" data-correct="false">overlook</button>
+                  
+                    <button class="option-btn" data-correct="false">point to</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-8')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-8">
+                <strong>Best fit:</strong> rule out<br>
+                <span>&#039;Rule out&#039; means to eliminate a possibility based on evidence, which fits discovering zero electrical faults.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="9">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 10 of 10</span>
+              </div>
+              <div class="card-prompt">Identify the logical sentence that avoids jumping to conclusions without evidence:</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">The student might have faced personal issues, so let&#039;s check first.</button>
+                  
+                    <button class="option-btn" data-correct="false">The student must have failed intentionally because he dislikes the course.</button>
+                  
+                    <button class="option-btn" data-correct="false">The student can&#039;t have done any homework ever in his life.</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-9')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-9">
+                <strong>Best fit:</strong> The student might have faced personal issues, so let&#039;s check first.<br>
+                <span>Using &#039;might have&#039; allows for a tentative, respectful hypothesis without making unsupported assumptions.</span>
+              </div>
+            </div>
+          
+        </div>
+
+        <div class="card-controls" id="s3-card-controls">
+          <button class="card-nav-btn" id="s3-prev-btn" onclick="navPracticeCard(-1)" disabled>← Prev Item</button>
+          <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s3-counter-label">Item 1 of 10</span>
+          <button class="card-nav-btn" id="s3-next-btn" onclick="navPracticeCard(1)" >Next Item →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 4: GUIDED TURNS (6 MINI-EXCHANGES, NO RIGID TIMERS) -->
+    <section id="stage-4" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 4 • Guided Turns</span>
+        <h2 class="stage-title">Quick Live Responses</h2>
+        <p class="stage-desc">Your teacher will share a short cue or objection. Respond in 1–2 natural sentences combining today's pattern with the Speaking Toolkit.</p>
+
+        <div class="card-nav-header">
+          <div class="stepper" id="s4-stepper">
+            
+              <button class="step-dot active" onclick="goToTurnCard(0)">1</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(1)">2</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(2)">3</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(3)">4</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(4)">5</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(5)">6</button>
+            
+          </div>
+          <button class="toggle-view-btn" id="btn-toggle-s4-view" onclick="toggleTurnViewMode()">View All Turns</button>
+        </div>
+
+        <div id="s4-cards-container">
+          
+            <div class="nav-card s4-card " data-idx="0">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 1 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Missing Workshop Materials</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                The handouts for our pedagogy workshop never arrived in the conference room this morning.
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Deduce what happened with high certainty using &#039;must have&#039; and an evidence collocation.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> must have + past participle
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">root cause</span><span class="kw-tag">overlook a detail</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="1">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 2 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Surprise Exam Result</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Our best literature student scored 40% on yesterday&#039;s reading comprehension test. Did she simply stop caring?
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Reject the teacher&#039;s conclusion as impossible using &#039;can&#039;t have&#039; and warning against fast assumptions.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> can&#039;t have + past participle
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">jump to conclusions</span><span class="kw-tag">rule out</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="2">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 3 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">The Silent Music Rehearsal</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                None of the choir members sang during the second movement. Why were they so hesitant?
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Offer one or two realistic possibilities using &#039;might have&#039;.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> might have + past participle
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">leave room for doubt</span><span class="kw-tag">point to</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="3">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 4 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Software Crash During Class</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                The interactive whiteboard rebooted right in the middle of our grammar presentation.
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Eliminate hardware failure and suggest an automatic update using deduction.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> must have OR can&#039;t have + past participle
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">rule out</span><span class="kw-tag">in hindsight</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="4">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 5 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Confusing Department Memo</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Half the faculty arrived at 8:00 AM, while the other half arrived at 9:30 AM.
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Identify the administrative misstep with high probability and identify the root cause.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> must have + past participle
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">root cause</span><span class="kw-tag">overlook a detail</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="5">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 6 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Unreturned Library Books</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Three rare editions vanished from the departmental bookshelf overnight.
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Provide a tentative hypothesis without accusing anyone unfairly.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> might have + past participle
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">leave room for doubt</span><span class="kw-tag">point to</span>
+                </div>
+              
+            </div>
+          
+        </div>
+
+        <div class="card-controls" id="s4-card-controls">
+          <button class="card-nav-btn" id="s4-prev-btn" onclick="navTurnCard(-1)" disabled>← Prev Turn</button>
+          <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s4-counter-label">Turn 1 of 6</span>
+          <button class="card-nav-btn" id="s4-next-btn" onclick="navTurnCard(1)" >Next Turn →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 5: OPEN TALK + INTERACTIVE CHECKLIST (NO TEACHER DEBRIEF) -->
+    <section id="stage-5" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 5 • Open Talk</span>
+        <h2 class="stage-title">Real-Life Conversation</h2>
+
+        <div class="open-talk-layout">
+          <div>
+            <div class="case-box">
+              You and a fellow educator are conducting a post-mortem review of an ambitious educational project (a school arts festival, an online course rollout, or a poetry workshop) that did not produce the expected results. Together, you examine the evidence, rule out false leads, and diagnose what really took place.
+            </div>
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: #93c5fd; margin-bottom: 0.75rem;">Conversation Triggers:</h3>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">1.</strong> Describe an unexpected failure or confusing outcome from a project, lesson, or event you know well.
+              </div>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">2.</strong> Present three pieces of evidence from the incident and make past deductions using must have, might have, and can&#039;t have.
+              </div>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">3.</strong> Debate and eliminate at least two intuitive explanations by ruling them out with facts.
+              </div>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">4.</strong> Agree on the probable root cause of the breakdown and explain what you learned in hindsight.
+              </div>
+            
+          </div>
+
+          <div class="checklist-panel">
+            <div class="checklist-header">
+              <h3 style="font-size: 1rem; font-weight: 700; color: #c4b5fd;">✅ Live Speaking Checklist</h3>
+              <span class="checklist-progress" id="checklist-progress">0 / 6 used</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 0.85rem;">
+              Check off patterns and expressions as you use them naturally during the conversation:
+            </p>
+            <div id="speaking-checklist">
+              
+                <label class="check-item" id="chk-row-0">
+                  <input type="checkbox" onchange="toggleChecklistItem(0, this.checked)">
+                  <span>Used &#039;must have + pp&#039; for strong conclusions based on clear signs</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-1">
+                  <input type="checkbox" onchange="toggleChecklistItem(1, this.checked)">
+                  <span>Used &#039;can&#039;t have + pp&#039; to state that something was logically impossible</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-2">
+                  <input type="checkbox" onchange="toggleChecklistItem(2, this.checked)">
+                  <span>Used &#039;might have + pp&#039; to propose realistic possibilities without jumping to conclusions</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-3">
+                  <input type="checkbox" onchange="toggleChecklistItem(3, this.checked)">
+                  <span>Incorporated &#039;root cause&#039; and &#039;rule out&#039; naturally in discussion</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-4">
+                  <input type="checkbox" onchange="toggleChecklistItem(4, this.checked)">
+                  <span>Used &#039;overlook a detail&#039; or &#039;point to&#039; when examining facts</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-5">
+                  <input type="checkbox" onchange="toggleChecklistItem(5, this.checked)">
+                  <span>Maintained a constructive, analytical tone throughout the diagnosis</span>
+                </label>
+              
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OPTIONAL LISTENING -->
+    
+    <section id="stage-listening" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Optional Module • Expressive Dialogue</span>
+        <h2 class="stage-title">Post-Mortem in the Staff Room</h2>
+        <p style="color: var(--muted); font-size: 0.92rem; margin-bottom: 1rem;">Alex and Jordan are analyzing why the end-of-term music showcase started forty-five minutes late.</p>
+        
+        <div class="dialogue-box">
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Jordan</span>
+              <span class="emotion-cue">[frustrated]</span>
+              <span>"Forty-five minutes of dead air! The parents were furious. The sound engineer clearly didn&#039;t bother to check the equipment."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Alex</span>
+              <span class="emotion-cue">[diplomatic]</span>
+              <span>"Let&#039;s not jump to conclusions, Jordan. He arrived at 7:00 AM, so he can&#039;t have ignored the setup."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Jordan</span>
+              <span class="emotion-cue">[skeptical]</span>
+              <span>"Then what happened? The microphones were completely dead when the choir walked out."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Alex</span>
+              <span class="emotion-cue">[diplomatic]</span>
+              <span>"The building manager ran a fire alarm test at 7:30. That might have tripped the stage circuit breakers."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Jordan</span>
+              <span class="emotion-cue">[skeptical]</span>
+              <span>"Could that really kill the main board? Surely they tested the backup lines."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Alex</span>
+              <span class="emotion-cue">[diplomatic]</span>
+              <span>"In hindsight, we must have overlooked the breaker box in the basement. That was the root cause."</span>
+            </div>
+          
+        </div>
+
+        <div style="margin-top: 1.25rem;">
+          <h4 style="color: #93c5fd; font-size: 0.95rem; margin-bottom: 0.45rem;">Follow-up Discussion:</h4>
+          <ul style="padding-left: 1.35rem; font-size: 0.92rem; color: var(--muted); line-height: 1.65;">
+            <li>Why did Alex defend the sound engineer against Jordan&#039;s initial reaction?</li><li>What evidence convinced both colleagues that the basement breaker was the root cause?</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    
+  </main>
+
+  <script>
+    // Teacher Pace Stage Switching (exclusive header bar)
+    const stages = Array.from(document.querySelectorAll('.slide-stage'));
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.target;
+        stages.forEach(s => s.classList.toggle('active', s.id === targetId));
+        tabBtns.forEach(b => b.classList.toggle('active', b === btn));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    // Stage 1: Reveal Pattern & What Unlocks This?
+    function toggleTakeaway() {
+      const box = document.getElementById('box-takeaway');
+      const btn = document.getElementById('btn-toggle-takeaway');
+      if (box.style.display === 'block') {
+        box.style.display = 'none';
+        btn.innerHTML = '💡 Show Pattern &amp; What Unlocks This?';
+      } else {
+        box.style.display = 'block';
+        btn.innerHTML = '🙈 Hide Pattern &amp; What Unlocks This?';
+      }
+    }
+
+    // Stage 3: Controlled Practice Cards (1..10)
+    let currentPracticeIdx = 0;
+    let practiceViewAll = false;
+    const s3Cards = Array.from(document.querySelectorAll('.s3-card'));
+    const s3Dots = Array.from(document.querySelectorAll('#s3-stepper .step-dot'));
+
+    function updatePracticeUI() {
+      if (practiceViewAll) {
+        s3Cards.forEach(c => c.classList.remove('card-hidden'));
+        document.getElementById('s3-card-controls').style.display = 'none';
+        s3Dots.forEach(d => d.classList.remove('active'));
+      } else {
+        document.getElementById('s3-card-controls').style.display = 'flex';
+        s3Cards.forEach((c, i) => c.classList.toggle('card-hidden', i !== currentPracticeIdx));
+        s3Dots.forEach((d, i) => d.classList.toggle('active', i === currentPracticeIdx));
+        document.getElementById('s3-prev-btn').disabled = currentPracticeIdx === 0;
+        document.getElementById('s3-next-btn').disabled = currentPracticeIdx >= s3Cards.length - 1;
+        document.getElementById('s3-counter-label').textContent = 'Item ' + (currentPracticeIdx + 1) + ' of ' + s3Cards.length;
+      }
+    }
+
+    function goToPracticeCard(idx) {
+      if (idx < 0 || idx >= s3Cards.length) return;
+      currentPracticeIdx = idx;
+      if (practiceViewAll) togglePracticeViewMode();
+      else updatePracticeUI();
+    }
+
+    function navPracticeCard(delta) {
+      goToPracticeCard(currentPracticeIdx + delta);
+    }
+
+    function togglePracticeViewMode() {
+      practiceViewAll = !practiceViewAll;
+      document.getElementById('btn-toggle-s3-view').textContent = practiceViewAll ? 'Card by Card View' : 'View All at Once';
+      updatePracticeUI();
+    }
+
+    // Stage 4: Guided Turns Cards (1..6)
+    let currentTurnIdx = 0;
+    let turnViewAll = false;
+    const s4Cards = Array.from(document.querySelectorAll('.s4-card'));
+    const s4Dots = Array.from(document.querySelectorAll('#s4-stepper .step-dot'));
+
+    function updateTurnUI() {
+      if (turnViewAll) {
+        s4Cards.forEach(c => c.classList.remove('card-hidden'));
+        document.getElementById('s4-card-controls').style.display = 'none';
+        s4Dots.forEach(d => d.classList.remove('active'));
+      } else {
+        document.getElementById('s4-card-controls').style.display = 'flex';
+        s4Cards.forEach((c, i) => c.classList.toggle('card-hidden', i !== currentTurnIdx));
+        s4Dots.forEach((d, i) => d.classList.toggle('active', i === currentTurnIdx));
+        document.getElementById('s4-prev-btn').disabled = currentTurnIdx === 0;
+        document.getElementById('s4-next-btn').disabled = currentTurnIdx >= s4Cards.length - 1;
+        document.getElementById('s4-counter-label').textContent = 'Turn ' + (currentTurnIdx + 1) + ' of ' + s4Cards.length;
+      }
+    }
+
+    function goToTurnCard(idx) {
+      if (idx < 0 || idx >= s4Cards.length) return;
+      currentTurnIdx = idx;
+      if (turnViewAll) toggleTurnViewMode();
+      else updateTurnUI();
+    }
+
+    function navTurnCard(delta) {
+      goToTurnCard(currentTurnIdx + delta);
+    }
+
+    function toggleTurnViewMode() {
+      turnViewAll = !turnViewAll;
+      document.getElementById('btn-toggle-s4-view').textContent = turnViewAll ? 'Turn by Turn View' : 'View All Turns';
+      updateTurnUI();
+    }
+
+    // Interactive Options & Answer Reveal
+    document.querySelectorAll('.option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isCorrect = btn.dataset.correct === 'true';
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+      });
+    });
+
+    function toggleAnswer(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    }
+
+    // Stage 5: Interactive Speaking Checklist
+    function toggleChecklistItem(idx, isChecked) {
+      const row = document.getElementById('chk-row-' + idx);
+      if (row) row.classList.toggle('checked', isChecked);
+      const total = document.querySelectorAll('#speaking-checklist input[type="checkbox"]').length;
+      const checkedCount = document.querySelectorAll('#speaking-checklist input[type="checkbox"]:checked').length;
+      document.getElementById('checklist-progress').textContent = checkedCount + ' / ' + total + ' used';
+    }
+  </script>
+</body>
+</html>

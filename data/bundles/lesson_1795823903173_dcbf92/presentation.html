@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contrasting Past Habits and New Routines — Presentation Deck</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --card-inner: #0f172a;
+      --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; line-height: 1.65; }
+
+    /* Highlight span for key pieces */
+    mark.hl {
+      background: rgba(59, 130, 246, 0.24);
+      color: #bfdbfe;
+      padding: 0.08rem 0.35rem;
+      border-radius: 5px;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(147, 197, 253, 0.45);
+    }
+
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0.9rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; flex-direction: column; gap: 0.2rem; max-width: 480px; }
+    .brand-top { display: flex; align-items: center; gap: 0.6rem; }
+    .badge-code { background: var(--primary); color: white; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.78rem; letter-spacing: 0.05em; }
+    .lesson-title { font-size: 1.12rem; font-weight: 700; color: var(--text); }
+    .lesson-subtitle { font-size: 0.83rem; color: var(--muted); line-height: 1.4; }
+
+    /* Teacher Pace Bar (Exclusive stage navigation) */
+    .teacher-pace-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.6rem;
+      border-radius: 10px;
+    }
+    .pace-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #a78bfa;
+      padding: 0 0.35rem;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 0.38rem 0.75rem;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--border); background: rgba(59, 130, 246, 0.08); }
+    .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35); }
+
+    main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 2.25rem 1.5rem 3.5rem; }
+    .slide-stage { display: none; width: 100%; max-width: 980px; animation: fadeIn 0.25s ease; }
+    .slide-stage.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .deck-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.25rem 2.5rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    @media (max-width: 640px) { .deck-card { padding: 1.5rem; } }
+
+    .stage-pill { display: inline-block; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #c4b5fd; background: rgba(139, 92, 246, 0.18); border: 1px solid rgba(139, 92, 246, 0.32); padding: 0.25rem 0.65rem; border-radius: 6px; margin-bottom: 0.75rem; }
+    .stage-title { font-size: 1.6rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--text); }
+    .stage-desc { font-size: 0.98rem; color: var(--muted); margin-bottom: 1.65rem; line-height: 1.65; }
+
+    /* Stage 1: Contrast Pairs, Discovery & Visual Diagram */
+    .pairs-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+    .pair-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.45rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .pair-line { display: flex; align-items: flex-start; gap: 0.85rem; font-size: 1.04rem; }
+    .pair-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.22rem 0.55rem;
+      border-radius: 5px;
+      min-width: 92px;
+      text-align: center;
+      margin-top: 0.18rem;
+      flex-shrink: 0;
+    }
+    .pair-label.std { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
+    .pair-label.foc { background: rgba(59, 130, 246, 0.22); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
+    .pair-text.foc { font-weight: 500; color: #f8fafc; }
+
+    .discovery-box {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 12px;
+      padding: 1.3rem 1.45rem;
+      margin-bottom: 1.65rem;
+    }
+    .discovery-title { font-size: 0.96rem; font-weight: 700; color: #fbbf24; margin-bottom: 0.55rem; }
+    .discovery-list { padding-left: 1.35rem; font-size: 0.96rem; line-height: 1.65; color: #fde68a; }
+
+    .btn-reveal-takeaway {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border: none;
+      padding: 0.8rem 1.55rem;
+      font-size: 0.96rem;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+    }
+    .btn-reveal-takeaway:hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(59, 130, 246, 0.4); }
+
+    .takeaway-content {
+      display: none;
+      margin-top: 1.5rem;
+      padding: 1.65rem;
+      background: var(--card-inner);
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      border-radius: 14px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    /* Visual Diagram */
+    .diagram-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin: 1.25rem 0;
+      padding: 1.1rem;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px dashed rgba(139, 92, 246, 0.45);
+      border-radius: 10px;
+    }
+    .diagram-node {
+      background: var(--card-bg);
+      border: 1px solid var(--primary);
+      border-radius: 9px;
+      padding: 0.65rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      min-width: 150px;
+    }
+    .diagram-step-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; margin-bottom: 0.2rem; }
+    .diagram-step-text { font-size: 0.95rem; font-weight: 700; color: #f8fafc; }
+    .diagram-arrow { font-size: 1.25rem; font-weight: 800; color: #a78bfa; }
+
+    .unlocks-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; margin-top: 1.15rem; }
+    .unlock-item { background: rgba(30, 41, 59, 0.65); padding: 0.9rem 1.15rem; border-radius: 8px; border-left: 4px solid var(--primary); font-size: 0.94rem; }
+    .unlock-item.gold { border-left-color: #fbbf24; }
+    .unlock-item.watch { border-left-color: #f87171; }
+    .formula-badge { background: linear-gradient(135deg, rgba(59, 130, 246, 0.16), rgba(139, 92, 246, 0.16)); border: 1px solid var(--accent); padding: 0.85rem 1.15rem; border-radius: 9px; text-align: center; font-size: 1.02rem; font-weight: 700; color: #c4b5fd; margin-top: 1.15rem; }
+
+    /* Stage 2: Context Reading + Grouped Speaking Toolkit */
+    .format-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #6ee7b7; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0.2rem 0.55rem; border-radius: 5px; margin-bottom: 0.6rem; }
+    .reading-box { background: var(--card-inner); padding: 1.5rem 1.65rem; border-radius: 12px; line-height: 1.75; font-size: 1.02rem; margin-bottom: 1.35rem; border: 1px solid var(--border); color: #e2e8f0; }
+    .questions-box { background: rgba(59, 130, 246, 0.07); border: 1px solid rgba(59, 130, 246, 0.25); padding: 1.15rem 1.4rem; border-radius: 10px; margin-bottom: 2rem; }
+
+    .toolkit-section-title { font-size: 1.25rem; font-weight: 800; color: #f8fafc; margin-bottom: 0.35rem; }
+    .toolkit-group { margin-top: 1.25rem; }
+    .toolkit-group-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #93c5fd; margin-bottom: 0.7rem; }
+    .toolkit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
+    .toolkit-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.05rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .toolkit-term { font-size: 1.02rem; font-weight: 700; color: #bfdbfe; }
+    .toolkit-meaning { font-size: 0.88rem; color: #cbd5e1; }
+    .toolkit-example { font-size: 0.86rem; color: #94a3b8; font-style: italic; border-top: 1px solid rgba(51, 65, 85, 0.6); padding-top: 0.4rem; margin-top: 0.2rem; }
+
+    /* Stage 3 & Stage 4: Navigable Cards (Practice 1-10 & Guided Turns 1-6) */
+    .card-nav-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
+    .stepper { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
+    .step-dot { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-inner); color: var(--muted); font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
+    .step-dot:hover { border-color: var(--primary); color: var(--text); }
+    .step-dot.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .toggle-view-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 0.38rem 0.8rem; border-radius: 7px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .toggle-view-btn:hover { color: var(--text); border-color: var(--primary); }
+
+    .nav-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 1.6rem; margin-bottom: 1rem; }
+    .nav-card.card-hidden { display: none; }
+    .card-meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; }
+    .card-counter { font-size: 0.78rem; font-weight: 700; color: #93c5fd; text-transform: uppercase; letter-spacing: 0.05em; }
+    .card-prompt { font-size: 1.1rem; font-weight: 600; margin-bottom: 1.2rem; color: #f8fafc; line-height: 1.55; }
+
+    .options-grid { display: grid; grid-template-columns: 1fr; gap: 0.65rem; margin-bottom: 1.1rem; }
+    .option-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.8rem 1.1rem;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+      line-height: 1.45;
+    }
+    .option-btn:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.1); }
+    .option-btn.correct { background: rgba(16, 185, 129, 0.22); border-color: var(--success); color: #6ee7b7; font-weight: 600; }
+    .option-btn.wrong { background: rgba(239, 68, 68, 0.22); border-color: var(--danger); color: #fca5a5; }
+    .reveal-ans-btn { background: transparent; border: 1px dashed var(--muted); color: var(--muted); font-size: 0.82rem; padding: 0.38rem 0.8rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+    .reveal-ans-btn:hover { border-color: #93c5fd; color: #93c5fd; }
+    .ans-box { display: none; margin-top: 0.85rem; font-size: 0.92rem; color: #6ee7b7; padding: 0.85rem 1.1rem; background: rgba(16, 185, 129, 0.12); border-radius: 8px; border-left: 3px solid var(--success); line-height: 1.55; }
+
+    .card-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 1.1rem; }
+    .card-nav-btn { background: var(--card-inner); border: 1px solid var(--border); color: var(--text); padding: 0.5rem 1.15rem; border-radius: 8px; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .card-nav-btn:hover:not(:disabled) { background: var(--primary); border-color: var(--primary); }
+    .card-nav-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    /* Stage 4: Guided Turns */
+    .teacher-cue-box { background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--primary); padding: 1.1rem 1.3rem; border-radius: 8px; margin-bottom: 1rem; font-size: 1.05rem; color: #f8fafc; }
+    .student-goal-box { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); padding: 0.9rem 1.15rem; border-radius: 8px; color: #fde68a; font-size: 0.95rem; margin-bottom: 1rem; }
+    .keywords-badge { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.5rem; }
+    .kw-tag { background: rgba(139, 92, 246, 0.2); color: #d8b4fe; border: 1px solid rgba(139, 92, 246, 0.35); font-size: 0.8rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 6px; }
+
+    /* Stage 5: Open Talk + Interactive Checklist */
+    .open-talk-layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 820px) { .open-talk-layout { grid-template-columns: 1fr; } }
+    .case-box { background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.4); padding: 1.25rem 1.45rem; border-radius: 12px; margin-bottom: 1.35rem; font-size: 1.02rem; line-height: 1.65; }
+    .trigger-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin-bottom: 0.8rem; font-size: 0.98rem; color: #f1f5f9; }
+    .checklist-panel { background: var(--card-inner); border: 1px solid rgba(139, 92, 246, 0.35); border-radius: 12px; padding: 1.35rem; }
+    .checklist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
+    .checklist-progress { font-size: 0.78rem; font-weight: 700; color: #6ee7b7; background: rgba(16, 185, 129, 0.16); padding: 0.2rem 0.55rem; border-radius: 5px; }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid transparent;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      transition: all 0.18s;
+    }
+    .check-item:hover { border-color: var(--primary); }
+    .check-item.checked { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; text-decoration: line-through; }
+    .check-item input { margin-top: 0.2rem; accent-color: var(--success); cursor: pointer; }
+
+    /* Optional Listening */
+    .dialogue-box { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; background: var(--card-inner); padding: 1.25rem; border-radius: 10px; border: 1px solid var(--border); }
+    .dialogue-row { display: flex; gap: 0.85rem; font-size: 0.98rem; line-height: 1.5; }
+    .speaker-name { font-weight: 700; color: #93c5fd; min-width: 85px; }
+    .emotion-cue { font-size: 0.8rem; color: #fbbf24; font-style: italic; min-width: 95px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-top">
+        <span class="badge-code">B2-01</span>
+        <span class="lesson-title">Contrasting Past Habits and New Routines</span>
+      </div>
+      <span class="lesson-subtitle">Learn how to talk about what you did in the past versus what you are adapting to right now. This will help you describe your personal growth and work changes with confidence.</span>
+    </div>
+
+    <!-- Teacher Pace Control (Exclusive stage switcher; no student footer stage buttons) -->
+    <nav class="teacher-pace-bar" aria-label="Teacher Pace">
+      <span class="pace-label">Teacher Pace</span>
+      <button class="tab-btn active" data-target="stage-1">1. Discovery</button>
+      <button class="tab-btn" data-target="stage-2">2. Context &amp; Toolkit</button>
+      <button class="tab-btn" data-target="stage-3">3. Practice (10)</button>
+      <button class="tab-btn" data-target="stage-4">4. Guided Turns (6)</button>
+      <button class="tab-btn" data-target="stage-5">5. Open Talk</button>
+      
+    </nav>
+  </header>
+
+  <main>
+    <!-- STAGE 1: GUIDED DISCOVERY + REVEAL + WHAT UNLOCKS THIS? -->
+    <section id="stage-1" class="slide-stage active">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 1 • Guided Discovery</span>
+        <h2 class="stage-title">Contrasting Past Habits and New Routines</h2>
+        <p class="stage-desc">Clauder is reflecting on how his daily routine and teaching methods have changed over the past few years.</p>
+
+        <!-- Part A (Visible upfront): 2 Contrasted Pairs -->
+        <div class="pairs-grid">
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">In the past, I prepared paper flashcards for every lesson, but now I prepare digital slides.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">Focused</span>
+                <span class="pair-text foc">I <mark class="hl">used to prepare</mark> paper flashcards for every lesson, but now I <mark class="hl">am used to preparing</mark> digital slides.</span>
+              </div>
+            </div>
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">Switching to new learning software was strange at first, but it is becoming normal.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">Focused</span>
+                <span class="pair-text foc">Switching to new software was strange at first, but I am slowly <mark class="hl">getting used to navigating</mark> the new platform.</span>
+              </div>
+            </div>
+          
+        </div>
+
+        <!-- Guided Observation Questions -->
+        <div class="discovery-box">
+          <div class="discovery-title">🤔 Notice &amp; Discuss with Your Teacher:</div>
+          <ol class="discovery-list">
+            <li>Look at the verb form after &#039;to&#039; in &#039;used to prepare&#039; compared to &#039;used to preparing&#039;. What difference do you notice?</li><li>Which sentence describes a finished past habit that does not happen anymore?</li><li>Which expression shows a gradual process of adapting and becoming comfortable?</li>
+          </ol>
+        </div>
+
+        <!-- Part B (Hidden until clicked): Pattern + Visual Diagram + What Unlocks This? -->
+        <button class="btn-reveal-takeaway" id="btn-toggle-takeaway" onclick="toggleTakeaway()">
+          💡 Show Pattern &amp; What Unlocks This?
+        </button>
+
+        <div class="takeaway-content" id="box-takeaway">
+          <h3 style="font-size: 1.1rem; color: #93c5fd; margin-bottom: 0.45rem;">How it works:</h3>
+          <p style="font-size: 0.97rem; line-height: 1.65; color: #e2e8f0;">
+            We use &#039;used to + base verb&#039; to talk about past habits or states that are finished. When an action feels normal and familiar right now, we use &#039;be used to + verb-ing&#039;. If we are in the middle of adapting to something new, we use &#039;get used to + verb-ing&#039;.
+          </p>
+
+          
+    <div class="diagram-flow">
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Finished Past Habit</span>
+          <span class="diagram-step-text">Subject + used to + base verb (e.g., I used to write everything by hand.)</span>
+        </div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Familiar Present State</span>
+          <span class="diagram-step-text">Subject + am/is/are used to + verb-ing (e.g., I am used to typing my notes.)</span>
+        </div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Ongoing Adaptation</span>
+          <span class="diagram-step-text">Subject + am/is/are getting used to + verb-ing (e.g., I am getting used to using AI tools.)</span>
+        </div>
+        
+      
+    </div>
+  
+
+          <h3 style="font-size: 1.05rem; color: #c4b5fd; margin-top: 1.25rem; margin-bottom: 0.6rem;">🔓 What Unlocks This?</h3>
+          <div class="unlocks-grid">
+            <div class="unlock-item">
+              <strong style="color: #93c5fd;">⚡ Triggers:</strong> Talking about career milestones, changing work methods, adopting new tools, or reflecting on personal lifestyle changes.
+            </div>
+            <div class="unlock-item gold">
+              <strong style="color: #fbbf24;">⭐ Golden Rule:</strong> Use &#039;used to&#039; with a simple base verb for past habits; use &#039;be/get used to&#039; with an -ing verb (or noun) for familiarity and adaptation.
+            </div>
+            <div class="unlock-item watch">
+              <strong style="color: #fca5a5;">⚠️ Watch Out:</strong> Do not say &#039;I am used to live here&#039; to mean it is familiar. Say &#039;I am used to living here.&#039;
+            </div>
+          </div>
+
+          <div class="formula-badge">
+            📐 Past Habit: used to + base verb | Familiar Reality: be used to + -ing | Process of Adapting: get used to + -ing
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 2: VARIED CONTEXT (READING) + SPEAKING TOOLKIT -->
+    <section id="stage-2" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 2 • Real Context &amp; Speaking Toolkit</span>
+
+        
+          <span class="format-badge">book excerpt</span>
+          <h2 class="stage-title">From &#039;The Reflective Educator: Notes on Reinvention&#039;</h2>
+          <div class="reading-box">
+            When I first stepped into the classroom over a decade ago, I <mark class="hl">used to rely</mark> heavily on rigid textbooks and printed exercises. Every minute of the lesson was planned to the letter. Over time, our department decided to <mark class="hl">phase out</mark> traditional paper exams and introduce collaborative digital projects. In the beginning, it was exhausting to <mark class="hl">cope with</mark> constant technical updates. However, after months of practice, I managed to <mark class="hl">adapt to</mark> the new workflow. Today, I <mark class="hl">am used to facilitating</mark> live student discussions on shared virtual boards, and I am actively <mark class="hl">getting used to designing</mark> personalized learning paths. Growth happens when we are willing to <mark class="hl">settle into</mark> unfamiliar spaces and <mark class="hl">shift away from</mark> our old comfort zones.
+          </div>
+          
+            <div class="questions-box">
+              <h4 style="color: #93c5fd; margin-bottom: 0.55rem; font-size: 0.98rem;">Quick Analysis &amp; Opinion:</h4>
+              <ol style="padding-left: 1.35rem; font-size: 0.95rem; color: #e2e8f0; line-height: 1.65;">
+                <li>What kind of materials did the author use in the past, and what verb shows it was a past habit?</li><li>How does the author describe their comfort level with virtual boards today?</li><li>Which verb in the excerpt describes gradually eliminating an old system?</li>
+              </ol>
+            </div>
+          
+        
+
+        <div>
+          <h3 class="toolkit-section-title">🧰 Speaking Toolkit</h3>
+          <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 0.75rem;">
+            Useful expressions grouped by function so you can sound natural and fluent in the speaking stages:
+          </p>
+
+          
+            <div class="toolkit-group">
+              <div class="toolkit-group-title">Managing Transitions</div>
+              <div class="toolkit-grid">
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">phase out</span>
+                    <span class="toolkit-meaning">To stop using something gradually over a period of time.</span>
+                    <span class="toolkit-example">"We plan to phase out physical handouts by the end of the term."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">shift away from</span>
+                    <span class="toolkit-meaning">To change your focus or methods away from an older approach.</span>
+                    <span class="toolkit-example">"Many educators want to shift away from passive lectures."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">adapt to</span>
+                    <span class="toolkit-meaning">To change your ideas or behavior so you can succeed in a new situation.</span>
+                    <span class="toolkit-example">"It took me a couple of weeks to adapt to the new schedule."</span>
+                  </div>
+                
+              </div>
+            </div>
+          
+            <div class="toolkit-group">
+              <div class="toolkit-group-title">Handling Adaptation</div>
+              <div class="toolkit-grid">
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">cope with</span>
+                    <span class="toolkit-meaning">To deal successfully with a challenging situation or workload.</span>
+                    <span class="toolkit-example">"She learned practical strategies to cope with tight deadlines."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">settle into</span>
+                    <span class="toolkit-meaning">To become comfortable, relaxed, and established in a new environment or routine.</span>
+                    <span class="toolkit-example">"It usually takes a full month to settle into a new teaching role."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">get the hang of</span>
+                    <span class="toolkit-meaning">To learn how to handle or do something after a bit of practice.</span>
+                    <span class="toolkit-example">"Once you get the hang of this audio editing app, it saves you hours."</span>
+                  </div>
+                
+                  <div class="toolkit-card">
+                    <span class="toolkit-term">embrace changes</span>
+                    <span class="toolkit-meaning">To welcome new ideas or methods with an open and positive attitude.</span>
+                    <span class="toolkit-example">"Our team decided to embrace changes rather than resist new tools."</span>
+                  </div>
+                
+              </div>
+            </div>
+          
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 3: CONTROLLED PRACTICE (10 NAVIGABLE CARDS, SHUFFLED REPERTOIRE OPTIONS) -->
+    <section id="stage-3" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 3 • Controlled Practice</span>
+        <h2 class="stage-title">Choose, Fix &amp; Contrast</h2>
+        <p class="stage-desc">10 quick items using the lesson's own patterns and expressions. Pick the option that fits the meaning and grammar best.</p>
+
+        <div class="card-nav-header">
+          <div class="stepper" id="s3-stepper">
+            
+              <button class="step-dot active" onclick="goToPracticeCard(0)">1</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(1)">2</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(2)">3</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(3)">4</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(4)">5</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(5)">6</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(6)">7</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(7)">8</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(8)">9</button>
+            
+              <button class="step-dot " onclick="goToPracticeCard(9)">10</button>
+            
+          </div>
+          <button class="toggle-view-btn" id="btn-toggle-s3-view" onclick="togglePracticeViewMode()">View All at Once</button>
+        </div>
+
+        <div id="s3-cards-container">
+          
+            <div class="nav-card s3-card " data-idx="0">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 1 of 10</span>
+              </div>
+              <div class="card-prompt">Ten years ago, I ___ five days a week in person, but now I work mostly remotely.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">am getting used to teach</button>
+                  
+                    <button class="option-btn" data-correct="true">used to teach</button>
+                  
+                    <button class="option-btn" data-correct="false">am used to teaching</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-0')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-0">
+                <strong>Best fit:</strong> used to teach<br>
+                <span>We need &#039;used to teach&#039; because this is a finished past habit that does not happen anymore.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="1">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 2 of 10</span>
+              </div>
+              <div class="card-prompt">At first, waking up at 6:00 AM was horrible, but now I ___ early every day.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">am used to waking up</button>
+                  
+                    <button class="option-btn" data-correct="false">get used to wake up</button>
+                  
+                    <button class="option-btn" data-correct="false">used to wake up</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-1')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-1">
+                <strong>Best fit:</strong> am used to waking up<br>
+                <span>&#039;Am used to waking up&#039; shows that waking up early is now familiar and feels completely normal.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="2">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 3 of 10</span>
+              </div>
+              <div class="card-prompt">Which sentence correctly describes someone currently in the process of adapting to a new role?</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">She used to manage the new curriculum coordinator role.</button>
+                  
+                    <button class="option-btn" data-correct="false">She is used to manage the new curriculum coordinator role.</button>
+                  
+                    <button class="option-btn" data-correct="true">She is getting used to managing the new curriculum coordinator role.</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-2')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-2">
+                <strong>Best fit:</strong> She is getting used to managing the new curriculum coordinator role.<br>
+                <span>&#039;Is getting used to managing&#039; expresses an active, ongoing process of adjustment.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="3">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 4 of 10</span>
+              </div>
+              <div class="card-prompt">Our school decided to ___ paper gradebooks last semester, so we had to adopt a digital tracker.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">settle into</button>
+                  
+                    <button class="option-btn" data-correct="false">cope with</button>
+                  
+                    <button class="option-btn" data-correct="true">phase out</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-3')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-3">
+                <strong>Best fit:</strong> phase out<br>
+                <span>&#039;Phase out&#039; means to stop using something gradually over time.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="4">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 5 of 10</span>
+              </div>
+              <div class="card-prompt">Select the correct sentence to express that speaking in public no longer causes stress because it is familiar:</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">I am used to speaking in front of large audiences.</button>
+                  
+                    <button class="option-btn" data-correct="false">I used to speaking in front of large audiences.</button>
+                  
+                    <button class="option-btn" data-correct="false">I get used to speak in front of large audiences.</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-4')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-4">
+                <strong>Best fit:</strong> I am used to speaking in front of large audiences.<br>
+                <span>&#039;Be used to + -ing&#039; expresses that a situation is already familiar and comfortable.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="5">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 6 of 10</span>
+              </div>
+              <div class="card-prompt">I didn&#039;t like grading essays on a tablet, but I am slowly ___ it.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">used to</button>
+                  
+                    <button class="option-btn" data-correct="true">getting used to</button>
+                  
+                    <button class="option-btn" data-correct="false">use to</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-5')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-5">
+                <strong>Best fit:</strong> getting used to<br>
+                <span>&#039;Getting used to&#039; combined with the pronoun &#039;it&#039; shows the transition toward becoming comfortable.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="6">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 7 of 10</span>
+              </div>
+              <div class="card-prompt">Rephrase: &#039;Reading academic articles in German was strange before, but now it feels totally normal.&#039;</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">I used to read academic articles in German.</button>
+                  
+                    <button class="option-btn" data-correct="false">I am getting used to read academic articles in German.</button>
+                  
+                    <button class="option-btn" data-correct="true">I am used to reading academic articles in German.</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-6')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-6">
+                <strong>Best fit:</strong> I am used to reading academic articles in German.<br>
+                <span>Because it already feels completely normal right now, &#039;am used to reading&#039; is the accurate structure.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="7">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 8 of 10</span>
+              </div>
+              <div class="card-prompt">It took our staff almost three months to ___ the demanding new scheduling system.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">phase out</button>
+                  
+                    <button class="option-btn" data-correct="true">cope with</button>
+                  
+                    <button class="option-btn" data-correct="false">shift away from</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-7')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-7">
+                <strong>Best fit:</strong> cope with<br>
+                <span>&#039;Cope with&#039; means to successfully deal with or handle a challenging situation.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="8">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 9 of 10</span>
+              </div>
+              <div class="card-prompt">Find the grammatically correct sentence that describes an old childhood habit:</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">I used to listen to classic rock on vinyl records with my father.</button>
+                  
+                    <button class="option-btn" data-correct="false">I was used to listen to classic rock on vinyl records with my father.</button>
+                  
+                    <button class="option-btn" data-correct="false">I got used to listen to classic rock on vinyl records with my father.</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-8')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-8">
+                <strong>Best fit:</strong> I used to listen to classic rock on vinyl records with my father.<br>
+                <span>Past habits take &#039;used to + base verb&#039; with no auxiliary verb like &#039;was&#039; or &#039;got&#039;.</span>
+              </div>
+            </div>
+          
+            <div class="nav-card s3-card card-hidden" data-idx="9">
+              <div class="card-meta-row">
+                <span class="card-counter">Item 10 of 10</span>
+              </div>
+              <div class="card-prompt">Don&#039;t worry about the new audio interface; you will soon ___ using the mixing controls.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">get used to</button>
+                  
+                    <button class="option-btn" data-correct="false">used to</button>
+                  
+                    <button class="option-btn" data-correct="false">be use to</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-9')">👁️ Reveal Answer &amp; Contrast Note</button>
+              <div class="ans-box" id="ans-9">
+                <strong>Best fit:</strong> get used to<br>
+                <span>&#039;Will soon get used to&#039; expresses future adaptation followed by the -ing verb &#039;using&#039;.</span>
+              </div>
+            </div>
+          
+        </div>
+
+        <div class="card-controls" id="s3-card-controls">
+          <button class="card-nav-btn" id="s3-prev-btn" onclick="navPracticeCard(-1)" disabled>← Prev Item</button>
+          <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s3-counter-label">Item 1 of 10</span>
+          <button class="card-nav-btn" id="s3-next-btn" onclick="navPracticeCard(1)" >Next Item →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 4: GUIDED TURNS (6 MINI-EXCHANGES, NO RIGID TIMERS) -->
+    <section id="stage-4" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 4 • Guided Turns</span>
+        <h2 class="stage-title">Quick Live Responses</h2>
+        <p class="stage-desc">Your teacher will share a short cue or objection. Respond in 1–2 natural sentences combining today's pattern with the Speaking Toolkit.</p>
+
+        <div class="card-nav-header">
+          <div class="stepper" id="s4-stepper">
+            
+              <button class="step-dot active" onclick="goToTurnCard(0)">1</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(1)">2</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(2)">3</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(3)">4</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(4)">5</button>
+            
+              <button class="step-dot " onclick="goToTurnCard(5)">6</button>
+            
+          </div>
+          <button class="toggle-view-btn" id="btn-toggle-s4-view" onclick="toggleTurnViewMode()">View All Turns</button>
+        </div>
+
+        <div id="s4-cards-container">
+          
+            <div class="nav-card s4-card " data-idx="0">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 1 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Turn 1: Shifting from Paper to Digital Tools</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Do you still write out your lesson plans in physical notebooks, or has that routine changed?
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Contrast your past routine with your present reality using &#039;used to&#039; and &#039;am used to + -ing&#039;.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> used to [verb] ... but now I am used to [verb-ing]
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">shift away from</span><span class="kw-tag">settle into</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="1">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 2 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Turn 2: Handling a Brand-New Audio or Tech Tool</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                I heard you started using a new audio workstation for your music projects. How is that going?
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Explain your adaptation process using &#039;getting used to&#039; and one toolkit verb.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> am getting used to [verb-ing]
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">get the hang of</span><span class="kw-tag">cope with</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="2">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 3 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Turn 3: Changing Classroom Methodology</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Some teachers find it very difficult to stop lecturing and let students lead the discussion.
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Share your perspective on moving away from traditional lectures using the target grammar.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> used to [verb] ... had to get used to [verb-ing]
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">phase out</span><span class="kw-tag">adapt to</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="3">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 4 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Turn 4: Early Morning Creative Habits</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Is it easy for you to wake up early to read literature or practice an instrument?
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> State whether early mornings feel normal or tough for you right now.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> am used to [verb-ing] OR am still getting used to [verb-ing]
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">cope with</span><span class="kw-tag">settle into</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="4">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 5 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Turn 5: Dealing with Workload Changes</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Managing several groups with varied language levels can be quite intense at first.
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Describe how you handle different learner needs using a past vs. present contrast.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> used to find ... but now I am used to managing
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">cope with</span><span class="kw-tag">embrace changes</span>
+                </div>
+              
+            </div>
+          
+            <div class="nav-card s4-card card-hidden" data-idx="5">
+              <div class="card-meta-row">
+                <span class="card-counter">Turn 6 of 6</span>
+                <span style="font-size: 0.85rem; font-weight: 700; color: #cbd5e1;">Turn 6: Embracing Professional Growth</span>
+              </div>
+              <div class="teacher-cue-box">
+                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                Looking back at your first year of teaching, what feels completely natural today that once felt impossible?
+              </div>
+              <div class="student-goal-box">
+                <strong>Your Turn (1–2 sentences):</strong> Summarize your transformation with confidence using both target structures.
+              </div>
+              
+                <div style="font-size: 0.86rem; color: #93c5fd; margin-bottom: 0.5rem;">
+                  <strong>Pattern hint:</strong> used to [verb] ... now I am completely used to [verb-ing]
+                </div>
+              
+              
+                <div class="keywords-badge">
+                  <span class="kw-tag">adapt to</span><span class="kw-tag">get the hang of</span>
+                </div>
+              
+            </div>
+          
+        </div>
+
+        <div class="card-controls" id="s4-card-controls">
+          <button class="card-nav-btn" id="s4-prev-btn" onclick="navTurnCard(-1)" disabled>← Prev Turn</button>
+          <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s4-counter-label">Turn 1 of 6</span>
+          <button class="card-nav-btn" id="s4-next-btn" onclick="navTurnCard(1)" >Next Turn →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 5: OPEN TALK + INTERACTIVE CHECKLIST (NO TEACHER DEBRIEF) -->
+    <section id="stage-5" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 5 • Open Talk</span>
+        <h2 class="stage-title">Real-Life Conversation</h2>
+
+        <div class="open-talk-layout">
+          <div>
+            <div class="case-box">
+              You and a fellow educator are sharing a coffee and comparing how your professional approaches, creative habits (like music or writing), and daily routines have evolved over the last five years.
+            </div>
+            <h3 style="font-size: 1.05rem; font-weight: 700; color: #93c5fd; margin-bottom: 0.75rem;">Conversation Triggers:</h3>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">1.</strong> Describe three habits from your early teaching days that you completely abandoned or phased out.
+              </div>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">2.</strong> Talk about a recent tool, method, or software that felt unnatural at first but is now part of your daily routine.
+              </div>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">3.</strong> Discuss a creative discipline (e.g., studying literature, songwriting, or language learning) where you had to adapt your approach to make progress.
+              </div>
+            
+              <div class="trigger-card">
+                <strong style="color: #93c5fd;">4.</strong> Share advice on how teachers or creative professionals can cope with unexpected curriculum or workplace changes.
+              </div>
+            
+          </div>
+
+          <div class="checklist-panel">
+            <div class="checklist-header">
+              <h3 style="font-size: 1rem; font-weight: 700; color: #c4b5fd;">✅ Live Speaking Checklist</h3>
+              <span class="checklist-progress" id="checklist-progress">0 / 6 used</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 0.85rem;">
+              Check off patterns and expressions as you use them naturally during the conversation:
+            </p>
+            <div id="speaking-checklist">
+              
+                <label class="check-item" id="chk-row-0">
+                  <input type="checkbox" onchange="toggleChecklistItem(0, this.checked)">
+                  <span>Used &#039;used to + base verb&#039; for finished past habits</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-1">
+                  <input type="checkbox" onchange="toggleChecklistItem(1, this.checked)">
+                  <span>Used &#039;be used to + -ing&#039; for habits that feel completely normal today</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-2">
+                  <input type="checkbox" onchange="toggleChecklistItem(2, this.checked)">
+                  <span>Used &#039;get used to + -ing&#039; for the ongoing process of adapting</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-3">
+                  <input type="checkbox" onchange="toggleChecklistItem(3, this.checked)">
+                  <span>Used &#039;phase out&#039; or &#039;shift away from&#039; when discussing transitions</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-4">
+                  <input type="checkbox" onchange="toggleChecklistItem(4, this.checked)">
+                  <span>Used &#039;cope with&#039; or &#039;adapt to&#039; when explaining challenges</span>
+                </label>
+              
+                <label class="check-item" id="chk-row-5">
+                  <input type="checkbox" onchange="toggleChecklistItem(5, this.checked)">
+                  <span>Avoided putting a base verb after &#039;be used to&#039;</span>
+                </label>
+              
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OPTIONAL LISTENING -->
+    
+  </main>
+
+  <script>
+    // Teacher Pace Stage Switching (exclusive header bar)
+    const stages = Array.from(document.querySelectorAll('.slide-stage'));
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.target;
+        stages.forEach(s => s.classList.toggle('active', s.id === targetId));
+        tabBtns.forEach(b => b.classList.toggle('active', b === btn));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    // Stage 1: Reveal Pattern & What Unlocks This?
+    function toggleTakeaway() {
+      const box = document.getElementById('box-takeaway');
+      const btn = document.getElementById('btn-toggle-takeaway');
+      if (box.style.display === 'block') {
+        box.style.display = 'none';
+        btn.innerHTML = '💡 Show Pattern &amp; What Unlocks This?';
+      } else {
+        box.style.display = 'block';
+        btn.innerHTML = '🙈 Hide Pattern &amp; What Unlocks This?';
+      }
+    }
+
+    // Stage 3: Controlled Practice Cards (1..10)
+    let currentPracticeIdx = 0;
+    let practiceViewAll = false;
+    const s3Cards = Array.from(document.querySelectorAll('.s3-card'));
+    const s3Dots = Array.from(document.querySelectorAll('#s3-stepper .step-dot'));
+
+    function updatePracticeUI() {
+      if (practiceViewAll) {
+        s3Cards.forEach(c => c.classList.remove('card-hidden'));
+        document.getElementById('s3-card-controls').style.display = 'none';
+        s3Dots.forEach(d => d.classList.remove('active'));
+      } else {
+        document.getElementById('s3-card-controls').style.display = 'flex';
+        s3Cards.forEach((c, i) => c.classList.toggle('card-hidden', i !== currentPracticeIdx));
+        s3Dots.forEach((d, i) => d.classList.toggle('active', i === currentPracticeIdx));
+        document.getElementById('s3-prev-btn').disabled = currentPracticeIdx === 0;
+        document.getElementById('s3-next-btn').disabled = currentPracticeIdx >= s3Cards.length - 1;
+        document.getElementById('s3-counter-label').textContent = 'Item ' + (currentPracticeIdx + 1) + ' of ' + s3Cards.length;
+      }
+    }
+
+    function goToPracticeCard(idx) {
+      if (idx < 0 || idx >= s3Cards.length) return;
+      currentPracticeIdx = idx;
+      if (practiceViewAll) togglePracticeViewMode();
+      else updatePracticeUI();
+    }
+
+    function navPracticeCard(delta) {
+      goToPracticeCard(currentPracticeIdx + delta);
+    }
+
+    function togglePracticeViewMode() {
+      practiceViewAll = !practiceViewAll;
+      document.getElementById('btn-toggle-s3-view').textContent = practiceViewAll ? 'Card by Card View' : 'View All at Once';
+      updatePracticeUI();
+    }
+
+    // Stage 4: Guided Turns Cards (1..6)
+    let currentTurnIdx = 0;
+    let turnViewAll = false;
+    const s4Cards = Array.from(document.querySelectorAll('.s4-card'));
+    const s4Dots = Array.from(document.querySelectorAll('#s4-stepper .step-dot'));
+
+    function updateTurnUI() {
+      if (turnViewAll) {
+        s4Cards.forEach(c => c.classList.remove('card-hidden'));
+        document.getElementById('s4-card-controls').style.display = 'none';
+        s4Dots.forEach(d => d.classList.remove('active'));
+      } else {
+        document.getElementById('s4-card-controls').style.display = 'flex';
+        s4Cards.forEach((c, i) => c.classList.toggle('card-hidden', i !== currentTurnIdx));
+        s4Dots.forEach((d, i) => d.classList.toggle('active', i === currentTurnIdx));
+        document.getElementById('s4-prev-btn').disabled = currentTurnIdx === 0;
+        document.getElementById('s4-next-btn').disabled = currentTurnIdx >= s4Cards.length - 1;
+        document.getElementById('s4-counter-label').textContent = 'Turn ' + (currentTurnIdx + 1) + ' of ' + s4Cards.length;
+      }
+    }
+
+    function goToTurnCard(idx) {
+      if (idx < 0 || idx >= s4Cards.length) return;
+      currentTurnIdx = idx;
+      if (turnViewAll) toggleTurnViewMode();
+      else updateTurnUI();
+    }
+
+    function navTurnCard(delta) {
+      goToTurnCard(currentTurnIdx + delta);
+    }
+
+    function toggleTurnViewMode() {
+      turnViewAll = !turnViewAll;
+      document.getElementById('btn-toggle-s4-view').textContent = turnViewAll ? 'Turn by Turn View' : 'View All Turns';
+      updateTurnUI();
+    }
+
+    // Interactive Options & Answer Reveal
+    document.querySelectorAll('.option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isCorrect = btn.dataset.correct === 'true';
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+      });
+    });
+
+    function toggleAnswer(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    }
+
+    // Stage 5: Interactive Speaking Checklist
+    function toggleChecklistItem(idx, isChecked) {
+      const row = document.getElementById('chk-row-' + idx);
+      if (row) row.classList.toggle('checked', isChecked);
+      const total = document.querySelectorAll('#speaking-checklist input[type="checkbox"]').length;
+      const checkedCount = document.querySelectorAll('#speaking-checklist input[type="checkbox"]:checked').length;
+      document.getElementById('checklist-progress').textContent = checkedCount + ' / ' + total + ' used';
+    }
+  </script>
+</body>
+</html>

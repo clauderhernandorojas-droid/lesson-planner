@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>INT0-U01A-1 — Interactive Homework &amp; Summary</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --card-inner: #0f172a;
+      --primary: #3b82f6;
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 2.5rem 1.5rem; line-height: 1.65; }
+    .container { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 2rem; }
+
+    .header-card { background: linear-gradient(135deg, #1e293b, #283548); border: 1px solid var(--border); border-radius: 16px; padding: 1.85rem 2.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.25rem; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+    .badge-m { font-size: 0.85rem; font-weight: 700; background: var(--primary); color: white; padding: 0.25rem 0.65rem; border-radius: 6px; }
+    .badge-level { font-size: 0.8rem; font-weight: 600; background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid var(--accent); padding: 0.2rem 0.55rem; border-radius: 6px; }
+    .badge-dur { font-size: 0.78rem; font-weight: 700; background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); padding: 0.2rem 0.55rem; border-radius: 6px; }
+
+    .section-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 2rem 2.25rem; box-shadow: 0 8px 20px rgba(0,0,0,0.25); }
+    .section-title { font-size: 1.35rem; font-weight: 800; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.6rem; color: var(--text); }
+
+    .rule-box { background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--primary); padding: 1.15rem 1.35rem; border-radius: 8px; margin-bottom: 1.25rem; font-size: 1.02rem; line-height: 1.65; }
+    .diagram-flow { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.65rem; margin: 1.15rem 0 1.35rem; padding: 1rem; background: rgba(15, 23, 42, 0.65); border: 1px dashed rgba(139, 92, 246, 0.45); border-radius: 10px; }
+    .diagram-node { background: var(--card-bg); border: 1px solid var(--primary); border-radius: 9px; padding: 0.6rem 0.95rem; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 145px; }
+    .diagram-step-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; margin-bottom: 0.2rem; }
+    .diagram-step-text { font-size: 0.93rem; font-weight: 700; color: #f8fafc; }
+    .diagram-arrow { font-size: 1.2rem; font-weight: 800; color: #a78bfa; }
+
+    .unlocks-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; margin-bottom: 1.25rem; }
+    .unlock-item { background: var(--card-inner); padding: 0.95rem 1.25rem; border-radius: 8px; border-left: 4px solid var(--primary); font-size: 0.95rem; line-height: 1.55; }
+    .unlock-item.gold { border-left-color: #fbbf24; }
+    .unlock-item.watch { border-left-color: #f87171; }
+    .mistake-box { background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); padding: 0.95rem 1.25rem; border-radius: 8px; margin-top: 1rem; font-size: 0.94rem; color: #fca5a5; }
+
+    .toolkit-group { margin-top: 1.15rem; }
+    .toolkit-group-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #93c5fd; margin-bottom: 0.65rem; }
+    .vocab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 1rem; }
+    .vocab-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.38rem; }
+    .vocab-term { font-size: 1.04rem; font-weight: 700; color: #bfdbfe; }
+    .vocab-meaning { font-size: 0.9rem; color: #cbd5e1; }
+    .vocab-example { font-size: 0.88rem; color: #94a3b8; font-style: italic; border-top: 1px solid rgba(51, 65, 85, 0.6); padding-top: 0.4rem; margin-top: 0.2rem; }
+
+    .quiz-item { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.15rem; }
+    .quiz-header-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; flex-wrap: wrap; }
+    .type-badge { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.18rem 0.55rem; border-radius: 5px; background: rgba(139, 92, 246, 0.18); color: #d8b4fe; border: 1px solid rgba(139, 92, 246, 0.35); }
+    .quiz-prompt { font-size: 1.02rem; font-weight: 600; margin-bottom: 0.85rem; color: #f8fafc; }
+    .quiz-options { display: flex; flex-direction: column; gap: 0.5rem; }
+    .quiz-label { display: flex; align-items: center; gap: 0.75rem; background: var(--card-bg); border: 1px solid var(--border); padding: 0.68rem 0.95rem; border-radius: 8px; font-size: 0.94rem; cursor: pointer; transition: all 0.2s; }
+    .quiz-label:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.08); }
+    .word-bank { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.75rem; }
+    .bank-chip { background: rgba(59, 130, 246, 0.16); border: 1px solid rgba(59, 130, 246, 0.4); color: #bfdbfe; font-size: 0.8rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 999px; cursor: pointer; }
+    .bank-chip:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .buggy-box { background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); color: #fecaca; padding: 0.75rem 1rem; border-radius: 7px; margin-bottom: 0.75rem; font-size: 0.95rem; }
+    .hw-text-input { width: 100%; background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.65rem 0.9rem; border-radius: 8px; font-size: 0.94rem; }
+    .hw-text-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25); }
+    .feedback-note { margin-top: 0.65rem; font-size: 0.88rem; display: none; padding: 0.6rem 0.9rem; border-radius: 6px; line-height: 1.5; }
+
+    .btn-check-all { background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; border: none; padding: 0.85rem 1.85rem; font-size: 1rem; font-weight: 700; border-radius: 9px; cursor: pointer; margin-top: 0.75rem; transition: all 0.2s; }
+    .btn-check-all:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); }
+    .score-banner { display: none; margin-top: 1.25rem; padding: 1.1rem; border-radius: 10px; font-weight: 700; font-size: 1.1rem; text-align: center; }
+
+    .speaking-card { background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(30, 41, 59, 0.95)); border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 16px; padding: 2rem 2.25rem; box-shadow: 0 8px 20px rgba(0,0,0,0.25); }
+    .prompt-box { background: var(--card-inner); border-left: 4px solid var(--accent); padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 0.85rem; font-size: 1rem; color: #f1f5f9; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-card">
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem;">
+          <span class="badge-m">INT0-U01A-1</span>
+          <span class="badge-level">A1</span>
+          <span class="badge-dur">60 min</span>
+        </div>
+        <h1 style="font-size: 1.55rem; font-weight: 800; color: #f8fafc; margin-bottom: 0.25rem;">
+          Say Hello and Introduce Friends
+        </h1>
+        <p style="font-size: 0.94rem; color: #cbd5e1; margin-bottom: 0.35rem;">Meet new people easily. Learn how to say who you are, introduce friends, and say good-bye naturally.</p>
+        <p style="font-size: 0.85rem; color: var(--muted);">Assigned to: <strong>Clauder Rojas</strong></p>
+      </div>
+      <div style="text-align: right; font-size: 0.82rem; color: var(--muted);">
+        Interactive Self-Contained Pack<br>
+        <em>No login or extra tools required</em>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">⚡ 1. Quick Summary &amp; What Unlocks This?</h2>
+      <div class="rule-box">
+        <strong style="color: #93c5fd;">Core Takeaway:</strong><br>
+        Use &#039;I&#039;m&#039;, &#039;you&#039;re&#039;, &#039;he&#039;s&#039;, and &#039;she&#039;s&#039; to say who someone is. Use &#039;my&#039;, &#039;your&#039;, &#039;his&#039;, and &#039;her&#039; before a noun to show connection or ownership.
+      </div>
+
+      
+    <div class="diagram-flow">
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Person (Verb &#039;Be&#039;)</span>
+          <span class="diagram-step-text">I&#039;m / You&#039;re / He&#039;s / She&#039;s + a teacher / a student / happy</span>
+        </div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Possessive Word</span>
+          <span class="diagram-step-text">my / your / his / her + name / desk / book / friend</span>
+        </div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Complete Idea</span>
+          <span class="diagram-step-text">She&#039;s an educator, and her lesson is ready.</span>
+        </div>
+        
+      
+    </div>
+  
+
+      <div class="unlocks-grid">
+        <div class="unlock-item"><strong style="color: #93c5fd;">⚡ Triggers:</strong> Meeting people, introducing colleagues, and showing who owns an object.</div>
+        <div class="unlock-item gold"><strong style="color: #fbbf24;">⭐ Golden Rule:</strong> Person = he&#039;s / she&#039;s. Possession = his / her + noun.</div>
+        <div class="unlock-item watch"><strong style="color: #fca5a5;">⚠️ Watch Out:</strong> Never use &#039;he&#039; or &#039;she&#039; before a noun. Say &#039;his book&#039;, not &#039;he book&#039;.</div>
+      </div>
+
+      <div style="margin-bottom: 0.75rem; font-size: 0.96rem;">
+        <strong style="color: #93c5fd;">Model Examples:</strong>
+        <ul style="padding-left: 1.35rem; margin-top: 0.4rem; color: #cbd5e1; line-height: 1.65;">
+          <li>I&#039;m Clauder, and my favorite topic is poetry.</li><li>He&#039;s a guitarist, and his music is beautiful.</li><li>She&#039;s an educator, and her classes are engaging.</li>
+        </ul>
+      </div>
+
+      
+      <div class="mistake-box">
+        <strong>⚠️ Common Mistake to Avoid:</strong> Avoid saying &#039;she name&#039; or &#039;he book&#039;. Always say &#039;her name&#039; and &#039;his book&#039;.
+      </div>
+      
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">🧰 2. Speaking Toolkit</h2>
+      <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 0.75rem;">
+        High-value expressions grouped by function so you can reuse them naturally:
+      </p>
+      
+        <div class="toolkit-group">
+          <div class="toolkit-group-title">Greetings &amp; Introductions</div>
+          <div class="vocab-grid">
+            
+              <div class="vocab-card">
+                <span class="vocab-term">good morning</span>
+                <span class="vocab-meaning">a polite greeting used before 12:00 PM</span>
+                <span class="vocab-example">"Good morning, everyone! Welcome to class."</span>
+              </div>
+            
+              <div class="vocab-card">
+                <span class="vocab-term">my name is</span>
+                <span class="vocab-meaning">a phrase to say your name to someone</span>
+                <span class="vocab-example">"Hello, my name is Clauder."</span>
+              </div>
+            
+              <div class="vocab-card">
+                <span class="vocab-term">nice to meet you</span>
+                <span class="vocab-meaning">a friendly phrase you say when meeting someone for the first time</span>
+                <span class="vocab-example">"Nice to meet you, Elena."</span>
+              </div>
+            
+              <div class="vocab-card">
+                <span class="vocab-term">this is my friend</span>
+                <span class="vocab-meaning">a phrase to introduce someone close to you</span>
+                <span class="vocab-example">"This is my friend, Marco. He is an artist."</span>
+              </div>
+            
+          </div>
+        </div>
+      
+        <div class="toolkit-group">
+          <div class="toolkit-group-title">Saying Good-bye</div>
+          <div class="vocab-grid">
+            
+              <div class="vocab-card">
+                <span class="vocab-term">have a good day</span>
+                <span class="vocab-meaning">a warm way to wish someone a pleasant day when leaving</span>
+                <span class="vocab-example">"Thanks for the chat. Have a good day!"</span>
+              </div>
+            
+              <div class="vocab-card">
+                <span class="vocab-term">see you later</span>
+                <span class="vocab-meaning">a friendly way to say good-bye when you will meet again soon</span>
+                <span class="vocab-example">"Class starts soon. See you later!"</span>
+              </div>
+            
+          </div>
+        </div>
+      
+    </div>
+
+    <div class="section-card">
+      <h2 class="section-title">✍️ 3. Interactive Self-Checking Practice</h2>
+      <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 1.25rem;">
+        Complete the mixed items below. Click "Check My Answers" for your score and contrast notes.
+      </p>
+
+      <form id="hw-form">
+        
+          <div class="quiz-item" data-id="0" data-type="multiple_choice" data-correct="Good morning" data-explanation="&#039;Good morning&#039; is the correct opening greeting.">
+            <div class="quiz-header-row">
+              <span style="font-size: 0.8rem; font-weight: 700; color: #93c5fd;">Item 1</span>
+              <span class="type-badge">Multiple Choice</span>
+            </div>
+            <div class="quiz-prompt">Complete the greeting: &#039;___! My name is Clauder. I am your new colleague.&#039;</div>
+
+            
+              <div class="quiz-options">
+                
+                  <label class="quiz-label">
+                    <input type="radio" name="q_0" value="His name is">
+                    <span>His name is</span>
+                  </label>
+                
+                  <label class="quiz-label">
+                    <input type="radio" name="q_0" value="See you later">
+                    <span>See you later</span>
+                  </label>
+                
+                  <label class="quiz-label">
+                    <input type="radio" name="q_0" value="Good morning">
+                    <span>Good morning</span>
+                  </label>
+                
+              </div>
+            
+
+            
+
+            
+
+            <div class="feedback-note" id="feedback_0"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="1" data-type="fill_gap" data-correct="He&#039;s" data-explanation="Use &#039;He&#039;s&#039; (he is) for the person.">
+            <div class="quiz-header-row">
+              <span style="font-size: 0.8rem; font-weight: 700; color: #93c5fd;">Item 2</span>
+              <span class="type-badge">Fill the Gap</span>
+            </div>
+            <div class="quiz-prompt">David is in the library. ___ a reader and ___ favorite book is classic literature.</div>
+
+            
+
+            
+              
+                <div class="word-bank">
+                  
+                    <button type="button" class="bank-chip" data-hw-target="hw_input_1" data-insert-text="His">His</button>
+                  
+                    <button type="button" class="bank-chip" data-hw-target="hw_input_1" data-insert-text="He&#039;s">He&#039;s</button>
+                  
+                    <button type="button" class="bank-chip" data-hw-target="hw_input_1" data-insert-text="She&#039;s">She&#039;s</button>
+                  
+                </div>
+              
+              <input type="text" class="hw-text-input" id="hw_input_1" placeholder="Type or click a form from the bank...">
+            
+
+            
+
+            <div class="feedback-note" id="feedback_1"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="2" data-type="fill_gap" data-correct="Her" data-explanation="Use &#039;Her&#039; before the nouns &#039;desk&#039; and &#039;lessons&#039; to show possession.">
+            <div class="quiz-header-row">
+              <span style="font-size: 0.8rem; font-weight: 700; color: #93c5fd;">Item 3</span>
+              <span class="type-badge">Fill the Gap</span>
+            </div>
+            <div class="quiz-prompt">Maria is a teacher. ___ desk is near the library, and ___ lessons are fun.</div>
+
+            
+
+            
+              
+                <div class="word-bank">
+                  
+                    <button type="button" class="bank-chip" data-hw-target="hw_input_2" data-insert-text="She&#039;s">She&#039;s</button>
+                  
+                    <button type="button" class="bank-chip" data-hw-target="hw_input_2" data-insert-text="His">His</button>
+                  
+                    <button type="button" class="bank-chip" data-hw-target="hw_input_2" data-insert-text="Her">Her</button>
+                  
+                </div>
+              
+              <input type="text" class="hw-text-input" id="hw_input_2" placeholder="Type or click a form from the bank...">
+            
+
+            
+
+            <div class="feedback-note" id="feedback_2"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="3" data-type="fix_sentence" data-correct="She is an artist and her paintings are colorful." data-explanation="Change &#039;she&#039; to &#039;her&#039; before the noun &#039;paintings&#039;.">
+            <div class="quiz-header-row">
+              <span style="font-size: 0.8rem; font-weight: 700; color: #93c5fd;">Item 4</span>
+              <span class="type-badge">Fix the Sentence</span>
+            </div>
+            <div class="quiz-prompt">Fix the mistake in this sentence:</div>
+
+            
+
+            
+
+            
+              <div class="buggy-box">✏️ <strong>Fix this sentence:</strong> "She is an artist and she paintings are colorful."</div>
+              <input type="text" class="hw-text-input" id="hw_input_3" value="She is an artist and she paintings are colorful." placeholder="Edit the sentence to fix the mistake...">
+            
+
+            <div class="feedback-note" id="feedback_3"></div>
+          </div>
+        
+
+        <button type="button" class="btn-check-all" id="btn-grade">Check My Answers</button>
+      </form>
+
+      <div class="score-banner" id="score-banner"></div>
+
+      
+      <div style="margin-top: 1.75rem; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(245, 158, 11, 0.35); padding: 1.35rem; border-radius: 10px;">
+        <h4 style="color: #fbbf24; font-size: 1rem; margin-bottom: 0.4rem;">🎙️ Real-World Application Challenge:</h4>
+        <p style="font-size: 0.96rem; color: #f1f5f9; line-height: 1.6;">Write a short 4-sentence paragraph introducing yourself and two colleagues (one man and one woman) at your school. Use &#039;I&#039;m&#039;, &#039;my&#039;, &#039;he&#039;s&#039;, &#039;his&#039;, &#039;she&#039;s&#039;, and &#039;her&#039;.</p>
+      </div>
+      
+    </div>
+
+    <div class="speaking-card">
+      <h2 style="font-size: 1.3rem; font-weight: 700; color: #d8b4fe; margin-bottom: 0.5rem;">🗣️ 4. Speaking Bank Prompts (Keep Handy)</h2>
+      <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 1.25rem;">
+        These questions are saved in your Speaking Bank. Practice answering them out loud before your next oral review:
+      </p>
+      
+        <div class="prompt-box"><strong>Question 1:</strong> "Introduce yourself to a new colleague and state what you teach."</div>
+      
+        <div class="prompt-box"><strong>Question 2:</strong> "Introduce a friend who plays an instrument and tell me his name and instrument."</div>
+      
+        <div class="prompt-box"><strong>Question 3:</strong> "Say good-bye to a colleague at the end of a workshop."</div>
+      
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('.bank-chip[data-hw-target]').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const el = document.getElementById(chip.dataset.hwTarget);
+        if (el) {
+          el.value = chip.dataset.insertText || chip.textContent || '';
+          el.focus();
+        }
+      });
+    });
+
+    function normalizeAns(str) {
+      return String(str || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[“”"'.,!?;:]/g, '')
+        .replace(/s+/g, ' ');
+    }
+
+    document.getElementById('btn-grade').addEventListener('click', () => {
+      const items = document.querySelectorAll('.quiz-item');
+      let score = 0;
+
+      items.forEach(item => {
+        const idx = item.dataset.id;
+        const type = item.dataset.type || 'multiple_choice';
+        const correct = item.dataset.correct || '';
+        const explanation = item.dataset.explanation || '';
+        const feedbackEl = document.getElementById('feedback_' + idx);
+
+        let userVal = '';
+        if (type === 'multiple_choice') {
+          const selected = item.querySelector('input[name="q_' + idx + '"]:checked');
+          userVal = selected ? selected.value : '';
+        } else {
+          const inputEl = document.getElementById('hw_input_' + idx);
+          userVal = inputEl ? inputEl.value : '';
+        }
+
+        const isCorrect = type === 'multiple_choice'
+          ? (userVal === correct)
+          : (normalizeAns(userVal) === normalizeAns(correct));
+
+        feedbackEl.style.display = 'block';
+        feedbackEl.textContent = '';
+
+        const strong = document.createElement('strong');
+        if (isCorrect) {
+          score++;
+          feedbackEl.style.background = 'rgba(16, 185, 129, 0.15)';
+          feedbackEl.style.color = '#6ee7b7';
+          strong.textContent = '✔ Correct! ';
+          feedbackEl.appendChild(strong);
+        } else {
+          feedbackEl.style.background = 'rgba(239, 68, 68, 0.15)';
+          feedbackEl.style.color = '#fca5a5';
+          feedbackEl.appendChild(document.createTextNode('✘ Best fit: '));
+          strong.textContent = correct;
+          feedbackEl.appendChild(strong);
+          feedbackEl.appendChild(document.createTextNode('. '));
+        }
+        if (explanation) {
+          const em = document.createElement('em');
+          em.textContent = explanation;
+          feedbackEl.appendChild(em);
+        }
+      });
+
+      const banner = document.getElementById('score-banner');
+      banner.style.display = 'block';
+      const pct = Math.round((score / (items.length || 1)) * 100);
+      if (pct >= 75) {
+        banner.style.background = 'rgba(16, 185, 129, 0.2)';
+        banner.style.color = '#6ee7b7';
+        banner.textContent = '🎉 Great job! ' + score + ' / ' + items.length + ' correct (' + pct + '%)';
+      } else {
+        banner.style.background = 'rgba(245, 158, 11, 0.2)';
+        banner.style.color = '#fde68a';
+        banner.textContent = 'Keep practicing: ' + score + ' / ' + items.length + ' correct (' + pct + '%). Review the contrast notes above.';
+      }
+    });
+  </script>
+</body>
+</html>

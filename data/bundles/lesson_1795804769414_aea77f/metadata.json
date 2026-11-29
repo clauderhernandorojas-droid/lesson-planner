@@ -1,0 +1,22 @@
+{
+  "lesson_id": "lesson_1795804769414_aea77f",
+  "student_id": 3,
+  "student_name": "Clauder Rojas",
+  "student_type": "individual",
+  "milestone_id": "B2-02",
+  "cefr_level": "B2",
+  "functional_cluster": "analysis_deduction",
+  "target_grammar": "Modals of deduction in the past (must have, might have, can't have + pp)",
+  "target_vocabulary": [
+    "root cause",
+    "rule out",
+    "overlook",
+    "draw conclusions"
+  ],
+  "oral_prompts": [
+    "Think of a time an online meeting or class failed technically. What must have caused it, and what can you rule out?",
+    "If a student suddenly stops participating in class after weeks of high motivation, what might have happened?",
+    "When a famous piece of art or music receives terrible initial reviews but becomes a classic later, how can you explain that shift?"
+  ],
+  "generated_at": "2026-11-27T18:39:29.424Z"
+}

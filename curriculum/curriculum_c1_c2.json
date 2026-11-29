@@ -1,0 +1,162 @@
+[
+  {
+    "milestone_id": "C2-01",
+    "cefr_level": "C2",
+    "functional_cluster": "stylistic_syntax",
+    "communicative_function": "Manipular el foco informativo y el ritmo discursivo mediante inversión y fronting literario/retórico",
+    "target_grammar": "Complex Inversion & Fronting (So compelling was the evidence that..., Little did they realize...)",
+    "spiral_recycling": "Negative inversion (C1-01) -> inversión con so/such y expresiones de lugar/modo",
+    "core_vocabulary_tier": "Adverbios enfáticos y verbos de impacto (utterly, overwhelmingly, underscore, herald)",
+    "thematic_domain": "Análisis cultural, discursos de apertura o crítica social"
+  },
+  {
+    "milestone_id": "C2-02",
+    "cefr_level": "C2",
+    "functional_cluster": "pragmatics_subtext",
+    "communicative_function": "Transmitir ironía sutil, escepticismo o desacuerdo implícito sin confrontación abierta",
+    "target_grammar": "Understatement, Litotes & Pragmatic Distancing (not altogether convincing, hardly a coincidence, I daresay)",
+    "spiral_recycling": "Strategic hedging (C1-11) -> subtexto británico/internacional de alta cortesía",
+    "core_vocabulary_tier": "Expresiones pragmáticas (beg to differ, with all due respect, a far cry from, take with a pinch of salt)",
+    "thematic_domain": "Crítica de políticas, reseñas intelectuales o diplomacia"
+  },
+  {
+    "milestone_id": "C2-03",
+    "cefr_level": "C2",
+    "functional_cluster": "lexical_precision",
+    "communicative_function": "Reemplazar vocabulario genérico por colocaciones exactas y verbos de matiz fino",
+    "target_grammar": "Fine-grained Lexical Collocations & Semantic Prosody (diferencias sutiles entre cuasi-sinónimos)",
+    "spiral_recycling": "Register shifting (C1-17) -> precisión semántica y connotación",
+    "core_vocabulary_tier": "Verbos de matiz (alleviate vs. mitigate, exacerbate vs. aggravate, scrutinize vs. peruse)",
+    "thematic_domain": "Redacción y edición de alto nivel, análisis legal o técnico"
+  },
+  {
+    "milestone_id": "C2-04",
+    "cefr_level": "C2",
+    "functional_cluster": "syntactic_compression",
+    "communicative_function": "Construir párrafos orales y escritos densos mediante nominalización y cláusulas absolutas",
+    "target_grammar": "Absolute Clauses & Heavy Nominalization (The negotiations having stalled..., All things considered...)",
+    "spiral_recycling": "Nominalization (C1-20) + Participle clauses (C1-12) -> arquitectura sintáctica compleja",
+    "core_vocabulary_tier": "Sustantivos abstractos y preposiciones complejas (in the wake of, by virtue of, irrespective of)",
+    "thematic_domain": "Informes de políticas públicas, filosofía o estrategia global"
+  },
+  {
+    "milestone_id": "C2-05",
+    "cefr_level": "C2",
+    "functional_cluster": "hypothetical_nuance",
+    "communicative_function": "Explorar escenarios contrafácticos complejos y condiciones arcaicas/formales",
+    "target_grammar": "Archaic/Literary Conditionals & Subjunctive Nuance (Be that as it may, Suffice it to say, Were it not for...)",
+    "spiral_recycling": "Inverted conditionals (C1-03) + Subjunctive (C1-05) -> fórmulas fijas de alta retórica",
+    "core_vocabulary_tier": "Fórmulas retóricas (by the same token, in the same vein, mutatis mutandis, a moot point)",
+    "thematic_domain": "Debates filosóficos, ética de la IA o dilemas regulatorios"
+  },
+  {
+    "milestone_id": "C2-06",
+    "cefr_level": "C2",
+    "functional_cluster": "figurative_idiomatic",
+    "communicative_function": "Usar metáforas conceptuales y lenguaje idiomático sin sonar forzado ni cliché",
+    "target_grammar": "Conceptual Metaphors & Extended Idiomaticity (metáforas de arquitectura, navegación, medicina, guerra)",
+    "spiral_recycling": "Multi-word verbs (C1-17) -> coherencia metafórica en el discurso",
+    "core_vocabulary_tier": "Collocations metafóricas (weather the storm, tip the scales, uncharted territory, double-edged)",
+    "thematic_domain": "Liderazgo en crisis, transformación industrial o ensayos"
+  },
+  {
+    "milestone_id": "C2-07",
+    "cefr_level": "C2",
+    "functional_cluster": "argument_architecture",
+    "communicative_function": "Desmontar falacias, conceder puntos secundarios y reconstruir un argumento con autoridad",
+    "target_grammar": "Dialectic Structuring & Counter-argumentation (While one might concede that..., That is not to say that...)",
+    "spiral_recycling": "Advanced concession (C1-06) -> refutación elegante y precisión lógica",
+    "core_vocabulary_tier": "Léxico de lógica y argumentación (fallacy, premise, substantiate, extrapolate, untenable)",
+    "thematic_domain": "Debates académicos, paneles de expertos o defensa de postura"
+  },
+  {
+    "milestone_id": "C2-08",
+    "cefr_level": "C2",
+    "functional_cluster": "register_versatility",
+    "communicative_function": "Alternar fluidamente entre registro académico/ejecutivo y lenguaje coloquial culto (code-switching)",
+    "target_grammar": "Register Elasticity & Colloquial Cultured Idioms (ajustar sintaxis y léxico al interlocutor en tiempo real)",
+    "spiral_recycling": "Ellipsis & Substitution (C1-04) -> naturalidad conversacional nativa",
+    "core_vocabulary_tier": "Expresiones coloquiales cultas (cut to the chase, play devil's advocate, read between the lines)",
+    "thematic_domain": "Networking internacional, entrevistas espontáneas o podcasts"
+  },
+  {
+    "milestone_id": "C2-09",
+    "cefr_level": "C2",
+    "functional_cluster": "epistemic_precision",
+    "communicative_function": "Calibrar la fuerza de una afirmación con matices epistémicos y evidenciales exactos",
+    "target_grammar": "Evidentiality & Epistemic Modality (would seem to suggest, cannot help but notice, is symptomatic of)",
+    "spiral_recycling": "Epistemic adverbs (C1-02) -> distanciamiento crítico sofisticado",
+    "core_vocabulary_tier": "Verbos y adverbios evidenciales (purport, ostensibly, unequivocally, tenuous)",
+    "thematic_domain": "Evaluación científica, periodismo analítico o auditoría"
+  },
+  {
+    "milestone_id": "C2-10",
+    "cefr_level": "C2",
+    "functional_cluster": "cohesion_rhythm",
+    "communicative_function": "Controlar el ritmo, la anáfora y la cohesión léxica en intervenciones extensas sin muletillas",
+    "target_grammar": "Anaphoric Reference, Parallelism & Rhetorical Rhythm (repetición estructural intencional y triads)",
+    "spiral_recycling": "Cleft sentences (C1-09) -> estilo oratorio y persuasión",
+    "core_vocabulary_tier": "Marcadores de transición sutil (in tandem with, concomitantly, by extension, as a corollary)",
+    "thematic_domain": "Conferencias, keynotes o presentaciones de alto impacto"
+  },
+  {
+    "milestone_id": "C2-11",
+    "cefr_level": "C2",
+    "functional_cluster": "pragmatics_subtext",
+    "communicative_function": "Gestionar desacuerdos de alto riesgo, objeciones emocionales y negociación de poder",
+    "target_grammar": "Face-saving Strategies & Diplomatic Pushback (I appreciate where you're coming from, however...)",
+    "spiral_recycling": "Polite refusal (C1-19) -> inteligencia emocional lingüística",
+    "core_vocabulary_tier": "Fórmulas de desescalada (de-escalate, bridge the gap, meet halfway, non-starter)",
+    "thematic_domain": "Mediación de conflictos, fusiones o negociaciones sensibles"
+  },
+  {
+    "milestone_id": "C2-12",
+    "cefr_level": "C2",
+    "functional_cluster": "lexical_precision",
+    "communicative_function": "Dominar adverbios de grado extremos, intensificadores no graduables y precisión descriptiva",
+    "target_grammar": "Non-gradable Adjectives & Collocational Intensifiers (bitterly disappointed, diametrically opposed, patently obvious)",
+    "spiral_recycling": "Double comparatives (C1-10) -> parejas intensificador-adjetivo exactas",
+    "core_vocabulary_tier": "Collocations intensificadoras (blatantly, inherently, inextricably, diametrically)",
+    "thematic_domain": "Crítica de arte, literatura, cine o análisis sociopolítico"
+  },
+  {
+    "milestone_id": "C2-13",
+    "cefr_level": "C2",
+    "functional_cluster": "syntactic_compression",
+    "communicative_function": "Sintetizar múltiples fuentes de información o posturas contradictorias en una sola intervención",
+    "target_grammar": "Complex Clause Embedding & Multi-source Synthesis (subordinación múltiple clara sin ambigüedad)",
+    "spiral_recycling": "Complex relative clauses (C1-07) -> claridad dentro de la complejidad",
+    "core_vocabulary_tier": "Verbos de síntesis (juxtapose, reconcile, synthesize, extrapolate, distill)",
+    "thematic_domain": "Resúmenes ejecutivos, comités o análisis comparativos"
+  },
+  {
+    "milestone_id": "C2-14",
+    "cefr_level": "C2",
+    "functional_cluster": "figurative_idiomatic",
+    "communicative_function": "Interpretar y producir humor sutil, juegos de palabras y referencias culturales implícitas",
+    "target_grammar": "Wordplay, Double Entendre & Cultural Allusion (ambigüedad controlada y matiz tonal)",
+    "spiral_recycling": "Comment clauses (C1-18) -> agilidad mental y naturalidad pragmática",
+    "core_vocabulary_tier": "Expresiones idiomáticas avanzadas (tongue-in-cheek, a blessing in disguise, split hairs)",
+    "thematic_domain": "Conversación social avanzada, medios de comunicación o storytelling"
+  },
+  {
+    "milestone_id": "C2-15",
+    "cefr_level": "C2",
+    "functional_cluster": "argument_architecture",
+    "communicative_function": "Evaluar implicaciones éticas, filosóficas y de largo plazo con rigor conceptual",
+    "target_grammar": "Abstract Conceptualization & Philosophical Framing (uso preciso de artículos y sustantivos incontables abstractos)",
+    "spiral_recycling": "Nominalization (C1-20) -> precisión conceptual en temas abstractos",
+    "core_vocabulary_tier": "Léxico conceptual (paradigm, autonomy, determinism, accountability, ethos)",
+    "thematic_domain": "Bioética, futuro del trabajo, sociedad y tecnología"
+  },
+  {
+    "milestone_id": "C2-16",
+    "cefr_level": "C2",
+    "functional_cluster": "cohesion_rhythm",
+    "communicative_function": "Improvisar respuestas estructuradas bajo presión sobre temas desconocidos o controvertidos",
+    "target_grammar": "Spontaneous Rhetorical Framing (apertura, desarrollo dialéctico, concesión y cierre contundente)",
+    "spiral_recycling": "Integración total C1–C2 -> fluidez sin esfuerzo consciente",
+    "core_vocabulary_tier": "Marcadores de agilidad mental (off the top of my head, to put it into perspective, ultimately)",
+    "thematic_domain": "Entrevistas ejecutivas, paneles en vivo o debates improvisados"
+  }
+]

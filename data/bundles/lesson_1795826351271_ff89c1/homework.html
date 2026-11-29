@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>B1-01 — Interactive Homework &amp; Summary</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --card-inner: #0f172a;
+      --primary: #3b82f6;
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 2.5rem 1.5rem; line-height: 1.65; }
+    .container { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 2rem; }
+
+    .header-card {
+      background: linear-gradient(135deg, #1e293b, #283548);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.85rem 2.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .badge-m { font-size: 0.85rem; font-weight: 700; background: var(--primary); color: white; padding: 0.25rem 0.65rem; border-radius: 6px; letter-spacing: 0.05em; }
+    .badge-level { font-size: 0.8rem; font-weight: 600; background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid var(--accent); padding: 0.2rem 0.55rem; border-radius: 6px; }
+    
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem 2.25rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .section-title { font-size: 1.35rem; font-weight: 800; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.6rem; color: var(--text); }
+
+    /* Summary & Visual Diagram */
+    .rule-box { background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--primary); padding: 1.15rem 1.35rem; border-radius: 8px; margin-bottom: 1.25rem; font-size: 1.02rem; line-height: 1.65; }
+    .diagram-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin: 1.15rem 0 1.35rem;
+      padding: 1rem;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px dashed rgba(139, 92, 246, 0.45);
+      border-radius: 10px;
+    }
+    .diagram-node {
+      background: var(--card-bg);
+      border: 1px solid var(--primary);
+      border-radius: 9px;
+      padding: 0.6rem 0.95rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      min-width: 145px;
+    }
+    .diagram-step-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; margin-bottom: 0.2rem; }
+    .diagram-step-text { font-size: 0.93rem; font-weight: 700; color: #f8fafc; }
+    .diagram-arrow { font-size: 1.2rem; font-weight: 800; color: #a78bfa; }
+
+    .unlocks-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; margin-bottom: 1.25rem; }
+    .unlock-item { background: var(--card-inner); padding: 0.95rem 1.25rem; border-radius: 8px; border-left: 4px solid var(--primary); font-size: 0.95rem; line-height: 1.55; }
+    .unlock-item.gold { border-left-color: #fbbf24; }
+    .unlock-item.watch { border-left-color: #f87171; }
+    .mistake-box { background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); padding: 0.95rem 1.25rem; border-radius: 8px; margin-top: 1rem; font-size: 0.94rem; color: #fca5a5; }
+    
+    /* Grouped Speaking Toolkit Cards */
+    .toolkit-group { margin-top: 1.15rem; }
+    .toolkit-group-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #93c5fd; margin-bottom: 0.65rem; }
+    .vocab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 1rem; }
+    .vocab-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.38rem;
+    }
+    .vocab-term { font-size: 1.04rem; font-weight: 700; color: #bfdbfe; }
+    .vocab-meaning { font-size: 0.9rem; color: #cbd5e1; }
+    .vocab-example { font-size: 0.88rem; color: #94a3b8; font-style: italic; border-top: 1px solid rgba(51, 65, 85, 0.6); padding-top: 0.4rem; margin-top: 0.2rem; }
+
+    /* Interactive Mixed Quiz */
+    .quiz-item { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.15rem; }
+    .quiz-header-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; flex-wrap: wrap; }
+    .type-badge { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.18rem 0.55rem; border-radius: 5px; background: rgba(139, 92, 246, 0.18); color: #d8b4fe; border: 1px solid rgba(139, 92, 246, 0.35); }
+    .quiz-prompt { font-size: 1.02rem; font-weight: 600; margin-bottom: 0.85rem; color: #f8fafc; }
+    .quiz-options { display: flex; flex-direction: column; gap: 0.5rem; }
+    .quiz-label {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      padding: 0.68rem 0.95rem;
+      border-radius: 8px;
+      font-size: 0.94rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .quiz-label:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.08); }
+    .word-bank { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.75rem; }
+    .bank-chip {
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #bfdbfe;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .bank-chip:hover { background: var(--primary); color: white; border-color: var(--primary); }
+    .buggy-box { background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); color: #fecaca; padding: 0.75rem 1rem; border-radius: 7px; margin-bottom: 0.75rem; font-size: 0.95rem; }
+    .hw-text-input {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.94rem;
+    }
+    .hw-text-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25); }
+    .feedback-note { margin-top: 0.65rem; font-size: 0.88rem; display: none; padding: 0.6rem 0.9rem; border-radius: 6px; line-height: 1.5; }
+    
+    .btn-check-all {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border: none;
+      padding: 0.85rem 1.85rem;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 9px;
+      cursor: pointer;
+      margin-top: 0.75rem;
+      transition: all 0.2s;
+    }
+    .btn-check-all:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); }
+    .score-banner { display: none; margin-top: 1.25rem; padding: 1.1rem; border-radius: 10px; font-weight: 700; font-size: 1.1rem; text-align: center; }
+
+    /* Speaking Prompts */
+    .speaking-card {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(30, 41, 59, 0.95));
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      border-radius: 16px;
+      padding: 2rem 2.25rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .prompt-box { background: var(--card-inner); border-left: 4px solid var(--accent); padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 0.85rem; font-size: 1rem; color: #f1f5f9; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    
+    <!-- HEADER -->
+    <div class="header-card">
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem;">
+          <span class="badge-m">B1-01</span>
+          <span class="badge-level">B1</span>
+        </div>
+        <h1 style="font-size: 1.55rem; font-weight: 800; color: #f8fafc; margin-bottom: 0.25rem;">
+          Talking About Experiences and Achievements
+        </h1>
+        <p style="font-size: 0.94rem; color: #cbd5e1; margin-bottom: 0.35rem;">Share your proudest life milestones without worrying about exact dates, and switch to specific details when needed.</p>
+        <p style="font-size: 0.85rem; color: var(--muted);">Assigned to: <strong>Clauder Rojas</strong></p>
+      </div>
+      <div style="text-align: right; font-size: 0.82rem; color: var(--muted);">
+        Interactive Self-Contained Pack<br>
+        <em>No login or extra tools required</em>
+      </div>
+    </div>
+
+    <!-- 1. 30-SECOND B1 SUMMARY + DIAGRAM + WHAT UNLOCKS THIS -->
+    <div class="section-card">
+      <h2 class="section-title">⚡ 1. Quick Summary &amp; What Unlocks This?</h2>
+      
+      <div class="rule-box">
+        <strong style="color: #93c5fd;">Core Takeaway:</strong><br>
+        Use the Present Perfect to highlight what you have experienced or achieved up to now—the exact date is not important. When you want to tell the story of a specific moment with a date or time, switch smoothly to the Past Simple.
+      </div>
+
+      
+    <div class="diagram-flow">
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Person</span>
+          <span class="diagram-step-text">I / You / We / They / He / She</span>
+        </div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Helper + Time Word</span>
+          <span class="diagram-step-text">have / has (ever / never / already / just)</span>
+        </div>
+        <span class="diagram-arrow" aria-hidden="true">→</span>
+      
+        <div class="diagram-node">
+          <span class="diagram-step-label">Main Action</span>
+          <span class="diagram-step-text">achieved / gained / applied (Past Participle)</span>
+        </div>
+        
+      
+    </div>
+  
+
+      <div class="unlocks-grid">
+        <div class="unlock-item">
+          <strong style="color: #93c5fd;">⚡ Triggers:</strong> Words like ever, never, already, yet, and just, or questions like &#039;Have you ever...?&#039;
+        </div>
+        <div class="unlock-item gold">
+          <strong style="color: #fbbf24;">⭐ Golden Rule:</strong> Present Perfect connects past achievements to your present identity; Past Simple anchors finished actions to a specific time.
+        </div>
+        <div class="unlock-item watch">
+          <strong style="color: #fca5a5;">⚠️ Watch Out:</strong> Never use &#039;yesterday&#039;, &#039;in 2019&#039;, or &#039;ago&#039; with have/has + participle.
+        </div>
+      </div>
+
+      <div style="margin-bottom: 0.75rem; font-size: 0.96rem;">
+        <strong style="color: #93c5fd;">Model Examples:</strong>
+        <ul style="padding-left: 1.35rem; margin-top: 0.4rem; color: #cbd5e1; line-height: 1.65;">
+          <li>I have already taken part in two national teaching conferences.</li><li>I applied for the literary award in May 2023, and I won second place.</li>
+        </ul>
+      </div>
+
+      
+      <div class="mistake-box">
+        <strong>⚠️ Common Mistake to Avoid:</strong> Avoid saying &#039;I have seen that film yesterday.&#039; Instead say: &#039;I saw that film yesterday&#039; or &#039;I have already seen that film.&#039;
+      </div>
+      
+    </div>
+
+    <!-- 2. SPEAKING TOOLKIT (GROUPED CARDS) -->
+    <div class="section-card">
+      <h2 class="section-title">🧰 2. Speaking Toolkit</h2>
+      <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 0.75rem;">
+        High-value expressions grouped by function so you can reuse them naturally in meetings and emails:
+      </p>
+
+      
+        <div class="toolkit-group">
+          <div class="toolkit-group-title">Highlighting Achievements</div>
+          <div class="vocab-grid">
+            
+              <div class="vocab-card">
+                <span class="vocab-term">achieve a major goal</span>
+                <span class="vocab-meaning">reach an important milestone you worked hard for</span>
+                <span class="vocab-example">"I have achieved a major goal by designing my own curriculum."</span>
+              </div>
+            
+              <div class="vocab-card">
+                <span class="vocab-term">gain valuable experience</span>
+                <span class="vocab-meaning">learn useful skills through real practice over time</span>
+                <span class="vocab-example">"She has gained valuable experience working with adult learners."</span>
+              </div>
+            
+              <div class="vocab-card">
+                <span class="vocab-term">reach a milestone</span>
+                <span class="vocab-meaning">arrive at an important point of progress in your journey</span>
+                <span class="vocab-example">"Our team has reached a milestone by publishing the first chapter."</span>
+              </div>
+            
+          </div>
+        </div>
+      
+        <div class="toolkit-group">
+          <div class="toolkit-group-title">Professional Initiatives</div>
+          <div class="vocab-grid">
+            
+              <div class="vocab-card">
+                <span class="vocab-term">take part in</span>
+                <span class="vocab-meaning">participate or be involved in an event or project</span>
+                <span class="vocab-example">"I have taken part in several pedagogy seminars this year."</span>
+              </div>
+            
+              <div class="vocab-card">
+                <span class="vocab-term">apply for</span>
+                <span class="vocab-meaning">send a formal request for a job, course, or grant</span>
+                <span class="vocab-example">"He has already applied for the creative writing residency."</span>
+              </div>
+            
+          </div>
+        </div>
+      
+        <div class="toolkit-group">
+          <div class="toolkit-group-title">Personal Growth</div>
+          <div class="vocab-grid">
+            
+              <div class="vocab-card">
+                <span class="vocab-term">develop new methods</span>
+                <span class="vocab-meaning">create and improve ways of doing something</span>
+                <span class="vocab-example">"We have developed new methods to teach literature dynamically."</span>
+              </div>
+            
+              <div class="vocab-card">
+                <span class="vocab-term">broaden my horizons</span>
+                <span class="vocab-meaning">expand your knowledge, perspective, or life experience</span>
+                <span class="vocab-example">"Traveling and reading widely have broadened my horizons as a teacher."</span>
+              </div>
+            
+          </div>
+        </div>
+      
+    </div>
+
+    <!-- 3. INTERACTIVE MIXED HOMEWORK EXERCISES (SHUFFLED OPTIONS) -->
+    <div class="section-card">
+      <h2 class="section-title">✍️ 3. Interactive Self-Checking Practice</h2>
+      <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 1.25rem;">
+        Complete the mixed exercises below (multiple choice, fill the gap, and fix the sentence). Click "Check My Answers" for your score and contrast notes.
+      </p>
+
+      <form id="hw-form">
+        
+          <div class="quiz-item" data-id="0" data-type="multiple_choice" data-correct="yet" data-explanation="In negative sentences at the end, use &#039;yet&#039; to say something hasn&#039;t happened up to now.">
+            <div class="quiz-header-row">
+              <span style="font-size: 0.8rem; font-weight: 700; color: #93c5fd;">Item 1</span>
+              <span class="type-badge">Multiple Choice</span>
+            </div>
+            <div class="quiz-prompt">I haven&#039;t listened to that new acoustic album ___.</div>
+
+            
+              <div class="quiz-options">
+                
+                  <label class="quiz-label">
+                    <input type="radio" name="q_0" value="yet">
+                    <span>yet</span>
+                  </label>
+                
+                  <label class="quiz-label">
+                    <input type="radio" name="q_0" value="just">
+                    <span>just</span>
+                  </label>
+                
+                  <label class="quiz-label">
+                    <input type="radio" name="q_0" value="already">
+                    <span>already</span>
+                  </label>
+                
+              </div>
+            
+
+            
+
+            
+
+            <div class="feedback-note" id="feedback_0"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="1" data-type="multiple_choice" data-correct="Have" data-explanation="The question asks about life experience in general (&#039;ever&#039;), so it requires &#039;Have you ever written...&#039;.">
+            <div class="quiz-header-row">
+              <span style="font-size: 0.8rem; font-weight: 700; color: #93c5fd;">Item 2</span>
+              <span class="type-badge">Multiple Choice</span>
+            </div>
+            <div class="quiz-prompt">Elena: &#039;___ you ever written a short story?&#039; — Clauder: &#039;Yes, I wrote one in 2021.&#039;</div>
+
+            
+              <div class="quiz-options">
+                
+                  <label class="quiz-label">
+                    <input type="radio" name="q_1" value="Did">
+                    <span>Did</span>
+                  </label>
+                
+                  <label class="quiz-label">
+                    <input type="radio" name="q_1" value="Have">
+                    <span>Have</span>
+                  </label>
+                
+                  <label class="quiz-label">
+                    <input type="radio" name="q_1" value="Do">
+                    <span>Do</span>
+                  </label>
+                
+              </div>
+            
+
+            
+
+            
+
+            <div class="feedback-note" id="feedback_1"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="2" data-type="fill_gap" data-correct="applied" data-explanation="&#039;Two years ago&#039; is a finished time marker, so the Past Simple &#039;applied&#039; is required.">
+            <div class="quiz-header-row">
+              <span style="font-size: 0.8rem; font-weight: 700; color: #93c5fd;">Item 3</span>
+              <span class="type-badge">Fill the Gap</span>
+            </div>
+            <div class="quiz-prompt">Two years ago, I ___ for an international teaching seminar in Madrid.</div>
+
+            
+
+            
+              
+                <div class="word-bank">
+                  
+                    <button type="button" class="bank-chip" onclick="fillHwInput('hw_input_2', 'apply')">apply</button>
+                  
+                    <button type="button" class="bank-chip" onclick="fillHwInput('hw_input_2', 'applied')">applied</button>
+                  
+                    <button type="button" class="bank-chip" onclick="fillHwInput('hw_input_2', 'have applied')">have applied</button>
+                  
+                </div>
+              
+              <input type="text" class="hw-text-input" id="hw_input_2" placeholder="Type or click a form from the bank...">
+            
+
+            
+
+            <div class="feedback-note" id="feedback_2"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="3" data-type="fill_gap" data-correct="just" data-explanation="&#039;Just&#039; indicates that the action finished very recently.">
+            <div class="quiz-header-row">
+              <span style="font-size: 0.8rem; font-weight: 700; color: #93c5fd;">Item 4</span>
+              <span class="type-badge">Fill the Gap</span>
+            </div>
+            <div class="quiz-prompt">Clauder is excited because he has ___ completed the draft of his new pedagogical essay.</div>
+
+            
+
+            
+              
+                <div class="word-bank">
+                  
+                    <button type="button" class="bank-chip" onclick="fillHwInput('hw_input_3', 'yet')">yet</button>
+                  
+                    <button type="button" class="bank-chip" onclick="fillHwInput('hw_input_3', 'ever')">ever</button>
+                  
+                    <button type="button" class="bank-chip" onclick="fillHwInput('hw_input_3', 'just')">just</button>
+                  
+                </div>
+              
+              <input type="text" class="hw-text-input" id="hw_input_3" placeholder="Type or click a form from the bank...">
+            
+
+            
+
+            <div class="feedback-note" id="feedback_3"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="4" data-type="fix_sentence" data-correct="I took part in a great music workshop last month." data-explanation="Because &#039;last month&#039; refers to a closed past period, use Past Simple &#039;took part&#039; instead of Present Perfect.">
+            <div class="quiz-header-row">
+              <span style="font-size: 0.8rem; font-weight: 700; color: #93c5fd;">Item 5</span>
+              <span class="type-badge">Fix the Sentence</span>
+            </div>
+            <div class="quiz-prompt">Fix the mistake in this sentence:</div>
+
+            
+
+            
+
+            
+              <div class="buggy-box">✏️ <strong>Fix this sentence:</strong> "I have taken part in a great music workshop last month."</div>
+              <input type="text" class="hw-text-input" id="hw_input_4" value="I have taken part in a great music workshop last month." placeholder="Edit the sentence to fix the mistake...">
+            
+
+            <div class="feedback-note" id="feedback_4"></div>
+          </div>
+        
+
+        <button type="button" class="btn-check-all" id="btn-grade">Check My Answers</button>
+      </form>
+
+      <div class="score-banner" id="score-banner"></div>
+
+      <!-- BRIEF APPLICATION CHALLENGE -->
+      
+      <div style="margin-top: 1.75rem; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(245, 158, 11, 0.35); padding: 1.35rem; border-radius: 10px;">
+        <h4 style="color: #fbbf24; font-size: 1rem; margin-bottom: 0.4rem;">
+          🎙️ Real-World Application Challenge:
+        </h4>
+        <p style="font-size: 0.96rem; color: #f1f5f9; line-height: 1.6;">Record a 90-second audio note or write a 5-sentence reflection about your career and personal growth. Share 2 achievements you have already reached, 1 goal you haven&#039;t achieved yet, and mention the exact year you started your most memorable project.</p>
+      </div>
+      
+    </div>
+
+    <!-- 4. SPEAKING BANK PROMPTS -->
+    <div class="speaking-card">
+      <h2 style="font-size: 1.3rem; font-weight: 700; color: #d8b4fe; margin-bottom: 0.5rem;">
+        🗣️ 4. Speaking Bank Prompts (Keep Handy)
+      </h2>
+      <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 1.25rem;">
+        These questions are saved in your Speaking Bank. Practice answering them out loud before your next oral review:
+      </p>
+
+      
+        <div class="prompt-box">
+          <strong>Question 1:</strong> "What is an important creative or professional goal you have already achieved?"
+        </div>
+      
+        <div class="prompt-box">
+          <strong>Question 2:</strong> "Have you ever participated in a project that completely changed the way you teach or think?"
+        </div>
+      
+        <div class="prompt-box">
+          <strong>Question 3:</strong> "When did you first become interested in combining music or literature with education?"
+        </div>
+      
+    </div>
+
+  </div>
+
+  <script>
+    function fillHwInput(id, text) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.value = text;
+        el.focus();
+      }
+    }
+
+    function normalizeAns(str) {
+      return String(str || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[“”"'.,!?;:]/g, '')
+        .replace(/s+/g, ' ');
+    }
+
+    document.getElementById('btn-grade').addEventListener('click', () => {
+      const items = document.querySelectorAll('.quiz-item');
+      let score = 0;
+
+      items.forEach(item => {
+        const idx = item.dataset.id;
+        const type = item.dataset.type || 'multiple_choice';
+        const correct = item.dataset.correct;
+        const explanation = item.dataset.explanation;
+        const feedbackEl = document.getElementById('feedback_' + idx);
+
+        let userVal = '';
+        if (type === 'multiple_choice') {
+          const selected = item.querySelector('input[name="q_' + idx + '"]:checked');
+          userVal = selected ? selected.value : '';
+        } else {
+          const inputEl = document.getElementById('hw_input_' + idx);
+          userVal = inputEl ? inputEl.value : '';
+        }
+
+        const isCorrect = type === 'multiple_choice'
+          ? (userVal === correct)
+          : (normalizeAns(userVal) === normalizeAns(correct));
+
+        feedbackEl.style.display = 'block';
+
+        if (isCorrect) {
+          score++;
+          feedbackEl.style.background = 'rgba(16, 185, 129, 0.15)';
+          feedbackEl.style.color = '#6ee7b7';
+          feedbackEl.innerHTML = '✔ Correct! ' + (explanation ? '<em>' + explanation + '</em>' : '');
+        } else {
+          feedbackEl.style.background = 'rgba(239, 68, 68, 0.15)';
+          feedbackEl.style.color = '#fca5a5';
+          feedbackEl.innerHTML = '✘ Best fit: <strong>' + correct + '</strong>. ' + (explanation ? '<em>' + explanation + '</em>' : '');
+        }
+      });
+
+      const banner = document.getElementById('score-banner');
+      banner.style.display = 'block';
+      const pct = Math.round((score / items.length) * 100);
+      if (pct >= 75) {
+        banner.style.background = 'rgba(16, 185, 129, 0.2)';
+        banner.style.color = '#6ee7b7';
+        banner.innerHTML = '🎉 Great job! ' + score + ' / ' + items.length + ' correct (' + pct + '%)';
+      } else {
+        banner.style.background = 'rgba(245, 158, 11, 0.2)';
+        banner.style.color = '#fde68a';
+        banner.innerHTML = 'Keep practicing: ' + score + ' / ' + items.length + ' correct (' + pct + '%). Review the contrast notes above.';
+      }
+    });
+  </script>
+</body>
+</html>

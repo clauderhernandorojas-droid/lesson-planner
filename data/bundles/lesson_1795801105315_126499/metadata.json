@@ -1,0 +1,26 @@
+{
+  "lesson_id": "lesson_1795801105315_126499",
+  "student_id": 3,
+  "student_name": "Clauder Rojas",
+  "student_type": "individual",
+  "milestone_id": "B2-02",
+  "cefr_level": "B2",
+  "functional_cluster": "analysis_deduction",
+  "target_grammar": "Modals of deduction in the past (must have, might have, can't have + pp)",
+  "target_vocabulary": [
+    "root cause",
+    "rule out",
+    "overlook",
+    "point to",
+    "in hindsight",
+    "plausible explanation",
+    "draw conclusions",
+    "discrepancy"
+  ],
+  "oral_prompts": [
+    "Think of a workshop, class, or performance that did not go as planned. Looking back, what must have been the underlying trigger?",
+    "If an entire team fails to implement a simple protocol, what possibilities can you immediately rule out, and what plausible explanations emerge?",
+    "In your pedagogical experience, when a student suddenly stops engaging, what factors might have contributed to that shift before you draw firm conclusions?"
+  ],
+  "generated_at": "2026-11-27T17:38:25.323Z"
+}

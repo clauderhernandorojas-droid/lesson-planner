@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Post-Mortem Analysis: Deducing Past Causes and Failures — Presentation Deck</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --primary: #3b82f6;
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+    
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .badge-code { background: var(--primary); color: white; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 6px; font-size: 0.85rem; }
+    .lesson-title { font-size: 1.05rem; font-weight: 600; color: var(--text); }
+    
+    .nav-tabs { display: flex; gap: 0.35rem; }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--primary); }
+    .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem 1.5rem; }
+    .slide-stage { display: none; width: 100%; max-width: 900px; animation: fadeIn 0.3s ease; }
+    .slide-stage.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .deck-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .stage-pill { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #a78bfa; background: rgba(139, 92, 246, 0.15); padding: 0.2rem 0.6rem; border-radius: 6px; margin-bottom: 0.75rem; }
+    .stage-title { font-size: 1.45rem; font-weight: 700; margin-bottom: 1rem; color: var(--text); }
+    
+    .example-box { background: rgba(15, 23, 42, 0.6); border-left: 4px solid var(--primary); padding: 1rem 1.25rem; border-radius: 6px; margin-bottom: 1rem; font-size: 1.05rem; line-height: 1.5; }
+    .socratic-prompt { background: rgba(245, 158, 11, 0.1); border: 1px dashed var(--warning); color: #fde68a; padding: 1rem; border-radius: 8px; margin: 1.25rem 0; font-size: 0.95rem; }
+    .formula-badge { background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.2)); border: 1px solid var(--accent); padding: 1rem; border-radius: 8px; text-align: center; font-size: 1.15rem; font-weight: 700; color: #c4b5fd; margin-top: 1rem; }
+
+    /* Interactive Practice Items */
+    .practice-list { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
+    .practice-item { background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; }
+    .practice-prompt { font-size: 1rem; font-weight: 500; margin-bottom: 0.75rem; }
+    .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.5rem; margin-bottom: 0.5rem; }
+    .option-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+    }
+    .option-btn:hover { border-color: var(--primary); }
+    .option-btn.correct { background: rgba(16, 185, 129, 0.25); border-color: var(--success); color: #6ee7b7; }
+    .option-btn.wrong { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fca5a5; }
+    .reveal-ans-btn { background: transparent; border: 1px dashed var(--muted); color: var(--muted); font-size: 0.75rem; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; margin-top: 0.35rem; }
+    .ans-box { display: none; margin-top: 0.5rem; font-size: 0.82rem; color: #6ee7b7; padding: 0.4rem; background: rgba(16, 185, 129, 0.1); border-radius: 4px; }
+
+    /* Roleplay Cards */
+    .roleplay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+    @media (max-width: 768px) { .roleplay-grid { grid-template-columns: 1fr; } }
+    .role-card { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; }
+    .role-title { font-size: 1rem; font-weight: 700; color: #93c5fd; margin-bottom: 0.5rem; }
+    .keywords-badge { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.65rem; }
+    .kw-tag { background: rgba(139, 92, 246, 0.2); color: #d8b4fe; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; }
+
+    /* Dialogue & Reading */
+    .dialogue-box { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1rem; background: rgba(15, 23, 42, 0.6); padding: 1rem; border-radius: 8px; }
+    .dialogue-row { display: flex; gap: 0.75rem; font-size: 0.92rem; line-height: 1.4; }
+    .speaker-name { font-weight: 700; color: #93c5fd; min-width: 80px; }
+    .emotion-cue { font-size: 0.75rem; color: #fbbf24; font-style: italic; }
+
+    footer {
+      background: var(--card-bg);
+      border-top: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .footer-btn { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.4rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    .footer-btn:hover { background: var(--primary); border-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="badge-code">B2-02</span>
+      <span class="lesson-title">Post-Mortem Analysis: Deducing Past Causes and Failures</span>
+    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-target="stage-1">1. Discovery</button>
+      <button class="tab-btn" data-target="stage-reading">Reading</button>
+      <button class="tab-btn" data-target="stage-listening">Listening</button>
+      <button class="tab-btn" data-target="stage-2">2. Controlled</button>
+      <button class="tab-btn" data-target="stage-3">3. Semi-Controlled</button>
+      <button class="tab-btn" data-target="stage-4">4. Free Production</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ETAPA 1: DISCOVERY -->
+    <section id="stage-1" class="slide-stage active">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 1 • Micro-Input &amp; Discovery</span>
+        <h2 class="stage-title">Context &amp; Contrast Analysis</h2>
+        
+        <p style="color: var(--muted); margin-bottom: 1.25rem;">A cross-functional academic team is diagnosing why an interactive workshop had high sign-up numbers but 60% absenteeism on launch day.</p>
+
+        <div class="examples-container">
+          
+            <div class="example-box">
+              <strong>Case 1:</strong> Present deduction: &#039;The platform is offline right now, so the server must be down.&#039; vs. Past deduction: &#039;Nobody logged in at 9:00 AM; the platform must have crashed right before the opening session.&#039;
+            </div>
+          
+            <div class="example-box">
+              <strong>Case 2:</strong> Speculation on causes: &#039;They might have overlooked the timezone difference when sending out the confirmation calendar invite.&#039;
+            </div>
+          
+            <div class="example-box">
+              <strong>Case 3:</strong> Logical impossibility: &#039;The attendees can&#039;t have received the reminder email, because our bounce-rate analytics show the campaign failed to send.&#039;
+            </div>
+          
+        </div>
+
+        <div class="socratic-prompt">
+          <strong>🤔 Socratic Observation:</strong><br>
+          When we analyze past evidence rather than present facts, what auxiliary verb do we insert immediately after the modal, and in what form does the main verb appear?
+        </div>
+
+        <div class="formula-badge">
+          📐 Subject + [must / might / could / can&#039;t] + have + Past Participle
+        </div>
+        <p style="text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 0.5rem;">
+          We use &#039;must have + pp&#039; when past evidence leads to a near-certain logical conclusion, &#039;can&#039;t / couldn&#039;t have + pp&#039; to state that a past event was logically impossible, and &#039;might / could / may have + pp&#039; when speculating about possible, unconfirmed causes.
+        </p>
+      </div>
+    </section>
+
+    <!-- OPTIONAL READING -->
+    
+    <section id="stage-reading" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Optional Module • In-Context Reading</span>
+        <h2 class="stage-title">Incident Retrospective: The LMS Migration Incident</h2>
+        <div style="background: rgba(15,23,42,0.6); padding: 1.25rem; border-radius: 8px; line-height: 1.6; font-size: 0.98rem; margin-bottom: 1.25rem;">
+          Following the transition to our upgraded learning management portal last Monday, over 400 educators were unable to access their curriculum repositories. Preliminary conjectures suggested malicious network interference; however, server telemetry has ruled this out conclusively. Network traffic remained within baseline thresholds throughout the outage. Instead, diagnostic records point to an unscheduled permissions patch deployed at midnight. The deployment team might have overlooked role-dependency protocols, effectively locking out non-administrative credentials. Furthermore, automated alert scripts can&#039;t have triggered as designed, given that lead infrastructure engineers only discovered the disruption through faculty escalation six hours later. In hindsight, the root cause was not systemic failure, but rather inadequate staging-environment validation and overlooked operational safeguards prior to full-scale release.
+        </div>
+        <h4 style="color: #93c5fd; margin-bottom: 0.5rem;">Analysis Questions:</h4>
+        <ol style="padding-left: 1.25rem; font-size: 0.9rem; color: var(--muted); line-height: 1.5;">
+          <li>Why does the memo state that automated alert scripts &#039;can&#039;t have triggered as designed&#039;?</li><li>What hypothesis did the telemetry data allow the technical team to rule out?</li>
+        </ol>
+      </div>
+    </section>
+    
+
+    <!-- OPTIONAL LISTENING -->
+    
+    <section id="stage-listening" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Optional Module • Audio &amp; Expressive Dialogue</span>
+        <h2 class="stage-title">Diagnosing the Webinar Failure</h2>
+        <p style="color: var(--muted); font-size: 0.85rem;">Two program coordinators are discussing why an international guest lecture saw catastrophic participant attrition halfway through the stream.</p>
+        
+        <div class="dialogue-box">
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Elena</span>
+              <span class="emotion-cue">[concerned]</span>
+              <span>"Over half the audience dropped off at minute thirty. Could the streaming server have crashed?"</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Marcus</span>
+              <span class="emotion-cue">[skeptical]</span>
+              <span>"It can&#039;t have been a server crash; the recording kept rendering smoothly on our end without latency."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Elena</span>
+              <span class="emotion-cue">[analytical]</span>
+              <span>"Then what points to such a sudden mass departure? Could the audio feed have cut out?"</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Marcus</span>
+              <span class="emotion-cue">[diplomatic]</span>
+              <span>"The guest speaker might have switched to an unmuted secondary microphone that caused unbearable feedback."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Elena</span>
+              <span class="emotion-cue">[enlightened]</span>
+              <span>"That makes sense. In hindsight, the moderator must have noticed the chat comments flooding in with audio complaints."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Marcus</span>
+              <span class="emotion-cue">[frustrated]</span>
+              <span>"He must have muted his chat window, because he didn&#039;t intervene for ten entire minutes."</span>
+            </div>
+          
+        </div>
+
+        <div style="margin-top: 1rem;">
+          <h4 style="color: #93c5fd; font-size: 0.9rem; margin-bottom: 0.35rem;">Follow-up Discussion:</h4>
+          <ul style="padding-left: 1.25rem; font-size: 0.85rem; color: var(--muted);">
+            <li>Why does Marcus rule out the possibility of a streaming server crash?</li><li>What evidence leads Elena and Marcus to deduce that the moderator muted his notifications?</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    
+
+    <!-- ETAPA 2: CONTROLLED PRACTICE -->
+    <section id="stage-2" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 2 • Controlled Practice</span>
+        <h2 class="stage-title">Accuracy &amp; Pattern Automation</h2>
+        <div class="practice-list">
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>1.</strong> The registration records show no access logs between 8:00 AM and 10:00 AM. The system administrator ___ the authentication update incorrectly.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">must have deployed</button>
+                  
+                    <button class="option-btn" data-correct="false">can&#039;t deploy</button>
+                  
+                    <button class="option-btn" data-correct="false">must deploy</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-0')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-0">
+                <strong>Answer:</strong> must have deployed<br>
+                <em>We are making a logical deduction about a past cause based on clear evidence (the access logs).</em>
+              </div>
+            </div>
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>2.</strong> The coordinator was delivering a keynote lecture in London all morning. She ___ the training session in Madrid at 9:00 AM.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">must have facilitated</button>
+                  
+                    <button class="option-btn" data-correct="true">can&#039;t have facilitated</button>
+                  
+                    <button class="option-btn" data-correct="false">might facilitate</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-1')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-1">
+                <strong>Answer:</strong> can&#039;t have facilitated<br>
+                <em>&#039;Can&#039;t have facilitated&#039; expresses logical impossibility in the past given her physical location.</em>
+              </div>
+            </div>
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>3.</strong> Rewrite using a modal of deduction: &#039;It is possible that the marketing team overlooked the automated feedback sequence.&#039; -&gt; &#039;The marketing team ___ the automated feedback sequence.&#039;</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">might have overlooked</button>
+                  
+                    <button class="option-btn" data-correct="false">must overlook</button>
+                  
+                    <button class="option-btn" data-correct="false">can&#039;t have overlooked</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-2')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-2">
+                <strong>Answer:</strong> might have overlooked<br>
+                <em>&#039;It is possible that&#039; transforms into &#039;might have&#039; or &#039;may have&#039; plus the past participle.</em>
+              </div>
+            </div>
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>4.</strong> We can definitively ___ server overload; server usage never exceeded 15% during the incident.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">rule out</button>
+                  
+                    <button class="option-btn" data-correct="false">point to</button>
+                  
+                    <button class="option-btn" data-correct="false">overlook</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-3')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-3">
+                <strong>Answer:</strong> rule out<br>
+                <em>&#039;Rule out&#039; is the target collocation meaning to eliminate a possibility from consideration.</em>
+              </div>
+            </div>
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>5.</strong> Why did the participants leave such poor reviews? - I am not certain, but they ___ the pre-workshop materials too demanding.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">must find</button>
+                  
+                    <button class="option-btn" data-correct="true">could have found</button>
+                  
+                    <button class="option-btn" data-correct="false">can&#039;t have found</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-4')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-4">
+                <strong>Answer:</strong> could have found<br>
+                <em>&#039;Could have found&#039; expresses a tentative past possibility when the speaker is not completely certain.</em>
+              </div>
+            </div>
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>6.</strong> Clauder, look at the error logs. The users ___ clicked the link; the domain was entirely inactive at that hour.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="false">must have</button>
+                  
+                    <button class="option-btn" data-correct="true">can&#039;t have</button>
+                  
+                    <button class="option-btn" data-correct="false">might have</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-5')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-5">
+                <strong>Answer:</strong> can&#039;t have<br>
+                <em>&#039;Can&#039;t have&#039; denotes that an event was impossible based on verified system logs.</em>
+              </div>
+            </div>
+          
+            <div class="practice-item">
+              <div class="practice-prompt"><strong>7.</strong> Rewrite using a modal: &#039;I am certain that the team forgot to publish the assessment rubrics beforehand.&#039; -&gt; &#039;The team ___ to publish the assessment rubrics beforehand.&#039;</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">must have forgotten</button>
+                  
+                    <button class="option-btn" data-correct="false">might forget</button>
+                  
+                    <button class="option-btn" data-correct="false">could have forgotten</button>
+                  
+                </div>
+              
+              <button class="reveal-ans-btn" onclick="toggleAnswer('ans-6')">👁️ Reveal Answer &amp; Rationale</button>
+              <div class="ans-box" id="ans-6">
+                <strong>Answer:</strong> must have forgotten<br>
+                <em>&#039;I am certain that [past event]&#039; translates directly to &#039;must have + past participle&#039;.</em>
+              </div>
+            </div>
+          
+        </div>
+      </div>
+    </section>
+
+    <!-- ETAPA 3: SEMI-CONTROLLED -->
+    <section id="stage-3" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 3 • Semi-Controlled Practice</span>
+        <h2 class="stage-title">Applied Situations &amp; Role-Plays</h2>
+        <div class="roleplay-grid">
+          
+            <div class="role-card">
+              <div class="role-title">Post-Mortem: Seminar Attendance Breakdown</div>
+              <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 0.65rem;">A premium hybrid seminar on pedagogical leadership suffered an unprecedented 70% no-show rate. You and your colleague are investigating what went wrong before meeting the steering committee.</p>
+              <p style="font-size: 0.82rem; margin-bottom: 0.35rem;"><strong>Role A:</strong> Role for Student: You believe technical hurdles or broken email automations caused the issue. Propose plausible explanations and refute improbable ones.</p>
+              <p style="font-size: 0.82rem; margin-bottom: 0.5rem;"><strong>Role B:</strong> Role for Teacher: You suspect the schedule overlapped with an institutional audit or that communication went out too late. Challenge assumptions and examine data.</p>
+              <div style="border-top: 1px solid var(--border); padding-top: 0.5rem; font-size: 0.78rem; color: #fde68a;">
+                <strong>Target Rule:</strong> must have / can&#039;t have + past participle
+              </div>
+              <div class="keywords-badge">
+                <span class="kw-tag">root cause</span><span class="kw-tag">rule out</span><span class="kw-tag">overlook</span>
+              </div>
+            </div>
+          
+            <div class="role-card">
+              <div class="role-title">Investigating Low Evaluation Scores</div>
+              <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 0.65rem;">A flagship professional course received unexpectedly critical evaluations regarding course pace and material difficulty, contrasting with stellar evaluations from the prior term.</p>
+              <p style="font-size: 0.82rem; margin-bottom: 0.35rem;"><strong>Role A:</strong> Role for Student: Analyze the student feedback trends. Speculate on causes related to syllabus adjustments, cohort proficiency, or instructor handover.</p>
+              <p style="font-size: 0.82rem; margin-bottom: 0.5rem;"><strong>Role B:</strong> Role for Teacher: Act as the Academic Dean. Ask probing questions, present contradictory evidence, and push for evidence-based conclusions.</p>
+              <div style="border-top: 1px solid var(--border); padding-top: 0.5rem; font-size: 0.78rem; color: #fde68a;">
+                <strong>Target Rule:</strong> might have / could have + past participle
+              </div>
+              <div class="keywords-badge">
+                <span class="kw-tag">point to</span><span class="kw-tag">plausible explanation</span><span class="kw-tag">in hindsight</span>
+              </div>
+            </div>
+          
+        </div>
+      </div>
+    </section>
+
+    <!-- ETAPA 4: FREE PRODUCTION -->
+    <section id="stage-4" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 4 • Free Production</span>
+        <h2 class="stage-title">Real-Life Executive Case Study</h2>
+        <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid var(--primary); padding: 1.25rem; border-radius: 8px; margin-bottom: 1.25rem; line-height: 1.5;">
+          Case: A prestigious educational conference experienced a sudden drop in re-enrollment rates and a budget deficit despite high initial interest. You are appointed as lead project consultant to evaluate past decisions, review anomalies, and explain exactly where management likely failed.
+        </div>
+        <h3 style="font-size: 1.05rem; margin-bottom: 0.5rem; color: #93c5fd;">Discussion Directives:</h3>
+        <ul style="padding-left: 1.25rem; font-size: 0.95rem; color: var(--muted); line-height: 1.6; margin-bottom: 1.5rem;">
+          <li>Examine three possible explanations (pricing strategy, misaligned session content, lack of post-event engagement) and rule out at least one based on logical argument.</li><li>Deliver a 2-minute retrospective diagnosis determining the root cause of the outcome using varied past modals of deduction.</li>
+        </ul>
+        <div style="background: rgba(15, 23, 42, 0.8); border: 1px dashed var(--border); padding: 0.85rem; border-radius: 6px; font-size: 0.82rem; color: #a78bfa;">
+          🎯 <strong>Focus for Debrief:</strong> Accurate distinction between past impossibility (can&#039;t have) and certainty (must have); avoidance of &#039;mustn&#039;t have&#039; for impossibility; natural incorporation of target analytical collocations (root cause, rule out, overlook).
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="footer-btn" id="prev-btn">← Previous Stage</button>
+    <span style="font-size: 0.8rem; color: var(--muted);" id="slide-indicator">Stage 1 of 4</span>
+    <button class="footer-btn" id="next-btn">Next Stage →</button>
+  </footer>
+
+  <script>
+    const stages = Array.from(document.querySelectorAll('.slide-stage'));
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+    let currentIdx = 0;
+
+    function goToStage(idx) {
+      if (idx < 0 || idx >= stages.length) return;
+      stages.forEach((s, i) => s.classList.toggle('active', i === idx));
+      tabBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+      currentIdx = idx;
+      document.getElementById('slide-indicator').textContent = 'Stage ' + (idx + 1) + ' of ' + stages.length;
+    }
+
+    tabBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => goToStage(idx));
+    });
+
+    document.getElementById('prev-btn').addEventListener('click', () => goToStage(currentIdx - 1));
+    document.getElementById('next-btn').addEventListener('click', () => goToStage(currentIdx + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'Space') goToStage(currentIdx + 1);
+      if (e.key === 'ArrowLeft') goToStage(currentIdx - 1);
+    });
+
+    // Options checking
+    document.querySelectorAll('.option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isCorrect = btn.dataset.correct === 'true';
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+      });
+    });
+
+    function toggleAnswer(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    }
+  </script>
+</body>
+</html>

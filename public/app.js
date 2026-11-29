@@ -1,0 +1,1471 @@
+/**
+ * ELT Curriculum & Lesson Engine — Frontend Controller
+ * Etapa 1 / MVP (Paso 4: Speaking Bank & Propuesta de Evaluación Oral)
+ */
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Estado Global de la Aplicación
+  const state = {
+    students: [],
+    activeStudent: null,
+    curriculumProgress: null,
+    activeMilestone: null,
+    isOnDemand: false,
+    onDemandData: null,
+    activeFilter: 'all',
+    modalErrorsList: [],
+    currentDraft: null,
+    
+    // Estado Paso 4: Speaking Bank & Evaluación Oral
+    activeCenterTab: 'view-curriculum', // 'view-curriculum' o 'view-speaking'
+    speakingPrompts: [],
+    speakingStats: { total: 0, pending: 0, mastered: 0, clusters: [] },
+    speakingFilterCluster: 'all',
+    speakingFilterStatus: 'all',
+    speakingSearchQuery: '',
+    assessmentProposal: [],
+    projectorIndex: 0
+  };
+
+  // Elementos DOM Principales
+  const studentsListEl = document.getElementById('students-list');
+  const emptyStudentStateEl = document.getElementById('empty-student-state');
+  const studentBannerEl = document.getElementById('student-banner');
+  const curriculumContentAreaEl = document.getElementById('curriculum-content-area');
+  const speakingContentAreaEl = document.getElementById('speaking-content-area');
+  const milestonesListEl = document.getElementById('milestones-list');
+  const milestonesCountLabelEl = document.getElementById('milestones-count-label');
+  const speakingBankCountPillEl = document.getElementById('speaking-bank-count-pill');
+
+  // Elementos Banner Estudiante
+  const studentAvatarIconEl = document.getElementById('student-avatar-icon');
+  const activeStudentNameEl = document.getElementById('active-student-name');
+  const activeStudentTypeBadgeEl = document.getElementById('active-student-type-badge');
+  const activeStudentLevelBadgeEl = document.getElementById('active-student-level-badge');
+  const activeStudentMetaEl = document.getElementById('active-student-meta');
+  const activeStudentErrorsTagsEl = document.getElementById('active-student-errors-tags');
+  const progressLevelLabelEl = document.getElementById('progress-level-label');
+  const progressPercentageLabelEl = document.getElementById('progress-percentage-label');
+  const progressBarFillEl = document.getElementById('progress-bar-fill');
+  const progressCountersEl = document.getElementById('progress-counters');
+
+  // Tabs Centrales
+  const tabBtnCurriculumEl = document.getElementById('tab-btn-curriculum');
+  const tabBtnSpeakingEl = document.getElementById('tab-btn-speaking');
+
+  // Elementos Siguiente Hito Recomendado
+  const nextMilestoneCardEl = document.getElementById('next-milestone-card');
+  const nextMilestoneIdEl = document.getElementById('next-milestone-id');
+  const nextMilestoneClusterEl = document.getElementById('next-milestone-cluster');
+  const nextMilestoneReasonEl = document.getElementById('next-milestone-reason');
+  const nextMilestoneFunctionEl = document.getElementById('next-milestone-function');
+  const nextMilestoneGrammarEl = document.getElementById('next-milestone-grammar');
+  const btnSelectNextMilestone = document.getElementById('btn-select-next-milestone');
+
+  // Elementos Preparador de Lección
+  const selectionEmptyHintEl = document.getElementById('selection-empty-hint');
+  const selectionActiveInfoEl = document.getElementById('selection-active-info');
+  const prepTypeBadgeEl = document.getElementById('prep-type-badge');
+  const prepTitleEl = document.getElementById('prep-title');
+  const prepDescEl = document.getElementById('prep-desc');
+  const prepGrammarEl = document.getElementById('prep-grammar');
+  const chkReadingEl = document.getElementById('chk-reading');
+  const chkListeningEl = document.getElementById('chk-listening');
+  const btnGenerateLesson = document.getElementById('btn-generate-lesson');
+  const prepBtnHintEl = document.getElementById('prep-btn-hint');
+
+  // Elementos Speaking Bank (Paso 4)
+  const speakingPromptsListEl = document.getElementById('speaking-prompts-list');
+  const inputSearchPromptsEl = document.getElementById('input-search-prompts');
+  const selectFilterClusterEl = document.getElementById('select-filter-cluster');
+  const selectFilterMasteryEl = document.getElementById('select-filter-mastery');
+  const btnOpenAddManualPromptEl = document.getElementById('btn-open-add-manual-prompt');
+  const btnProposeOralAssessmentEl = document.getElementById('btn-propose-oral-assessment');
+
+  // Modales
+  const studentModalEl = document.getElementById('student-modal');
+  const studentFormEl = document.getElementById('student-form');
+  const studentModalTitleEl = document.getElementById('student-modal-title');
+  const studentIdFieldEl = document.getElementById('student-id-field');
+  const formStudentNameEl = document.getElementById('form-student-name');
+  const formStudentTypeEl = document.getElementById('form-student-type');
+  const formStudentFocusEl = document.getElementById('form-student-focus');
+  const formStudentProfessionEl = document.getElementById('form-student-profession');
+  const formStudentLevelEl = document.getElementById('form-student-level');
+  const formStudentInterestsEl = document.getElementById('form-student-interests');
+  const inputNewErrorEl = document.getElementById('input-new-error');
+  const btnAddErrorEl = document.getElementById('btn-add-error');
+  const fossilizedBuilderListEl = document.getElementById('fossilized-builder-list');
+
+  const onDemandModalEl = document.getElementById('on-demand-modal');
+  const odTopicEl = document.getElementById('od-topic');
+  const odFunctionEl = document.getElementById('od-function');
+  const odGrammarEl = document.getElementById('od-grammar');
+  const btnApplyOnDemandEl = document.getElementById('btn-apply-on-demand');
+
+  // Modal Review
+  const lessonReviewModalEl = document.getElementById('lesson-review-modal');
+  const revBadgeMilestoneEl = document.getElementById('rev-badge-milestone');
+  const revModalTitleEl = document.getElementById('rev-modal-title');
+  const btnCloseReviewModalEl = document.getElementById('btn-close-review-modal');
+  const btnCancelReviewEl = document.getElementById('btn-cancel-review');
+  const btnApproveLessonEl = document.getElementById('btn-approve-lesson');
+
+  // Modal Éxito
+  const lessonSuccessModalEl = document.getElementById('lesson-success-modal');
+  const btnCloseSuccessModalEl = document.getElementById('btn-close-success-modal');
+  const btnFinishSuccessEl = document.getElementById('btn-finish-success');
+  const linkViewPresentationEl = document.getElementById('link-view-presentation');
+  const linkViewHomeworkEl = document.getElementById('link-view-homework');
+  const linkViewMetadataEl = document.getElementById('link-view-metadata');
+  const linkDownloadPresentationEl = document.getElementById('link-download-presentation');
+  const linkDownloadHomeworkEl = document.getElementById('link-download-homework');
+  const speakingSaveNoticeEl = document.getElementById('speaking-save-notice');
+
+  // Modal Evaluación Oral (Paso 4)
+  const oralAssessmentModalEl = document.getElementById('oral-assessment-modal');
+  const btnCloseAssessmentModalEl = document.getElementById('btn-close-assessment-modal');
+  const btnCloseAssessmentFooterEl = document.getElementById('btn-close-assessment-footer');
+  const assessmentModalTitleEl = document.getElementById('assessment-modal-title');
+  const assessmentModalSubtitleEl = document.getElementById('assessment-modal-subtitle');
+  const btnModeListEl = document.getElementById('btn-mode-list');
+  const btnModeProjectorEl = document.getElementById('btn-mode-projector');
+  const btnCopyAssessmentEl = document.getElementById('btn-copy-assessment');
+  const btnRegenAssessmentEl = document.getElementById('btn-regen-assessment');
+  const assessmentListViewEl = document.getElementById('assessment-list-view');
+  const assessmentProjectorViewEl = document.getElementById('assessment-projector-view');
+  const projQNumberEl = document.getElementById('proj-q-number');
+  const projQClusterEl = document.getElementById('proj-q-cluster');
+  const projQMilestoneEl = document.getElementById('proj-q-milestone');
+  const projQPromptEl = document.getElementById('proj-q-prompt');
+  const btnProjPrevEl = document.getElementById('btn-proj-prev');
+  const btnProjNextEl = document.getElementById('btn-proj-next');
+
+  // Modal Pregunta Manual (Paso 4)
+  const manualPromptModalEl = document.getElementById('manual-prompt-modal');
+  const manualPromptFormEl = document.getElementById('manual-prompt-form');
+  const manualPromptIdEl = document.getElementById('manual-prompt-id');
+  const inputManualPromptTextEl = document.getElementById('input-manual-prompt-text');
+  const inputManualPromptClusterEl = document.getElementById('input-manual-prompt-cluster');
+  const inputManualPromptMilestoneEl = document.getElementById('input-manual-prompt-milestone');
+  const selectManualPromptMasteryEl = document.getElementById('select-manual-prompt-mastery');
+  const btnCloseManualPromptModalEl = document.getElementById('btn-close-manual-prompt-modal');
+  const btnCancelManualPromptEl = document.getElementById('btn-cancel-manual-prompt');
+
+  // ==========================================
+  // INICIALIZACIÓN
+  // ==========================================
+  init();
+
+  async function init() {
+    setupEventListeners();
+    await loadStudents();
+  }
+
+  // ==========================================
+  // CARGA DE DATOS API
+  // ==========================================
+  async function loadStudents(selectIdAfter = null) {
+    try {
+      const res = await fetch('/api/students');
+      if (!res.ok) throw new Error('Error al cargar estudiantes');
+      state.students = await res.json();
+      renderStudentsList();
+
+      if (state.students.length > 0) {
+        const toSelect = selectIdAfter 
+          ? state.students.find(s => s.id === selectIdAfter) || state.students[0]
+          : (state.activeStudent ? state.students.find(s => s.id === state.activeStudent.id) || state.students[0] : state.students[0]);
+        selectStudent(toSelect.id);
+      } else {
+        showEmptyState();
+      }
+    } catch (err) {
+      console.error(err);
+      studentsListEl.innerHTML = `<div class="loading-placeholder">Error al conectar con la base de datos local.</div>`;
+    }
+  }
+
+  async function selectStudent(studentId) {
+    try {
+      const student = state.students.find(s => s.id === studentId);
+      if (!student) return;
+
+      state.activeStudent = student;
+      renderStudentsList();
+
+      // Cargar progreso y ruta curricular
+      const res = await fetch(`/api/students/${studentId}/curriculum-progress`);
+      if (!res.ok) throw new Error('Error al cargar progreso curricular');
+      state.curriculumProgress = await res.json();
+
+      // Activar automáticamente la píldora del libro correspondiente al nivel del estudiante
+      const autoBookFilter = state.curriculumProgress.recommended_book || 'all';
+      state.activeFilter = autoBookFilter;
+      document.querySelectorAll('.filter-pill').forEach(pill => {
+        pill.classList.toggle('active', pill.dataset.filter === autoBookFilter);
+      });
+
+      // Cargar Speaking Bank del alumno
+      await loadSpeakingBank(studentId);
+
+      // Mostrar vistas
+      emptyStudentStateEl.style.display = 'none';
+      studentBannerEl.style.display = 'flex';
+
+      switchCenterTab(state.activeCenterTab);
+
+      renderStudentBanner();
+      renderCurriculumView();
+
+      if (state.curriculumProgress.next_recommended) {
+        setMilestoneForPrep(state.curriculumProgress.next_recommended);
+      }
+    } catch (err) {
+      console.error('Error al seleccionar estudiante:', err);
+    }
+  }
+
+  // ==========================================
+  // GESTIÓN DE PESTAÑAS CENTRALES (PASO 4)
+  // ==========================================
+  function switchCenterTab(viewName) {
+    state.activeCenterTab = viewName;
+    if (viewName === 'view-curriculum') {
+      tabBtnCurriculumEl.classList.add('active');
+      tabBtnSpeakingEl.classList.remove('active');
+      curriculumContentAreaEl.style.display = 'block';
+      speakingContentAreaEl.style.display = 'none';
+    } else {
+      tabBtnCurriculumEl.classList.remove('active');
+      tabBtnSpeakingEl.classList.add('active');
+      curriculumContentAreaEl.style.display = 'none';
+      speakingContentAreaEl.style.display = 'flex';
+      renderSpeakingBankView();
+    }
+  }
+
+  // ==========================================
+  // SPEAKING BANK: CARGA Y ACCIONES (PASO 4)
+  // ==========================================
+  async function loadSpeakingBank(studentId) {
+    try {
+      const params = new URLSearchParams();
+      if (state.speakingFilterCluster !== 'all') params.set('cluster', state.speakingFilterCluster);
+      if (state.speakingFilterStatus !== 'all') params.set('status', state.speakingFilterStatus);
+      if (state.speakingSearchQuery.trim()) params.set('search', state.speakingSearchQuery.trim());
+
+      const res = await fetch(`/api/students/${studentId}/speaking-bank?${params.toString()}`);
+      if (!res.ok) throw new Error('Error al cargar preguntas orales');
+
+      const data = await res.json();
+      state.speakingPrompts = data.prompts || [];
+      state.speakingStats = data.stats || { total: 0, pending: 0, mastered: 0, clusters: [] };
+
+      speakingBankCountPillEl.textContent = state.speakingStats.total;
+      renderSpeakingFilterOptions(state.speakingStats.clusters || []);
+      renderSpeakingBankView();
+    } catch (err) {
+      console.error('Error al cargar Speaking Bank:', err);
+    }
+  }
+
+  function renderSpeakingFilterOptions(clusters) {
+    const currentVal = selectFilterClusterEl.value;
+    selectFilterClusterEl.innerHTML = `<option value="all">Todos los Clusters (${clusters.length})</option>` +
+      clusters.map(c => `<option value="${escapeHtml(c)}" ${currentVal === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+  }
+
+  function renderSpeakingBankView() {
+    if (!state.activeStudent) return;
+
+    if (state.speakingPrompts.length === 0) {
+      speakingPromptsListEl.innerHTML = `
+        <div class="empty-state" style="margin: 1.5rem auto;">
+          <div class="empty-icon">🎙️</div>
+          <h3>Sin preguntas orales acumuladas aún</h3>
+          <p>Las preguntas se recolectan automáticamente cada vez que apruebas una lección de clase, o puedes añadir una manualmente con el botón "+ Agregar Pregunta Manual".</p>
+        </div>`;
+      return;
+    }
+
+    speakingPromptsListEl.innerHTML = state.speakingPrompts.map(p => {
+      const isMastered = p.mastery_status === 'mastered';
+      return `
+        <div class="speaking-prompt-card ${isMastered ? 'mastered' : 'pending'}" data-prompt-id="${p.id}">
+          <div class="speaking-card-content">
+            <div class="speaking-prompt-text">"${escapeHtml(p.prompt)}"</div>
+            <div class="speaking-meta-row">
+              <span class="m-id-badge">${escapeHtml(p.milestone_id || 'GENERAL')}</span>
+              <span class="cluster-tag">${escapeHtml(p.functional_cluster || 'general_speaking')}</span>
+              <span style="font-size: 0.72rem; color: var(--text-dim);">${new Date(p.created_at).toLocaleDateString()}</span>
+            </div>
+          </div>
+          <div class="speaking-card-actions">
+            <button class="btn-mastery-toggle ${isMastered ? 'btn-mastery-mastered' : 'btn-mastery-pending'} btn-toggle-mastery" data-prompt-id="${p.id}" data-current="${p.mastery_status}">
+              ${isMastered ? '✅ Dominada' : '⏳ Por reforzar'}
+            </button>
+            <button class="btn btn-outline btn-sm btn-edit-prompt" data-prompt-id="${p.id}" title="Editar">✏️</button>
+            <button class="btn btn-outline-danger btn-sm btn-delete-prompt" data-prompt-id="${p.id}" title="Eliminar">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Listeners de alternar dominio
+    speakingPromptsListEl.querySelectorAll('.btn-toggle-mastery').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const pid = btn.dataset.promptId;
+        const current = btn.dataset.current;
+        const newStatus = current === 'mastered' ? 'pending' : 'mastered';
+        await updatePromptMastery(pid, newStatus);
+      });
+    });
+
+    // Listeners de editar
+    speakingPromptsListEl.querySelectorAll('.btn-edit-prompt').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pid = parseInt(btn.dataset.promptId, 10);
+        const obj = state.speakingPrompts.find(p => p.id === pid);
+        if (obj) openManualPromptModal(obj);
+      });
+    });
+
+    // Listeners de eliminar
+    speakingPromptsListEl.querySelectorAll('.btn-delete-prompt').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const pid = btn.dataset.promptId;
+        if (confirm('¿Eliminar esta pregunta del banco acumulativo?')) {
+          await deletePrompt(pid);
+        }
+      });
+    });
+  }
+
+  async function updatePromptMastery(promptId, newStatus) {
+    try {
+      const res = await fetch(`/api/speaking-bank/${promptId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mastery_status: newStatus })
+      });
+      if (!res.ok) throw new Error('Error al actualizar');
+      await loadSpeakingBank(state.activeStudent.id);
+    } catch (err) {
+      console.error(err);
+      alert('Error al actualizar estado de la pregunta');
+    }
+  }
+
+  async function deletePrompt(promptId) {
+    try {
+      const res = await fetch(`/api/speaking-bank/${promptId}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Error al eliminar');
+      await loadSpeakingBank(state.activeStudent.id);
+    } catch (err) {
+      console.error(err);
+      alert('Error al eliminar pregunta');
+    }
+  }
+
+  // ==========================================
+  // EVALUACIÓN ORAL: PROPUESTA Y PROYECCIÓN (PASO 4)
+  // ==========================================
+  async function handleProposeAssessment() {
+    if (!state.activeStudent) return;
+    try {
+      const res = await fetch(`/api/students/${state.activeStudent.id}/speaking-assessment-proposal`);
+      if (!res.ok) throw new Error('Error al generar propuesta');
+      const data = await res.json();
+
+      if (!data.proposal || data.proposal.length === 0) {
+        alert(data.message || 'El banco no cuenta con preguntas suficientes para proponer una evaluación.');
+        return;
+      }
+
+      state.assessmentProposal = data.proposal;
+      state.projectorIndex = 0;
+
+      assessmentModalTitleEl.textContent = `Propuesta de Evaluación Oral — ${data.student_name} (${data.target_cefr_level})`;
+      assessmentModalSubtitleEl.textContent = `Batería balanceada de ${data.proposal.length} preguntas rotando entre distintos clusters temáticos.`;
+
+      renderAssessmentListView();
+      renderAssessmentProjectorSlide();
+
+      // Iniciar en modo lista
+      btnModeListEl.classList.add('active');
+      btnModeProjectorEl.classList.remove('active');
+      assessmentListViewEl.style.display = 'flex';
+      assessmentProjectorViewEl.style.display = 'none';
+
+      oralAssessmentModalEl.style.display = 'flex';
+    } catch (err) {
+      console.error(err);
+      alert('Error al generar evaluación oral: ' + err.message);
+    }
+  }
+
+  function renderAssessmentListView() {
+    assessmentListViewEl.innerHTML = state.assessmentProposal.map((item, idx) => `
+      <div class="assessment-item-card" data-idx="${idx}">
+        <div class="assessment-item-left">
+          <span class="q-number-pill">#${idx + 1}</span>
+          <div>
+            <div class="assessment-prompt-text">"${escapeHtml(item.prompt)}"</div>
+            <div class="speaking-meta-row">
+              <span class="m-id-badge">${escapeHtml(item.milestone_id || 'GENERAL')}</span>
+              <span class="cluster-tag">${escapeHtml(item.functional_cluster)}</span>
+              <span class="badge ${item.mastery_status === 'mastered' ? 'stat-completed' : 'stat-consolidation'}" style="font-size: 0.7rem;">
+                ${item.mastery_status === 'mastered' ? 'Repaso' : 'Por Consolidar'}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <button class="btn btn-outline btn-sm btn-replace-assessment-q" data-idx="${idx}" title="Reemplazar por otra pregunta de este cluster">
+            🔄 Cambiar
+          </button>
+        </div>
+      </div>
+    `).join('');
+
+    // Reemplazo individual de pregunta
+    assessmentListViewEl.querySelectorAll('.btn-replace-assessment-q').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.idx, 10);
+        replaceAssessmentQuestion(idx);
+      });
+    });
+  }
+
+  function replaceAssessmentQuestion(idx) {
+    const current = state.assessmentProposal[idx];
+    const currentIds = new Set(state.assessmentProposal.map(p => p.id));
+    
+    // Buscar otra pregunta del mismo cluster o del banco que no esté en la selección
+    const sameClusterCandidate = state.speakingPrompts.find(p => p.functional_cluster === current.functional_cluster && !currentIds.has(p.id));
+    const anyCandidate = sameClusterCandidate || state.speakingPrompts.find(p => !currentIds.has(p.id));
+
+    if (anyCandidate) {
+      state.assessmentProposal[idx] = anyCandidate;
+      renderAssessmentListView();
+      renderAssessmentProjectorSlide();
+    } else {
+      alert('No hay más preguntas disponibles en el banco para reemplazar esta.');
+    }
+  }
+
+  function renderAssessmentProjectorSlide() {
+    if (state.assessmentProposal.length === 0) return;
+    const item = state.assessmentProposal[state.projectorIndex];
+    projQNumberEl.textContent = `Question ${state.projectorIndex + 1} of ${state.assessmentProposal.length}`;
+    projQClusterEl.textContent = item.functional_cluster;
+    projQMilestoneEl.textContent = item.milestone_id || 'GENERAL';
+    projQPromptEl.textContent = `"${item.prompt}"`;
+
+    btnProjPrevEl.disabled = state.projectorIndex === 0;
+    btnProjNextEl.disabled = state.projectorIndex === state.assessmentProposal.length - 1;
+  }
+
+  function copyAssessmentToClipboard() {
+    if (state.assessmentProposal.length === 0) return;
+    const sName = state.activeStudent ? state.activeStudent.name : 'Student';
+    const lines = [
+      `=== EVALUACIÓN ORAL: ${sName} ===`,
+      `Fecha: ${new Date().toLocaleDateString()}`,
+      `Total de preguntas: ${state.assessmentProposal.length}\n`
+    ];
+
+    state.assessmentProposal.forEach((p, i) => {
+      lines.push(`${i + 1}. [${p.functional_cluster}] "${p.prompt}"`);
+    });
+
+    const text = lines.join('\n');
+    navigator.clipboard.writeText(text).then(() => {
+      alert('¡Batería de preguntas copiada al portapapeles!');
+    }).catch(err => {
+      console.error(err);
+      alert('No se pudo copiar automáticamente: ' + err.message);
+    });
+  }
+
+  // Modal Pregunta Manual
+  function openManualPromptModal(promptObj = null) {
+    manualPromptFormEl.reset();
+    if (promptObj) {
+      document.getElementById('manual-prompt-modal-title').textContent = 'Editar Pregunta Oral';
+      manualPromptIdEl.value = promptObj.id;
+      inputManualPromptTextEl.value = promptObj.prompt;
+      inputManualPromptClusterEl.value = promptObj.functional_cluster || '';
+      inputManualPromptMilestoneEl.value = promptObj.milestone_id || '';
+      selectManualPromptMasteryEl.value = promptObj.mastery_status || 'pending';
+    } else {
+      document.getElementById('manual-prompt-modal-title').textContent = 'Agregar Pregunta Oral al Banco';
+      manualPromptIdEl.value = '';
+      selectManualPromptMasteryEl.value = 'pending';
+    }
+    manualPromptModalEl.style.display = 'flex';
+    inputManualPromptTextEl.focus();
+  }
+
+  // ==========================================
+  // RENDERIZADO GENERAL Y VISTAS EXISTENTES
+  // ==========================================
+  function showEmptyState() {
+    state.activeStudent = null;
+    state.curriculumProgress = null;
+    state.activeMilestone = null;
+    state.speakingPrompts = [];
+    emptyStudentStateEl.style.display = 'flex';
+    studentBannerEl.style.display = 'none';
+    curriculumContentAreaEl.style.display = 'none';
+    speakingContentAreaEl.style.display = 'none';
+    clearLessonPrepPanel();
+  }
+
+  function formatLevelBadge(level) {
+    const norm = String(level || '').trim().toUpperCase();
+    if (norm === 'A1') return 'A1 · INT0';
+    if (norm === 'A2' || norm === 'A1-A2') return 'A2 · INT1';
+    if (norm === 'B1' || norm === 'A2-B1') return 'B1 · INT2';
+    if (norm === 'B1+') return 'B1+ · INT3';
+    if (norm === 'B2' || norm === 'B1-B2') return 'B2 · PSG1';
+    if (norm === 'C1' || norm === 'B2-C1' || norm === 'C1-C2') return 'C1 · PSG2';
+    return 'B1 · INT2';
+  }
+
+  function renderStudentsList() {
+    if (state.students.length === 0) {
+      studentsListEl.innerHTML = `
+        <div class="loading-placeholder">
+          No hay estudiantes registrados.<br>Crea el primero con "+ Nuevo".
+        </div>`;
+      return;
+    }
+
+    studentsListEl.innerHTML = state.students.map(s => {
+      const isActive = state.activeStudent && state.activeStudent.id === s.id;
+      const isPair = s.student_type === 'pair';
+      const icon = isPair ? '👥' : '👤';
+      const completedCount = (s.completed_milestones || []).length;
+      const focusLabel = s.lesson_focus === 'profession' ? 'According to Profession' : 'General English';
+      const levelBadgeText = formatLevelBadge(s.target_cefr_level);
+
+      return `
+        <div class="student-item-card ${isActive ? 'active' : ''}" data-student-id="${s.id}">
+          <div class="student-item-header">
+            <span class="student-item-name">
+              <span class="student-item-type">${icon}</span>
+              ${escapeHtml(s.name)}
+            </span>
+          </div>
+          <div class="student-item-profession">
+            ${escapeHtml(s.profession || 'Sin profesión especificada')} • <span style="opacity:0.8;">${focusLabel}</span>
+          </div>
+          <div class="student-item-footer">
+            <span class="badge-level">${escapeHtml(levelBadgeText)}</span>
+            <span class="student-progress-mini">${completedCount} completados</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    studentsListEl.querySelectorAll('.student-item-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const sid = parseInt(card.dataset.studentId, 10);
+        selectStudent(sid);
+      });
+    });
+  }
+
+  function renderStudentBanner() {
+    if (!state.activeStudent || !state.curriculumProgress) return;
+    const s = state.activeStudent;
+    const stats = state.curriculumProgress.stats || {};
+    const levelBadgeText = formatLevelBadge(s.target_cefr_level);
+
+    const isPair = s.student_type === 'pair';
+    studentAvatarIconEl.textContent = isPair ? '👥' : '👤';
+    activeStudentNameEl.textContent = s.name;
+    activeStudentTypeBadgeEl.textContent = isPair ? 'Pareja' : 'Individual';
+    activeStudentLevelBadgeEl.textContent = levelBadgeText;
+
+    const focusBadgeEl = document.getElementById('active-student-focus-badge');
+    if (focusBadgeEl) {
+      const isProf = s.lesson_focus === 'profession';
+      focusBadgeEl.textContent = isProf ? 'According to Profession' : 'General English';
+      focusBadgeEl.style.background = isProf ? 'rgba(139,92,246,0.14)' : 'rgba(14,165,233,0.14)';
+      focusBadgeEl.style.color = isProf ? '#6d28d9' : '#0369a1';
+      focusBadgeEl.style.borderColor = isProf ? 'rgba(139,92,246,0.32)' : 'rgba(14,165,233,0.3)';
+    }
+
+    activeStudentMetaEl.textContent = `${s.profession || 'Profesión no indicada'} • ${s.interests || 'Intereses transversales'}`;
+
+    if (s.fossilized_errors && s.fossilized_errors.length > 0) {
+      activeStudentErrorsTagsEl.innerHTML = s.fossilized_errors.map(err => `
+        <span class="fossilized-tag">${escapeHtml(err)}</span>
+      `).join('');
+    } else {
+      activeStudentErrorsTagsEl.innerHTML = `<span class="tag-empty">Ningún error recurrente registrado aún (pulsa Editar Perfil)</span>`;
+    }
+
+    const completedVal = Number.isFinite(stats.completed) ? stats.completed : 0;
+    const consolidationVal = Number.isFinite(stats.in_consolidation)
+      ? stats.in_consolidation
+      : (Array.isArray(s.in_consolidation_milestones) ? s.in_consolidation_milestones.length : 0);
+    const pendingVal = Number.isFinite(stats.pending) ? stats.pending : 0;
+    const skippedVal = Number.isFinite(stats.skipped)
+      ? stats.skipped
+      : (Array.isArray(s.skipped_milestones) ? s.skipped_milestones.length : 0);
+    const totalVal = Number.isFinite(stats.total) ? stats.total : (completedVal + pendingVal);
+    const pctVal = Number.isFinite(stats.percentage) ? stats.percentage : 0;
+
+    progressLevelLabelEl.textContent = levelBadgeText;
+    progressPercentageLabelEl.textContent = `${pctVal}% completado (${completedVal}/${totalVal})`;
+    progressBarFillEl.style.width = `${pctVal}%`;
+
+    progressCountersEl.innerHTML = `
+      <span class="stat-pill stat-completed">✅ ${completedVal} Completados</span>
+      <span class="stat-pill stat-consolidation">🔄 ${consolidationVal} En consolidación</span>
+      <span class="stat-pill stat-pending">⏳ ${pendingVal} Pendientes</span>
+      <span class="stat-pill stat-skipped">🚫 ${skippedVal} Omitidos</span>
+    `;
+  }
+
+  function renderCurriculumView() {
+    if (!state.curriculumProgress) return;
+    const prog = state.curriculumProgress;
+
+    if (prog.next_recommended) {
+      nextMilestoneCardEl.style.display = 'block';
+      nextMilestoneIdEl.textContent = prog.next_recommended.milestone_id;
+      nextMilestoneClusterEl.textContent = prog.next_recommended.functional_cluster;
+      nextMilestoneReasonEl.textContent = `• ${prog.next_recommended.reason}`;
+      nextMilestoneFunctionEl.textContent = prog.next_recommended.communicative_function;
+      nextMilestoneGrammarEl.textContent = prog.next_recommended.target_grammar;
+    } else {
+      nextMilestoneCardEl.style.display = 'none';
+    }
+
+    renderMilestonesTable();
+  }
+
+  function renderMilestonesTable() {
+    if (!state.curriculumProgress) return;
+    const milestones = state.curriculumProgress.milestones;
+
+    const filtered = milestones.filter(m => {
+      if (state.activeFilter === 'all') return true;
+      return m.book_code === state.activeFilter || m.status === state.activeFilter;
+    });
+
+    const bookTotals = state.curriculumProgress.book_totals || {};
+    const viewTotal = state.activeFilter === 'all'
+      ? (state.curriculumProgress.stats?.total || milestones.length)
+      : (bookTotals[state.activeFilter] ?? filtered.length);
+
+    milestonesCountLabelEl.textContent = `${filtered.length} pendientes de ${viewTotal} hitos`;
+
+    milestonesListEl.innerHTML = filtered.map(m => {
+      const isSelected = state.activeMilestone && !state.isOnDemand && state.activeMilestone.milestone_id === m.milestone_id;
+      const metaLine = m.source_ref ? `📘 ${m.source_ref} • Nivel ${m.cefr_level}` : (m.spiral_recycling || '');
+
+      return `
+        <div class="milestone-item-card status-${m.status} ${isSelected ? 'is-selected-for-prep' : ''}" data-milestone-id="${m.milestone_id}">
+          <div class="milestone-card-col-id">
+            <span class="m-id-badge">${m.milestone_id}</span>
+            <span class="m-cluster-badge" title="${m.book_code || m.functional_cluster}">${m.book_code || m.functional_cluster}</span>
+          </div>
+
+          <div class="milestone-card-col-details">
+            <div class="m-can-do">${escapeHtml(m.communicative_goal || m.communicative_function)}</div>
+            <div class="m-grammar-line"><strong>Foco:</strong> ${escapeHtml(m.core_focus || m.target_grammar)}</div>
+            <div class="m-spiral-line">${escapeHtml(metaLine)}</div>
+          </div>
+
+          <div class="milestone-card-col-status">
+            <select class="status-select" data-milestone-id="${m.milestone_id}">
+              <option value="pending" ${m.status === 'pending' ? 'selected' : ''}>⏳ Pendiente</option>
+              <option value="in_consolidation" ${m.status === 'in_consolidation' ? 'selected' : ''}>🔄 En consolidación</option>
+              <option value="completed" ${m.status === 'completed' ? 'selected' : ''}>✅ Completado</option>
+              <option value="skipped" ${m.status === 'skipped' ? 'selected' : ''}>🚫 Omitido</option>
+            </select>
+          </div>
+
+          <div class="milestone-card-col-action">
+            <button class="btn ${isSelected ? 'btn-accent' : 'btn-outline-primary'} btn-sm btn-select-milestone" data-milestone-id="${m.milestone_id}">
+              ${isSelected ? '✓ En Preparación' : 'Seleccionar'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    milestonesListEl.querySelectorAll('.status-select').forEach(sel => {
+      sel.addEventListener('change', async (e) => {
+        e.stopPropagation();
+        const mid = sel.dataset.milestoneId;
+        const newStatus = sel.value;
+        await changeMilestoneStatus(mid, newStatus);
+      });
+    });
+
+    milestonesListEl.querySelectorAll('.btn-select-milestone').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const mid = btn.dataset.milestoneId;
+        const milestoneObj = state.curriculumProgress.milestones.find(m => m.milestone_id === mid);
+        if (milestoneObj) {
+          setMilestoneForPrep(milestoneObj);
+        }
+      });
+    });
+  }
+
+  function setMilestoneForPrep(milestone) {
+    state.isOnDemand = false;
+    state.onDemandData = null;
+    state.activeMilestone = milestone;
+
+    selectionEmptyHintEl.style.display = 'none';
+    selectionActiveInfoEl.style.display = 'block';
+
+    prepTypeBadgeEl.textContent = 'Hito Curricular Fijo';
+    prepTypeBadgeEl.style.background = 'var(--accent-light)';
+    prepTypeBadgeEl.style.color = 'var(--accent)';
+
+    prepTitleEl.textContent = `${milestone.milestone_id} — ${milestone.functional_cluster}`;
+    prepDescEl.textContent = milestone.communicative_function;
+    prepGrammarEl.textContent = milestone.target_grammar;
+
+    btnGenerateLesson.disabled = false;
+    prepBtnHintEl.textContent = `Listo para generar lección de 4 etapas para ${state.activeStudent ? state.activeStudent.name : 'alumno'}.`;
+
+    renderMilestonesTable();
+  }
+
+  function setOnDemandForPrep(data) {
+    state.isOnDemand = true;
+    state.onDemandData = data;
+    state.activeMilestone = null;
+
+    selectionEmptyHintEl.style.display = 'none';
+    selectionActiveInfoEl.style.display = 'block';
+
+    prepTypeBadgeEl.textContent = 'Sesión Temática / Por Demanda';
+    prepTypeBadgeEl.style.background = 'rgba(245, 158, 11, 0.15)';
+    prepTypeBadgeEl.style.color = '#fbbf24';
+
+    prepTitleEl.textContent = `💡 ${data.topic}`;
+    prepDescEl.textContent = data.functionDesc || 'Objetivo adaptado a situación puntual';
+    prepGrammarEl.textContent = data.grammar || 'Gramática y vocabulario contextual';
+
+    btnGenerateLesson.disabled = false;
+    prepBtnHintEl.textContent = `Listo para generar sesión personalizada fuera de la matriz fija.`;
+
+    renderMilestonesTable();
+  }
+
+  function clearLessonPrepPanel() {
+    state.activeMilestone = null;
+    state.isOnDemand = false;
+    state.onDemandData = null;
+    selectionEmptyHintEl.style.display = 'block';
+    selectionActiveInfoEl.style.display = 'none';
+    btnGenerateLesson.disabled = true;
+    prepBtnHintEl.textContent = 'Selecciona un hito para activar la generación.';
+  }
+
+  async function changeMilestoneStatus(milestoneId, newStatus) {
+    if (!state.activeStudent) return;
+    try {
+      const res = await fetch(`/api/students/${state.activeStudent.id}/milestone-status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ milestone_id: milestoneId, status: newStatus })
+      });
+      if (!res.ok) throw new Error('Error al actualizar estado');
+
+      const progRes = await fetch(`/api/students/${state.activeStudent.id}/curriculum-progress`);
+      state.curriculumProgress = await progRes.json();
+
+      const stRes = await fetch('/api/students');
+      state.students = await stRes.json();
+      state.activeStudent = state.students.find(s => s.id === state.activeStudent.id);
+
+      renderStudentsList();
+      renderStudentBanner();
+      renderCurriculumView();
+    } catch (err) {
+      console.error(err);
+      alert('Error al guardar el estado del hito en SQLite.');
+    }
+  }
+
+  // ==========================================
+  // GENERACIÓN CON IA & REVIEW MODAL
+  // ==========================================
+  async function handleGenerateLesson() {
+    if (!state.activeStudent) {
+      alert('Por favor selecciona un estudiante primero.');
+      return;
+    }
+    if (!state.activeMilestone && !state.isOnDemand) {
+      alert('Por favor selecciona un hito o configura una sesión por demanda.');
+      return;
+    }
+
+    const originalBtnText = btnGenerateLesson.innerHTML;
+    btnGenerateLesson.disabled = true;
+    btnGenerateLesson.innerHTML = `⏳ Generando lección con IA...`;
+
+    try {
+      const selectedDurationEl = document.querySelector('input[name="lesson-duration"]:checked');
+      const selectedDuration = selectedDurationEl ? parseInt(selectedDurationEl.value, 10) : 60;
+
+      const payload = {
+        student_id: state.activeStudent.id,
+        milestone: state.activeMilestone,
+        on_demand: state.isOnDemand ? state.onDemandData : null,
+        duration: selectedDuration,
+        include_reading: chkReadingEl.checked,
+        include_listening: chkListeningEl.checked
+      };
+
+      const res = await fetch('/api/lessons/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.error || 'Error al generar lección');
+      }
+
+      const data = await res.json();
+      state.currentDraft = data.draft;
+      if (!state.currentDraft.student_id && state.activeStudent) {
+        state.currentDraft.student_id = state.activeStudent.id;
+        state.currentDraft.student_name = state.activeStudent.name;
+        state.currentDraft.student_type = state.activeStudent.student_type || 'individual';
+      }
+      openReviewModal(state.currentDraft);
+    } catch (err) {
+      console.error(err);
+      alert('Error en la generación: ' + err.message);
+    } finally {
+      btnGenerateLesson.disabled = false;
+      btnGenerateLesson.innerHTML = originalBtnText;
+    }
+  }
+
+  function openReviewModal(draft) {
+    revBadgeMilestoneEl.textContent = draft.milestone_id || 'ELT';
+    revModalTitleEl.textContent = draft.lesson_title || 'Borrador de Lección';
+
+    document.querySelectorAll('.rev-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.rev-tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelector('.rev-tab-btn[data-tab="tab-stages"]').classList.add('active');
+    document.getElementById('tab-stages').classList.add('active');
+
+    const s1 = draft.stage1_discovery || {};
+    document.getElementById('rev-s1-context').value = s1.context_situation || '';
+    document.getElementById('rev-s1-examples').value = (s1.contrasted_examples || []).join('\n');
+    document.getElementById('rev-s1-formula').value = s1.rule_formula || draft.target_grammar || '';
+    document.getElementById('rev-s1-rule').value = s1.key_usage_rule || '';
+
+    renderReviewStage2Items(draft.stage2_controlled_practice || []);
+    renderReviewStage3Scenarios(draft.stage3_semi_controlled || []);
+
+    const s4 = draft.stage4_free_production || {};
+    document.getElementById('rev-s4-scenario').value = s4.real_life_scenario || '';
+    document.getElementById('rev-s4-tasks').value = (s4.discussion_tasks || []).join('\n');
+    document.getElementById('rev-s4-feedback').value = s4.wrap_up_feedback_focus || '';
+
+    const readCard = document.getElementById('rev-reading-card');
+    if (draft.optional_reading) {
+      readCard.style.display = 'block';
+      document.getElementById('rev-read-title').value = draft.optional_reading.title || '';
+      document.getElementById('rev-read-body').value = draft.optional_reading.body || '';
+    } else {
+      readCard.style.display = 'none';
+    }
+
+    const listenCard = document.getElementById('rev-listening-card');
+    if (draft.optional_listening) {
+      listenCard.style.display = 'block';
+      document.getElementById('rev-listen-title').value = draft.optional_listening.title || '';
+      const linesContainer = document.getElementById('rev-listen-lines');
+      linesContainer.innerHTML = (draft.optional_listening.dialogue_lines || []).map((l, idx) => `
+        <div class="rev-item-row">
+          <div class="form-row">
+            <input type="text" class="form-input flex-1 rev-speaker-input" data-idx="${idx}" value="${escapeHtml(l.speaker)}">
+            <input type="text" class="form-input flex-1 rev-emotion-input" data-idx="${idx}" value="${escapeHtml(l.emotion || '')}">
+          </div>
+          <input type="text" class="form-input rev-line-input" data-idx="${idx}" value="${escapeHtml(l.text)}">
+        </div>
+      `).join('');
+    } else {
+      listenCard.style.display = 'none';
+    }
+
+    const sum = draft.summary || {};
+    document.getElementById('rev-hw-rule').value = sum.grammar_rule_30s || '';
+    document.getElementById('rev-hw-mistake').value = sum.common_mistake_avoid || '';
+    renderReviewVocabTable(sum.vocabulary_list || []);
+    renderReviewHwExercises(draft.homework_exercises || []);
+    document.getElementById('rev-hw-production-prompt').value = draft.homework_production_prompt || '';
+
+    const prompts = draft.oral_prompts || [];
+    document.getElementById('rev-oral-1').value = prompts[0] || '';
+    document.getElementById('rev-oral-2').value = prompts[1] || '';
+    document.getElementById('rev-oral-3').value = prompts[2] || '';
+
+    const tn = draft.teacher_notes || {};
+    renderReviewGlossary(tn.express_glossary || []);
+    renderReviewAnswerKeys(tn.answer_keys_explained || []);
+    document.getElementById('rev-rescue-questions').value = (tn.rescue_questions || []).join('\n');
+
+    lessonReviewModalEl.style.display = 'flex';
+  }
+
+  function renderReviewStage2Items(items) {
+    const container = document.getElementById('rev-s2-items-container');
+    container.innerHTML = items.map((item, i) => `
+      <div class="rev-item-row">
+        <label>Ítem ${i + 1}:</label>
+        <input type="text" class="form-input rev-s2-prompt" data-idx="${i}" value="${escapeHtml(item.prompt)}">
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label>Respuesta Correcta:</label>
+            <input type="text" class="form-input rev-s2-ans" data-idx="${i}" value="${escapeHtml(item.correct_answer)}">
+          </div>
+          <div class="form-group flex-2">
+            <label>Justificación:</label>
+            <input type="text" class="form-input rev-s2-exp" data-idx="${i}" value="${escapeHtml(item.explanation || '')}">
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderReviewStage3Scenarios(scenarios) {
+    const container = document.getElementById('rev-s3-scenarios-container');
+    container.innerHTML = scenarios.map((sc, i) => `
+      <div class="rev-item-row">
+        <label>Situación ${i + 1}:</label>
+        <input type="text" class="form-input rev-s3-title" data-idx="${i}" value="${escapeHtml(sc.scenario_title || '')}">
+        <textarea class="form-textarea rev-s3-context" data-idx="${i}" rows="2">${escapeHtml(sc.context || '')}</textarea>
+        <div class="form-row">
+          <input type="text" class="form-input flex-1 rev-s3-rolea" data-idx="${i}" placeholder="Rol A" value="${escapeHtml(sc.role_a || '')}">
+          <input type="text" class="form-input flex-1 rev-s3-roleb" data-idx="${i}" placeholder="Rol B" value="${escapeHtml(sc.role_b || '')}">
+        </div>
+        <input type="text" class="form-input rev-s3-keywords" data-idx="${i}" placeholder="Palabras obligatorias (separadas por coma)" value="${escapeHtml((sc.mandatory_keywords || []).join(', '))}">
+      </div>
+    `).join('');
+  }
+
+  function renderReviewVocabTable(vocabList) {
+    const container = document.getElementById('rev-vocab-table-container');
+    container.innerHTML = `
+      <table class="vocab-table">
+        <thead>
+          <tr>
+            <th style="width: 25%;">Término</th>
+            <th style="width: 35%;">Significado</th>
+            <th style="width: 40%;">Ejemplo</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${vocabList.map((v, i) => `
+            <tr>
+              <td><input type="text" class="form-input rev-vocab-term" data-idx="${i}" value="${escapeHtml(v.term || '')}"></td>
+              <td><input type="text" class="form-input rev-vocab-mean" data-idx="${i}" value="${escapeHtml(v.meaning || '')}"></td>
+              <td><input type="text" class="form-input rev-vocab-ex" data-idx="${i}" value="${escapeHtml(v.example || '')}"></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderReviewHwExercises(items) {
+    const container = document.getElementById('rev-hw-exercises-container');
+    container.innerHTML = items.map((ex, i) => `
+      <div class="rev-item-row">
+        <label>Ejercicio ${i + 1}:</label>
+        <input type="text" class="form-input rev-hw-prompt" data-idx="${i}" value="${escapeHtml(ex.prompt)}">
+        <div class="form-row">
+          <input type="text" class="form-input flex-1 rev-hw-ans" data-idx="${i}" placeholder="Respuesta Correcta" value="${escapeHtml(ex.correct_answer)}">
+          <input type="text" class="form-input flex-2 rev-hw-opts" data-idx="${i}" placeholder="Opciones (separadas por coma)" value="${escapeHtml((ex.options || []).join(', '))}">
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderReviewGlossary(glossary) {
+    const container = document.getElementById('rev-glossary-container');
+    container.innerHTML = glossary.map((g, i) => `
+      <div class="rev-item-row">
+        <div class="form-row">
+          <input type="text" class="form-input flex-1 rev-glo-term" data-idx="${i}" value="${escapeHtml(g.term || '')}">
+          <input type="text" class="form-input flex-2 rev-glo-def" data-idx="${i}" value="${escapeHtml(g.definition || '')}">
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderReviewAnswerKeys(keys) {
+    const container = document.getElementById('rev-answers-container');
+    container.innerHTML = keys.map((k, i) => `
+      <div class="rev-item-row">
+        <div class="form-row">
+          <span style="font-weight: 700; min-width: 60px;">Ítem ${k.item_id || (i+1)}:</span>
+          <input type="text" class="form-input flex-1 rev-ak-ans" data-idx="${i}" value="${escapeHtml(k.answer || '')}">
+          <input type="text" class="form-input flex-2 rev-ak-rat" data-idx="${i}" value="${escapeHtml(k.rationale || '')}">
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function handleApproveLesson() {
+    if (!state.currentDraft) return;
+
+    btnApproveLessonEl.disabled = true;
+    btnApproveLessonEl.innerHTML = `⏳ Compilando bundle y guardando...`;
+
+    try {
+      const d = state.currentDraft;
+      if (!d.student_id && state.activeStudent) {
+        d.student_id = state.activeStudent.id;
+        d.student_name = state.activeStudent.name;
+        d.student_type = state.activeStudent.student_type || 'individual';
+      }
+
+      d.stage1_discovery.context_situation = document.getElementById('rev-s1-context').value.trim();
+      d.stage1_discovery.contrasted_examples = document.getElementById('rev-s1-examples').value.split('\n').filter(e => e.trim());
+      d.stage1_discovery.rule_formula = document.getElementById('rev-s1-formula').value.trim();
+      d.stage1_discovery.key_usage_rule = document.getElementById('rev-s1-rule').value.trim();
+
+      document.querySelectorAll('.rev-s2-prompt').forEach(el => {
+        const idx = el.dataset.idx;
+        if (d.stage2_controlled_practice[idx]) {
+          d.stage2_controlled_practice[idx].prompt = el.value.trim();
+          d.stage2_controlled_practice[idx].correct_answer = document.querySelector(`.rev-s2-ans[data-idx="${idx}"]`).value.trim();
+          d.stage2_controlled_practice[idx].explanation = document.querySelector(`.rev-s2-exp[data-idx="${idx}"]`).value.trim();
+        }
+      });
+
+      d.stage4_free_production.real_life_scenario = document.getElementById('rev-s4-scenario').value.trim();
+      d.stage4_free_production.discussion_tasks = document.getElementById('rev-s4-tasks').value.split('\n').filter(t => t.trim());
+      d.stage4_free_production.wrap_up_feedback_focus = document.getElementById('rev-s4-feedback').value.trim();
+
+      if (d.optional_reading) {
+        d.optional_reading.title = document.getElementById('rev-read-title').value.trim();
+        d.optional_reading.body = document.getElementById('rev-read-body').value.trim();
+      }
+
+      d.summary.grammar_rule_30s = document.getElementById('rev-hw-rule').value.trim();
+      d.summary.common_mistake_avoid = document.getElementById('rev-hw-mistake').value.trim();
+      d.homework_production_prompt = document.getElementById('rev-hw-production-prompt').value.trim();
+
+      d.oral_prompts = [
+        document.getElementById('rev-oral-1').value.trim(),
+        document.getElementById('rev-oral-2').value.trim(),
+        document.getElementById('rev-oral-3').value.trim()
+      ].filter(p => p.length > 0);
+
+      d.teacher_notes.rescue_questions = document.getElementById('rev-rescue-questions').value.split('\n').filter(q => q.trim());
+
+      const res = await fetch('/api/lessons/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(d)
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.error || 'Error al aprobar la lección');
+      }
+
+      const result = await res.json();
+      lessonReviewModalEl.style.display = 'none';
+      openSuccessModal(result, d);
+
+      // Recargar progreso curricular y speaking bank
+      if (state.activeStudent) {
+        const progRes = await fetch(`/api/students/${state.activeStudent.id}/curriculum-progress`);
+        state.curriculumProgress = await progRes.json();
+        renderStudentBanner();
+        renderCurriculumView();
+        await loadSpeakingBank(state.activeStudent.id);
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error al aprobar: ' + err.message);
+    } finally {
+      btnApproveLessonEl.disabled = false;
+      btnApproveLessonEl.innerHTML = `✅ Aprobar y Compilar Paquete`;
+    }
+  }
+
+  function openSuccessModal(result, lessonData) {
+    document.getElementById('success-lesson-title').textContent = lessonData.lesson_title || 'Lección aprobada';
+    linkViewPresentationEl.href = result.urls.presentation;
+    linkViewHomeworkEl.href = result.urls.homework;
+    linkViewMetadataEl.href = result.urls.metadata;
+
+    const safePrefix = (lessonData.milestone_id || 'lesson').replace(/[^a-zA-Z0-9_-]/g, '_');
+    if (linkDownloadPresentationEl) {
+      linkDownloadPresentationEl.href = result.urls.presentation;
+      linkDownloadPresentationEl.setAttribute('download', `${safePrefix}_presentation.html`);
+    }
+    if (linkDownloadHomeworkEl) {
+      linkDownloadHomeworkEl.href = result.urls.homework;
+      linkDownloadHomeworkEl.setAttribute('download', `${safePrefix}_homework.html`);
+    }
+
+    speakingSaveNoticeEl.innerHTML = `🎙️ Se guardaron <strong>${result.oral_prompts_saved} preguntas orales</strong> automáticamente en el Speaking Bank de <strong>${escapeHtml(state.activeStudent.name)}</strong>.`;
+    lessonSuccessModalEl.style.display = 'flex';
+  }
+
+  // ==========================================
+  // GESTIÓN DE EVENTOS
+  // ==========================================
+  function setupEventListeners() {
+    // Switch de Pestañas Centrales (Ruta Curricular vs Speaking Bank)
+    tabBtnCurriculumEl.addEventListener('click', () => switchCenterTab('view-curriculum'));
+    tabBtnSpeakingEl.addEventListener('click', () => switchCenterTab('view-speaking'));
+
+    // Botón Siguiente Hito
+    btnSelectNextMilestone.addEventListener('click', () => {
+      if (state.curriculumProgress && state.curriculumProgress.next_recommended) {
+        setMilestoneForPrep(state.curriculumProgress.next_recommended);
+      }
+    });
+
+    // Filtros de tabla de hitos
+    document.querySelectorAll('.filter-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        state.activeFilter = pill.dataset.filter;
+        renderMilestonesTable();
+      });
+    });
+
+    // Filtros de Speaking Bank (Paso 4)
+    selectFilterClusterEl.addEventListener('change', () => {
+      state.speakingFilterCluster = selectFilterClusterEl.value;
+      if (state.activeStudent) loadSpeakingBank(state.activeStudent.id);
+    });
+
+    selectFilterMasteryEl.addEventListener('change', () => {
+      state.speakingFilterStatus = selectFilterMasteryEl.value;
+      if (state.activeStudent) loadSpeakingBank(state.activeStudent.id);
+    });
+
+    let searchTimer = null;
+    inputSearchPromptsEl.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        state.speakingSearchQuery = inputSearchPromptsEl.value;
+        if (state.activeStudent) loadSpeakingBank(state.activeStudent.id);
+      }, 300);
+    });
+
+    // Abrir Modal de Evaluación Oral (Paso 4)
+    btnProposeOralAssessmentEl.addEventListener('click', handleProposeAssessment);
+
+    // Controles de Evaluación Oral
+    btnModeListEl.addEventListener('click', () => {
+      btnModeListEl.classList.add('active');
+      btnModeProjectorEl.classList.remove('active');
+      assessmentListViewEl.style.display = 'flex';
+      assessmentProjectorViewEl.style.display = 'none';
+    });
+
+    btnModeProjectorEl.addEventListener('click', () => {
+      btnModeProjectorEl.classList.add('active');
+      btnModeListEl.classList.remove('active');
+      assessmentListViewEl.style.display = 'none';
+      assessmentProjectorViewEl.style.display = 'flex';
+      renderAssessmentProjectorSlide();
+    });
+
+    btnProjPrevEl.addEventListener('click', () => {
+      if (state.projectorIndex > 0) {
+        state.projectorIndex--;
+        renderAssessmentProjectorSlide();
+      }
+    });
+
+    btnProjNextEl.addEventListener('click', () => {
+      if (state.projectorIndex < state.assessmentProposal.length - 1) {
+        state.projectorIndex++;
+        renderAssessmentProjectorSlide();
+      }
+    });
+
+    btnCopyAssessmentEl.addEventListener('click', copyAssessmentToClipboard);
+    btnRegenAssessmentEl.addEventListener('click', handleProposeAssessment);
+
+    btnCloseAssessmentModalEl.addEventListener('click', () => oralAssessmentModalEl.style.display = 'none');
+    btnCloseAssessmentFooterEl.addEventListener('click', () => oralAssessmentModalEl.style.display = 'none');
+
+    // Modal Pregunta Manual (Paso 4)
+    btnOpenAddManualPromptEl.addEventListener('click', () => openManualPromptModal());
+    btnCloseManualPromptModalEl.addEventListener('click', () => manualPromptModalEl.style.display = 'none');
+    btnCancelManualPromptEl.addEventListener('click', () => manualPromptModalEl.style.display = 'none');
+
+    manualPromptFormEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pid = manualPromptIdEl.value;
+      const isEdit = !!pid;
+      const payload = {
+        prompt: inputManualPromptTextEl.value.trim(),
+        functional_cluster: inputManualPromptClusterEl.value.trim() || 'general_speaking',
+        milestone_id: inputManualPromptMilestoneEl.value.trim() || 'MANUAL',
+        mastery_status: selectManualPromptMasteryEl.value
+      };
+
+      try {
+        const url = isEdit ? `/api/speaking-bank/${pid}` : `/api/students/${state.activeStudent.id}/speaking-bank`;
+        const method = isEdit ? 'PUT' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('Error al guardar pregunta');
+        manualPromptModalEl.style.display = 'none';
+        await loadSpeakingBank(state.activeStudent.id);
+      } catch (err) {
+        console.error(err);
+        alert(err.message || 'Error al guardar');
+      }
+    });
+
+    // Modales de Estudiante
+    document.getElementById('btn-open-student-modal').addEventListener('click', () => openStudentModal());
+    document.getElementById('btn-create-first-student').addEventListener('click', () => openStudentModal());
+    document.getElementById('btn-edit-active-student').addEventListener('click', () => {
+      if (state.activeStudent) openStudentModal(state.activeStudent);
+    });
+
+    document.getElementById('btn-delete-active-student').addEventListener('click', async () => {
+      if (!state.activeStudent) return;
+      const ok = confirm(`¿Estás seguro de eliminar el perfil "${state.activeStudent.name}" y todo su historial de lecciones y speaking bank?`);
+      if (ok) {
+        try {
+          const res = await fetch(`/api/students/${state.activeStudent.id}`, { method: 'DELETE' });
+          if (!res.ok) throw new Error('Error al eliminar');
+          state.activeStudent = null;
+          await loadStudents();
+        } catch (err) {
+          console.error(err);
+          alert('Error al eliminar estudiante');
+        }
+      }
+    });
+
+    document.getElementById('btn-close-student-modal').addEventListener('click', closeStudentModal);
+    document.getElementById('btn-cancel-student-modal').addEventListener('click', closeStudentModal);
+
+    btnAddErrorEl.addEventListener('click', addFossilizedErrorFromInput);
+    inputNewErrorEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addFossilizedErrorFromInput();
+      }
+    });
+
+    studentFormEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await handleSaveStudent();
+    });
+
+    // Sesión por demanda
+    document.getElementById('btn-open-on-demand-modal').addEventListener('click', () => {
+      odTopicEl.value = '';
+      odFunctionEl.value = '';
+      odGrammarEl.value = '';
+      onDemandModalEl.style.display = 'flex';
+    });
+
+    document.getElementById('btn-close-on-demand-modal').addEventListener('click', () => {
+      onDemandModalEl.style.display = 'none';
+    });
+
+    document.getElementById('btn-cancel-on-demand-modal').addEventListener('click', () => {
+      onDemandModalEl.style.display = 'none';
+    });
+
+    btnApplyOnDemandEl.addEventListener('click', () => {
+      const topic = odTopicEl.value.trim();
+      if (!topic) {
+        alert('Por favor especifica el tema o situación de la clase.');
+        return;
+      }
+      setOnDemandForPrep({
+        topic,
+        functionDesc: odFunctionEl.value.trim(),
+        grammar: odGrammarEl.value.trim()
+      });
+      onDemandModalEl.style.display = 'none';
+    });
+
+    // Generar Lección
+    btnGenerateLesson.addEventListener('click', handleGenerateLesson);
+
+    // Modal de Revisión
+    btnCloseReviewModalEl.addEventListener('click', () => lessonReviewModalEl.style.display = 'none');
+    btnCancelReviewEl.addEventListener('click', () => lessonReviewModalEl.style.display = 'none');
+    btnApproveLessonEl.addEventListener('click', handleApproveLesson);
+
+    document.querySelectorAll('.rev-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.rev-tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.rev-tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        const targetEl = document.getElementById(target);
+        if (targetEl) targetEl.classList.add('active');
+      });
+    });
+
+    // Modal Éxito
+    btnCloseSuccessModalEl.addEventListener('click', () => lessonSuccessModalEl.style.display = 'none');
+    btnFinishSuccessEl.addEventListener('click', () => lessonSuccessModalEl.style.display = 'none');
+  }
+
+  function normalizeCefrOption(level) {
+    const norm = String(level || '').trim().toUpperCase();
+    if (norm === 'A1') return 'A1';
+    if (norm === 'A2' || norm === 'A1-A2') return 'A2';
+    if (norm === 'B1' || norm === 'A2-B1') return 'B1';
+    if (norm === 'B1+') return 'B1+';
+    if (norm === 'B2' || norm === 'B1-B2') return 'B2';
+    if (norm === 'C1' || norm === 'B2-C1' || norm === 'C1-C2') return 'C1';
+    return 'B1';
+  }
+
+  // Helpers Modal Estudiante
+  function openStudentModal(student = null) {
+    studentFormEl.reset();
+    state.modalErrorsList = [];
+
+    if (student) {
+      studentModalTitleEl.textContent = 'Editar Perfil de Estudiante / Pareja';
+      studentIdFieldEl.value = student.id;
+      formStudentNameEl.value = student.name;
+      formStudentTypeEl.value = student.student_type || 'individual';
+      if (formStudentFocusEl) formStudentFocusEl.value = student.lesson_focus === 'profession' ? 'profession' : 'general';
+      formStudentProfessionEl.value = student.profession || '';
+      formStudentLevelEl.value = normalizeCefrOption(student.target_cefr_level);
+      formStudentInterestsEl.value = student.interests || '';
+      state.modalErrorsList = Array.isArray(student.fossilized_errors) ? [...student.fossilized_errors] : [];
+    } else {
+      studentModalTitleEl.textContent = 'Registrar Nuevo Estudiante o Pareja';
+      studentIdFieldEl.value = '';
+      formStudentTypeEl.value = 'individual';
+      if (formStudentFocusEl) formStudentFocusEl.value = 'general';
+      formStudentLevelEl.value = 'B1';
+    }
+
+    renderModalErrorsList();
+    studentModalEl.style.display = 'flex';
+    formStudentNameEl.focus();
+  }
+
+  function closeStudentModal() {
+    studentModalEl.style.display = 'none';
+  }
+
+  function addFossilizedErrorFromInput() {
+    const val = inputNewErrorEl.value.trim();
+    if (!val) return;
+    if (state.modalErrorsList.length >= 5) {
+      alert('Se recomienda un máximo de 5 errores fosilizados para mantener el foco pedagógico sin sobrecargar al alumno.');
+      return;
+    }
+    state.modalErrorsList.push(val);
+    inputNewErrorEl.value = '';
+    renderModalErrorsList();
+    inputNewErrorEl.focus();
+  }
+
+  function renderModalErrorsList() {
+    if (state.modalErrorsList.length === 0) {
+      fossilizedBuilderListEl.innerHTML = `<span class="field-hint">Sin errores añadidos aún (ej. Omisión de -s en 3ra persona).</span>`;
+      return;
+    }
+
+    fossilizedBuilderListEl.innerHTML = state.modalErrorsList.map((err, idx) => `
+      <div class="fossilized-builder-item">
+        <span>⚠️ ${escapeHtml(err)}</span>
+        <button type="button" class="btn-remove-error" data-idx="${idx}" title="Eliminar">&times;</button>
+      </div>
+    `).join('');
+
+    fossilizedBuilderListEl.querySelectorAll('.btn-remove-error').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.idx, 10);
+        state.modalErrorsList.splice(idx, 1);
+        renderModalErrorsList();
+      });
+    });
+  }
+
+  async function handleSaveStudent() {
+    const studentId = studentIdFieldEl.value;
+    const isEdit = !!studentId;
+
+    const payload = {
+      name: formStudentNameEl.value.trim(),
+      student_type: formStudentTypeEl.value,
+      lesson_focus: formStudentFocusEl ? formStudentFocusEl.value : 'general',
+      profession: formStudentProfessionEl.value.trim(),
+      target_cefr_level: formStudentLevelEl.value,
+      interests: formStudentInterestsEl.value.trim(),
+      fossilized_errors: state.modalErrorsList
+    };
+
+    try {
+      const url = isEdit ? `/api/students/${studentId}` : '/api/students';
+      const method = isEdit ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Error al guardar');
+      }
+
+      const saved = await res.json();
+      closeStudentModal();
+      await loadStudents(saved.id);
+    } catch (err) {
+      console.error(err);
+      alert(err.message || 'Error al registrar el estudiante');
+    }
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+});

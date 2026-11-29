@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ELT Curriculum & Lesson Engine</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- BARRA SUPERIOR -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="logo-badge">ELT</div>
+      <div>
+        <h1 class="logo-title">Curriculum &amp; Lesson Engine</h1>
+        <p class="logo-subtitle">Etapa 1 / MVP — Sistema Modular de Tracción y Consolidación Curricular</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="quick-status-pill" id="global-status-pill">
+        <span class="status-dot"></span> Servidor Conectado (SQLite + IA)
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL DASHBOARD -->
+  <div class="dashboard-layout">
+    
+    <!-- COLUMNA 1: ESTUDIANTES / PAREJAS -->
+    <aside class="sidebar-students">
+      <div class="sidebar-header">
+        <div class="sidebar-title-row">
+          <h2>Estudiantes y Parejas</h2>
+          <button id="btn-open-student-modal" class="btn btn-primary btn-sm" title="Registrar nuevo perfil">+ Nuevo</button>
+        </div>
+        <p class="sidebar-hint">Selecciona un perfil para cargar su ruta y planificar la clase.</p>
+      </div>
+
+      <div class="students-list" id="students-list">
+        <div class="loading-placeholder">Cargando perfiles...</div>
+      </div>
+    </aside>
+
+    <!-- COLUMNA 2: ÁREA CENTRAL (RUTA CURRICULAR / BANCO DE SPEAKING) -->
+    <section class="main-curriculum-panel">
+      <!-- DETALLES DEL ESTUDIANTE ACTIVO -->
+      <div class="student-banner" id="student-banner" style="display: none;">
+        <div class="student-banner-top">
+          <div class="student-identity">
+            <span class="avatar-icon" id="student-avatar-icon">👤</span>
+            <div>
+              <div class="student-title-line">
+                <h2 id="active-student-name">Nombre del Alumno</h2>
+                <span class="badge" id="active-student-type-badge">Individual</span>
+                <span class="badge badge-level" id="active-student-level-badge">B2 · PSG1</span>
+                <span class="badge" id="active-student-focus-badge" style="background: rgba(14,165,233,0.14); color: #0369a1; border: 1px solid rgba(14,165,233,0.3);">General English</span>
+              </div>
+              <p class="student-meta" id="active-student-meta">Profesión • Intereses</p>
+            </div>
+          </div>
+          <div class="student-banner-actions">
+            <button class="btn btn-outline btn-sm" id="btn-edit-active-student">✏️ Editar Perfil</button>
+            <button class="btn btn-outline-danger btn-sm" id="btn-delete-active-student" title="Eliminar estudiante">🗑️</button>
+          </div>
+        </div>
+
+        <!-- Errores Fosilizados -->
+        <div class="fossilized-box" id="active-student-errors-box">
+          <span class="fossilized-title">⚠️ Errores Fosilizados a corregir (máx. 3-5):</span>
+          <div class="fossilized-tags" id="active-student-errors-tags">
+            <span class="tag-empty">Ningún error registrado aún</span>
+          </div>
+        </div>
+
+        <!-- Barra de Progreso del Nivel -->
+        <div class="progress-section">
+          <div class="progress-labels">
+            <span>Progreso del nivel <strong id="progress-level-label">B1 · INT2</strong></span>
+            <span id="progress-percentage-label">0% completado</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-bar-fill" style="width: 0%;"></div>
+          </div>
+          <div class="progress-counters" id="progress-counters">
+            <span class="stat-pill stat-completed">0 Completados</span>
+            <span class="stat-pill stat-consolidation">0 En consolidación</span>
+            <span class="stat-pill stat-pending">0 Pendientes</span>
+            <span class="stat-pill stat-skipped">0 Omitidos</span>
+          </div>
+        </div>
+
+        <!-- Pestañas Principales de la Columna Central -->
+        <div class="center-nav-tabs">
+          <button class="center-tab-btn active" id="tab-btn-curriculum" data-view="view-curriculum">
+            🗺️ Ruta Curricular (Hitos)
+          </button>
+          <button class="center-tab-btn" id="tab-btn-speaking" data-view="view-speaking">
+            🎙️ Banco Acumulativo de Speaking (<span id="speaking-bank-count-pill">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- ESTADO VACÍO (CUANDO NO HAY ESTUDIANTE SELECCIONADO) -->
+      <div class="empty-state" id="empty-student-state">
+        <div class="empty-icon">📋</div>
+        <h3>Selecciona o registra un estudiante</h3>
+        <p>Elige un estudiante o pareja en la columna izquierda para visualizar su ruta curricular personalizada de 76 hitos, su banco de speaking acumulativo y preparar su siguiente lección.</p>
+        <button class="btn btn-primary" id="btn-create-first-student">+ Crear Primer Perfil</button>
+      </div>
+
+      <!-- VISTA 1: RUTA Y LISTA DE HITOS -->
+      <div class="curriculum-content-area" id="curriculum-content-area" style="display: none;">
+        
+        <!-- TARJETA DESTACADA: SIGUIENTE HITO RECOMENDADO -->
+        <div class="next-milestone-card" id="next-milestone-card">
+          <div class="next-card-header">
+            <span class="pulse-indicator"></span>
+            <span class="next-badge">Siguiente Hito Recomendado (Motor Pedagógico)</span>
+          </div>
+          <div class="next-card-body">
+            <div class="next-info">
+              <div class="milestone-code-row">
+                <span class="milestone-code" id="next-milestone-id">B1-01</span>
+                <span class="cluster-tag" id="next-milestone-cluster">life_experiences</span>
+                <span class="reason-note" id="next-milestone-reason">Siguiente hito secuencial</span>
+              </div>
+              <h3 class="next-function" id="next-milestone-function">Hablar de experiencias de vida...</h3>
+              <p class="next-grammar"><strong>Estructura:</strong> <span id="next-milestone-grammar">Present Perfect vs Past Simple</span></p>
+            </div>
+            <div class="next-actions">
+              <button class="btn btn-accent btn-lg" id="btn-select-next-milestone">⚡ Preparar este Hito Ahora</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- OPCIÓN: SESIÓN TEMÁTICA / POR DEMANDA -->
+        <div class="on-demand-bar">
+          <div class="on-demand-info">
+            <span class="on-demand-icon">💡</span>
+            <div>
+              <strong>¿Necesitas una sesión fuera de la matriz fija?</strong>
+              <p>Ideal para estudiantes de largo plazo, entrevistas de trabajo, preparación de presentaciones o temas puntuales.</p>
+            </div>
+          </div>
+          <button class="btn btn-outline-primary" id="btn-open-on-demand-modal">✨ Configurar Sesión por Demanda</button>
+        </div>
+
+        <!-- LISTADO DE HITOS DEL NIVEL -->
+        <div class="milestones-table-container">
+          <div class="milestones-header-row">
+            <h3>Hitos Pendientes (<span id="milestones-count-label">0 hitos</span>)</h3>
+            <div class="filter-pills">
+              <button class="filter-pill active" data-filter="all">Todos</button>
+              <button class="filter-pill" data-filter="INT0">INT0</button>
+              <button class="filter-pill" data-filter="INT1">INT1</button>
+              <button class="filter-pill" data-filter="INT2">INT2</button>
+              <button class="filter-pill" data-filter="INT3">INT3</button>
+              <button class="filter-pill" data-filter="PSG1">PSG1</button>
+              <button class="filter-pill" data-filter="PSG2">PSG2</button>
+            </div>
+          </div>
+          
+          <div class="milestones-list" id="milestones-list">
+            <!-- Renderizado dinámico -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- VISTA 2: BANCO ACUMULATIVO DE SPEAKING (PASO 4) -->
+      <div class="speaking-content-area" id="speaking-content-area" style="display: none;">
+        
+        <!-- Header del Speaking Bank con Acción Destacada -->
+        <div class="speaking-header-card">
+          <div class="speaking-header-left">
+            <h3>Banco de Preguntas Orales Acumuladas</h3>
+            <p>Preguntas recolectadas automáticamente de cada lección completada, agrupadas por hito y cluster funcional.</p>
+          </div>
+          <div class="speaking-header-actions">
+            <button class="btn btn-secondary btn-sm" id="btn-open-add-manual-prompt">+ Agregar Pregunta Manual</button>
+            <button class="btn btn-accent btn-lg" id="btn-propose-oral-assessment">
+              🎯 Proponer Evaluación Oral (6–8 preguntas)
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de Filtros y Búsqueda del Banco -->
+        <div class="speaking-filter-bar">
+          <div class="search-box">
+            <input type="text" id="input-search-prompts" class="form-input" placeholder="🔍 Buscar por palabra clave en preguntas...">
+          </div>
+          <div class="filter-selects">
+            <select id="select-filter-cluster" class="form-select">
+              <option value="all">Todos los Functional Clusters</option>
+            </select>
+            <select id="select-filter-mastery" class="form-select">
+              <option value="all">Todos los Estados</option>
+              <option value="pending">⏳ Por reforzar</option>
+              <option value="mastered">✅ Dominadas / Fluidas</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Lista de Preguntas del Banco -->
+        <div class="speaking-prompts-list" id="speaking-prompts-list">
+          <!-- Renderizado dinámico -->
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- COLUMNA 3: PREPARACIÓN DE LECCIÓN & PLACEHOLDERS ETAPA 2 -->
+    <aside class="lesson-prep-panel" id="lesson-prep-panel">
+      <div class="prep-header">
+        <h2>Preparador de Lección</h2>
+        <span class="prep-sub">Flujo de preparación en &lt; 1 minuto</span>
+      </div>
+
+      <div class="prep-content">
+        <!-- Tarjeta de Selección Actual -->
+        <div class="current-selection-box" id="current-selection-box">
+          <div class="selection-empty-hint" id="selection-empty-hint">
+            👈 Selecciona un hito de la lista o elige una sesión por demanda para configurar la clase.
+          </div>
+          <div class="selection-active-info" id="selection-active-info" style="display: none;">
+            <div class="selection-type-badge" id="prep-type-badge">Hito Curricular</div>
+            <h3 id="prep-title">B1-01: Life Experiences</h3>
+            <p id="prep-desc" class="prep-desc">Función comunicativa...</p>
+            <div class="prep-meta-item">
+              <strong>Gramática:</strong> <span id="prep-grammar">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selector de Duración de Sesión (60 min vs 90 min) -->
+        <div class="prep-group">
+          <label class="group-title">Duración de la Sesión</label>
+          <div style="display: flex; gap: 0.6rem; margin-top: 0.4rem;">
+            <label style="flex: 1; display: flex; align-items: center; gap: 0.45rem; padding: 0.55rem 0.75rem; border: 1px solid var(--border, #334155); border-radius: 8px; cursor: pointer; font-size: 0.86rem;">
+              <input type="radio" name="lesson-duration" id="dur-60" value="60" checked>
+              <span><strong>60 min</strong> <small style="display: block; opacity: 0.75;">Ágil y compacta</small></span>
+            </label>
+            <label style="flex: 1; display: flex; align-items: center; gap: 0.45rem; padding: 0.55rem 0.75rem; border: 1px solid var(--border, #334155); border-radius: 8px; cursor: pointer; font-size: 0.86rem;">
+              <input type="radio" name="lesson-duration" id="dur-90" value="90">
+              <span><strong>90 min</strong> <small style="display: block; opacity: 0.75;">Más práctica y debate</small></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Interruptores Activos Etapa 1 -->
+        <div class="prep-group">
+          <label class="group-title">Módulos Opcionales de Clase (Etapa 1)</label>
+          <div class="switch-row">
+            <label class="checkbox-container">
+              <input type="checkbox" id="chk-reading">
+              <span class="checkmark"></span>
+              <span class="switch-label">
+                <strong>Incluir Mini-Lectura (Reading)</strong>
+                <small>Caso o correo breve (120–180 palabras) con preguntas de análisis.</small>
+              </span>
+            </label>
+          </div>
+          <div class="switch-row">
+            <label class="checkbox-container">
+              <input type="checkbox" id="chk-listening">
+              <span class="checkmark"></span>
+              <span class="switch-label">
+                <strong>Incluir Diálogo de Escucha (Listening)</strong>
+                <small>Micro-diálogo expresivo con actitudes ([frustrated], [diplomatic], etc.).</small>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- CONTROLES VISUALES PLACEHOLDERS: ETAPA 2 (DESHABILITADOS) -->
+        <div class="prep-group stage2-group">
+          <div class="stage2-header">
+            <label class="group-title">Variación de Dinámicas e Insumos</label>
+            <span class="badge-stage2">Próximamente / Etapa 2</span>
+          </div>
+          
+          <div class="stage2-control">
+            <label class="control-label" for="select-dynamics">Dinámica / Disparador Pedagógico:</label>
+            <select id="select-dynamics" class="form-select" disabled>
+              <option value="standard" selected>Estándar (Micro-Input + 4 Etapas directas)</option>
+              <option value="case_study" disabled>Caso / Problema de la vida real (Etapa 2)</option>
+              <option value="debate" disabled>Debate / Dos posturas contrastadas (Etapa 2)</option>
+              <option value="authentic_input" disabled>Insumo auténtico / Video o audio (Etapa 2)</option>
+            </select>
+          </div>
+
+          <div class="stage2-control">
+            <label class="control-label" for="input-authentic-url">Material o Enlace Auténtico (Video / Artículo / Audio):</label>
+            <input type="text" id="input-authentic-url" class="form-input" placeholder="https://youtube.com/... o enlace de artículo" disabled>
+            <small class="stage2-hint">En la Etapa 2 podrás incorporar enlaces directos y curados para alimentar el Micro-Input automáticamente.</small>
+          </div>
+        </div>
+
+        <!-- ESTRUCTURA GARANTIZADA DE LA LECCIÓN -->
+        <div class="sequence-summary">
+          <span class="sequence-title">Secuencia de 4 Etapas (Garantizada):</span>
+          <ol class="sequence-list">
+            <li><strong>1. Micro-Input &amp; Descubrimiento:</strong> Deducción socrática en contexto.</li>
+            <li><strong>2. Práctica Controlada:</strong> 6-8 ejercicios con autocorrección.</li>
+            <li><strong>3. Práctica Semicontrolada:</strong> 2 situaciones/role-plays aplicados.</li>
+            <li><strong>4. Producción Libre:</strong> Conversación real + Feedback.</li>
+          </ol>
+        </div>
+
+        <!-- Botón de Generar Lección -->
+        <div class="prep-action-area">
+          <button class="btn btn-primary btn-block btn-lg" id="btn-generate-lesson" disabled>
+            ✨ Generar Lección con IA
+          </button>
+          <small class="prep-btn-hint" id="prep-btn-hint">Selecciona un hito para activar la generación.</small>
+        </div>
+
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- MODAL: CREAR / EDITAR ESTUDIANTE O PAREJA -->
+  <div class="modal-overlay" id="student-modal" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="student-modal-title">Registrar Estudiante o Pareja</h3>
+        <button class="modal-close" id="btn-close-student-modal">&times;</button>
+      </div>
+      <form id="student-form" class="modal-body">
+        <input type="hidden" id="student-id-field" value="">
+
+        <div class="form-row">
+          <div class="form-group flex-2">
+            <label for="form-student-name">Nombre del Estudiante o Pareja *</label>
+            <input type="text" id="form-student-name" class="form-input" placeholder="ej. Carlos Méndez  o  Elena &amp; Marcos (Tech)" required>
+          </div>
+          <div class="form-group flex-1">
+            <label for="form-student-type">Modalidad</label>
+            <select id="form-student-type" class="form-select">
+              <option value="individual">👤 Individual</option>
+              <option value="pair">👥 Pareja</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="form-student-focus">Enfoque del Programa *</label>
+          <select id="form-student-focus" class="form-select">
+            <option value="general">General English — Sigue el programa y sus hitos al pie de la letra con contextos cotidianos y transversales</option>
+            <option value="profession">According to Profession — Adapta los escenarios y prácticas al perfil profesional del estudiante sin alterar los hitos</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="form-student-profession">Profesión / Cargo / Industria</label>
+            <input type="text" id="form-student-profession" class="form-input" placeholder="ej. Policía, Estudiante universitario, Médico, Gerente">
+          </div>
+          <div class="form-group flex-1">
+            <label for="form-student-level">Nivel MCER Objetivo *</label>
+            <select id="form-student-level" class="form-select">
+              <option value="A1">A1 — Interchange Intro (INT0 • 32 hitos)</option>
+              <option value="A2">A2 — Interchange Level 1 [A1+ → A2] (INT1 • 32 hitos)</option>
+              <option value="B1">B1 — Interchange Level 2 [A2+ → B1] (INT2 • 32 hitos)</option>
+              <option value="B1+">B1+ — Interchange Level 3 [B1+] (INT3 • 42 hitos)</option>
+              <option value="B2">B2 — Passages Level 1 [B1+ → B2] (PSG1 • 34 hitos)</option>
+              <option value="C1">C1 — Passages Level 2 [B2+ → C1] (PSG2 • 35 hitos)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="form-student-interests">Intereses Personales y Profesionales</label>
+          <input type="text" id="form-student-interests" class="form-input" placeholder="ej. Liderazgo, innovación tecnológica, viajes, inversión, diseño UX">
+        </div>
+
+        <!-- Lista editable de 3 a 5 Errores Fosilizados -->
+        <div class="form-group">
+          <label>Errores Fosilizados Recurrentes (3 a 5 máx.):</label>
+          <p class="field-hint">Añade errores habituales para que el motor de IA los aborde reactivamente en las actividades.</p>
+          <div class="fossilized-input-row">
+            <input type="text" id="input-new-error" class="form-input" placeholder="ej. Omisión de 3ra persona -s en presente / Confundir actually con currently">
+            <button type="button" class="btn btn-secondary" id="btn-add-error">Añadir</button>
+          </div>
+          <div class="fossilized-builder-list" id="fossilized-builder-list"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="btn-cancel-student-modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-student">Guardar Perfil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SESIÓN TEMÁTICA / POR DEMANDA -->
+  <div class="modal-overlay" id="on-demand-modal" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Configurar Sesión Temática / Por Demanda</h3>
+        <button class="modal-close" id="btn-close-on-demand-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Esta lección se generará con la misma estructura limpia de 4 etapas y alimentará el banco de speaking, pero adaptada a una necesidad puntual o tema libre.
+        </p>
+        <div class="form-group">
+          <label for="od-topic">Tema o Situación de la Clase *</label>
+          <input type="text" id="od-topic" class="form-input" placeholder="ej. Simulación de Negociación Salarial / Pitch para Inversores / Feedback difícil">
+        </div>
+        <div class="form-group">
+          <label for="od-function">Objetivo Comunicativo (Can-Do)</label>
+          <input type="text" id="od-function" class="form-input" placeholder="ej. Defender el valor de un proyecto y responder a objeciones presupuestarias">
+        </div>
+        <div class="form-group">
+          <label for="od-grammar">Gramática u Enfoque Estructural Deseado</label>
+          <input type="text" id="od-grammar" class="form-input" placeholder="ej. Condicionales mixtos y lenguaje de negociación diplomática">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btn-cancel-on-demand-modal">Cancelar</button>
+        <button type="button" class="btn btn-accent" id="btn-apply-on-demand">Aplicar al Preparador</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REVISIÓN Y EDICIÓN DEL BORRADOR DE LECCIÓN (PASO 3) -->
+  <div class="modal-overlay" id="lesson-review-modal" style="display: none;">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <div class="review-modal-title-area">
+          <span class="badge-code" id="rev-badge-milestone">B1-01</span>
+          <div>
+            <h3 id="rev-modal-title">Revisión del Borrador de Lección</h3>
+            <p id="rev-modal-subtitle" class="rev-subtitle">Revisa o edita cualquier sección antes de compilar el paquete final.</p>
+          </div>
+        </div>
+        <button class="modal-close" id="btn-close-review-modal">&times;</button>
+      </div>
+
+      <div class="review-nav-tabs">
+        <button class="rev-tab-btn active" data-tab="tab-stages">📝 4 Etapas de Clase</button>
+        <button class="rev-tab-btn" data-tab="tab-optional">📖 Módulos Opcionales</button>
+        <button class="rev-tab-btn" data-tab="tab-homework">🏠 Tarea &amp; Vocabulario</button>
+        <button class="rev-tab-btn" data-tab="tab-speaking">🎙️ Oral Prompts</button>
+        <button class="rev-tab-btn" data-tab="tab-teacher">🔒 Teacher Notes Privadas</button>
+      </div>
+
+      <div class="modal-body review-modal-body">
+        
+        <!-- TAB 1: 4 ETAPAS -->
+        <div id="tab-stages" class="rev-tab-content active">
+          <div class="rev-section-card">
+            <h4>Etapa 1: Micro-Input &amp; Descubrimiento</h4>
+            <div class="form-group">
+              <label>Situación / Contexto Profesional:</label>
+              <textarea id="rev-s1-context" class="form-textarea" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Ejemplos Contrastados (uno por línea):</label>
+              <textarea id="rev-s1-examples" class="form-textarea" rows="3"></textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label>Fórmula Gramatical Visual:</label>
+                <input type="text" id="rev-s1-formula" class="form-input">
+              </div>
+              <div class="form-group flex-2">
+                <label>Regla Clave en 30 Segundos:</label>
+                <input type="text" id="rev-s1-rule" class="form-input">
+              </div>
+            </div>
+          </div>
+
+          <div class="rev-section-card">
+            <h4>Etapa 2: Práctica Controlada (6–8 ítems interactivos)</h4>
+            <div id="rev-s2-items-container" class="rev-items-container"></div>
+          </div>
+
+          <div class="rev-section-card">
+            <h4>Etapa 3: Práctica Semicontrolada (2 situaciones / role-plays)</h4>
+            <div id="rev-s3-scenarios-container" class="rev-items-container"></div>
+          </div>
+
+          <div class="rev-section-card">
+            <h4>Etapa 4: Producción Libre (Conversación Real)</h4>
+            <div class="form-group">
+              <label>Caso o Dilema de la Vida Real / Laboral:</label>
+              <textarea id="rev-s4-scenario" class="form-textarea" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Directivas de Conversación (una por línea):</label>
+              <textarea id="rev-s4-tasks" class="form-textarea" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Foco del Profesor para Feedback Final:</label>
+              <input type="text" id="rev-s4-feedback" class="form-input">
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: MÓDULOS OPCIONALES -->
+        <div id="tab-optional" class="rev-tab-content">
+          <div class="rev-section-card" id="rev-reading-card">
+            <h4>Mini-Lectura (Reading) — 120 a 180 palabras</h4>
+            <div id="rev-reading-content">
+              <div class="form-group">
+                <label>Título del Texto:</label>
+                <input type="text" id="rev-read-title" class="form-input">
+              </div>
+              <div class="form-group">
+                <label>Cuerpo del Texto:</label>
+                <textarea id="rev-read-body" class="form-textarea" rows="5"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="rev-section-card" id="rev-listening-card">
+            <h4>Diálogo de Escucha (Listening) — Micro-diálogo con marcas expresivas</h4>
+            <div id="rev-listening-content">
+              <div class="form-group">
+                <label>Título / Contexto:</label>
+                <input type="text" id="rev-listen-title" class="form-input">
+              </div>
+              <div id="rev-listen-lines" class="rev-items-container"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: TAREA Y VOCABULARIO (HOMEWORK.HTML) -->
+        <div id="tab-homework" class="rev-tab-content">
+          <div class="rev-section-card">
+            <h4>Grammar &amp; Vocabulary Summary</h4>
+            <div class="form-group">
+              <label>Regla en 30 Segundos:</label>
+              <textarea id="rev-hw-rule" class="form-textarea" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Error Común a Evitar:</label>
+              <input type="text" id="rev-hw-mistake" class="form-input">
+            </div>
+            <div class="form-group">
+              <label>Mazo de Vocabulario Clave (8 a 12 expresiones):</label>
+              <div id="rev-vocab-table-container"></div>
+            </div>
+          </div>
+
+          <div class="rev-section-card">
+            <h4>Ejercicios Interactivos de Tarea (4 a 5 ítems)</h4>
+            <div id="rev-hw-exercises-container" class="rev-items-container"></div>
+            <div class="form-group" style="margin-top: 1rem;">
+              <label>Prompt de Producción (60 segundos):</label>
+              <textarea id="rev-hw-production-prompt" class="form-textarea" rows="2"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: ORAL PROMPTS -->
+        <div id="tab-speaking" class="rev-tab-content">
+          <div class="rev-section-card">
+            <h4>Preguntas Orales del Hito (oral_prompts)</h4>
+            <p class="field-hint">Estas 2–3 preguntas se guardarán automáticamente en el Speaking Bank del alumno al aprobar.</p>
+            <div class="form-group" style="margin-top: 0.5rem;">
+              <label>Pregunta 1:</label>
+              <input type="text" id="rev-oral-1" class="form-input">
+            </div>
+            <div class="form-group">
+              <label>Pregunta 2:</label>
+              <input type="text" id="rev-oral-2" class="form-input">
+            </div>
+            <div class="form-group">
+              <label>Pregunta 3:</label>
+              <input type="text" id="rev-oral-3" class="form-input">
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: TEACHER NOTES PRIVADAS -->
+        <div id="tab-teacher" class="rev-tab-content">
+          <div class="teacher-notes-warning">
+            🔒 <strong>Panel Exclusivo del Profesor:</strong> Esta sección NO se incluye en el archivo homework.html del alumno.
+          </div>
+
+          <div class="rev-section-card">
+            <h4>Glosario Express del Tema (5–8 términos explicados con sencillez)</h4>
+            <div id="rev-glossary-container" class="rev-items-container"></div>
+          </div>
+
+          <div class="rev-section-card">
+            <h4>Claves de Respuestas Explicadas (el "por qué" de cada ítem)</h4>
+            <div id="rev-answers-container" class="rev-items-container"></div>
+          </div>
+
+          <div class="rev-section-card">
+            <h4>Preguntas de Rescate y Profundización (para estirar la Etapa 4)</h4>
+            <div class="form-group">
+              <textarea id="rev-rescue-questions" class="form-textarea" rows="4"></textarea>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btn-cancel-review">Cancelar</button>
+        <button type="button" class="btn btn-accent btn-lg" id="btn-approve-lesson">
+          ✅ Aprobar y Compilar Paquete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ÉXITO DE COMPILACIÓN -->
+  <div class="modal-overlay" id="lesson-success-modal" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🎉 ¡Lección Aprobada y Compilada!</h3>
+        <button class="modal-close" id="btn-close-success-modal">&times;</button>
+      </div>
+      <div class="modal-body success-body">
+        <div class="success-icon">🚀</div>
+        <h4 id="success-lesson-title">Lección compilada con éxito</h4>
+        <p class="success-desc">
+          El paquete <strong>lesson_bundle</strong> se ha generado y guardado en el servidor local. Se crearon los 3 archivos estándar y se actualizaron los registros en SQLite.
+        </p>
+
+        <div class="bundle-links-grid">
+          <div class="bundle-link-card" style="justify-content: space-between; align-items: center; gap: 0.75rem;">
+            <a href="#" target="_blank" id="link-view-presentation" style="display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: inherit; flex: 1;">
+              <span class="bundle-icon">🖥️</span>
+              <div>
+                <strong>presentation.html</strong>
+                <small style="display: block;">Proyectar en clase o ELT Live (interactivo, responsivo)</small>
+              </div>
+            </a>
+            <a href="#" id="link-download-presentation" download="presentation.html" class="btn btn-outline btn-sm" title="Descargar presentation.html limpio">⬇️ Descargar</a>
+          </div>
+
+          <div class="bundle-link-card" style="justify-content: space-between; align-items: center; gap: 0.75rem;">
+            <a href="#" target="_blank" id="link-view-homework" style="display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: inherit; flex: 1;">
+              <span class="bundle-icon">📝</span>
+              <div>
+                <strong>homework.html</strong>
+                <small style="display: block;">Ficha todo-en-uno interactiva para el alumno (autocontenido)</small>
+              </div>
+            </a>
+            <a href="#" id="link-download-homework" download="homework.html" class="btn btn-outline btn-sm" title="Descargar homework.html limpio">⬇️ Descargar</a>
+          </div>
+
+          <a href="#" target="_blank" id="link-view-metadata" class="bundle-link-card">
+            <span class="bundle-icon">📋</span>
+            <div>
+              <strong>metadata.json</strong>
+              <small>Contrato técnico de interoperabilidad con el ecosistema</small>
+            </div>
+          </a>
+        </div>
+
+        <div class="speaking-save-notice" id="speaking-save-notice">
+          🎙️ Se guardaron <strong>3 preguntas orales</strong> en el Speaking Bank del estudiante.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="btn-finish-success">Volver al Dashboard</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PROPUESTA DE EVALUACIÓN ORAL (PASO 4) -->
+  <div class="modal-overlay" id="oral-assessment-modal" style="display: none;">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <div class="review-modal-title-area">
+          <span class="badge-code">ORAL EXAM</span>
+          <div>
+            <h3 id="assessment-modal-title">Propuesta de Evaluación Oral</h3>
+            <p class="rev-subtitle" id="assessment-modal-subtitle">Batería equilibrada de 6 a 8 preguntas con rotación de clusters.</p>
+          </div>
+        </div>
+        <button class="modal-close" id="btn-close-assessment-modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="assessment-toolbar">
+          <div class="assessment-mode-toggles">
+            <button class="btn btn-sm btn-outline active" id="btn-mode-list">📋 Vista de Lista</button>
+            <button class="btn btn-sm btn-outline" id="btn-mode-projector">🖥️ Modo Proyector / Pantalla Completa</button>
+          </div>
+          <div class="assessment-tools">
+            <button class="btn btn-outline btn-sm" id="btn-copy-assessment">📋 Copiar al Portapapeles</button>
+            <button class="btn btn-secondary btn-sm" id="btn-regen-assessment">🔄 Regenerar Batería</button>
+          </div>
+        </div>
+
+        <!-- Vista de Lista -->
+        <div id="assessment-list-view" class="assessment-list-container">
+          <!-- Renderizado dinámico de 6 a 8 preguntas -->
+        </div>
+
+        <!-- Modo Proyector (1 pregunta por diapositiva para compartir pantalla) -->
+        <div id="assessment-projector-view" class="assessment-projector-container" style="display: none;">
+          <div class="projector-card">
+            <div class="projector-meta">
+              <span class="badge-code" id="proj-q-number">Question 1 of 6</span>
+              <span class="cluster-tag" id="proj-q-cluster">functional_cluster</span>
+              <span class="badge-level" id="proj-q-milestone">B2-01</span>
+            </div>
+            <div class="projector-prompt" id="proj-q-prompt">
+              "How do you typically handle unexpected bottlenecks when collaborating across multidisciplinary teams?"
+            </div>
+            <div class="projector-controls">
+              <button class="btn btn-secondary" id="btn-proj-prev">← Anterior</button>
+              <button class="btn btn-primary" id="btn-proj-next">Siguiente →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btn-close-assessment-footer">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AGREGAR / EDITAR PREGUNTA MANUAL DEL BANCO DE SPEAKING -->
+  <div class="modal-overlay" id="manual-prompt-modal" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="manual-prompt-modal-title">Agregar Pregunta Oral al Banco</h3>
+        <button class="modal-close" id="btn-close-manual-prompt-modal">&times;</button>
+      </div>
+      <form id="manual-prompt-form" class="modal-body">
+        <input type="hidden" id="manual-prompt-id" value="">
+        <div class="form-group">
+          <label for="input-manual-prompt-text">Pregunta Oral *</label>
+          <textarea id="input-manual-prompt-text" class="form-textarea" rows="3" placeholder="ej. How has your approach to strategic planning changed over the last two years?" required></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="input-manual-prompt-cluster">Functional Cluster</label>
+            <input type="text" id="input-manual-prompt-cluster" class="form-input" placeholder="ej. decision_hindsight">
+          </div>
+          <div class="form-group flex-1">
+            <label for="input-manual-prompt-milestone">Hito Asociado (Opcional)</label>
+            <input type="text" id="input-manual-prompt-milestone" class="form-input" placeholder="ej. B2-03 o MANUAL">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="select-manual-prompt-mastery">Estado Inicial de Dominio</label>
+          <select id="select-manual-prompt-mastery" class="form-select">
+            <option value="pending">⏳ Por reforzar</option>
+            <option value="mastered">✅ Dominada / Fluida</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="btn-cancel-manual-prompt">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Pregunta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

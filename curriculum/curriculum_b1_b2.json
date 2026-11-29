@@ -1,0 +1,202 @@
+[
+  {
+    "milestone_id": "B2-01",
+    "cefr_level": "B2",
+    "functional_cluster": "change_adaptation",
+    "communicative_function": "Contrastar hábitos pasados frente a adaptación actual",
+    "target_grammar": "Used to vs. Be/Get used to + -ing",
+    "spiral_recycling": "Past Simple (estados pasados) -> contraste con adaptación presente",
+    "core_vocabulary_tier": "Verbos de transición y ajuste (adapt to, phase out, cope with)",
+    "thematic_domain": "Cambios de rol, herramientas o dinámicas laborales"
+  },
+  {
+    "milestone_id": "B2-02",
+    "cefr_level": "B2",
+    "functional_cluster": "analysis_deduction",
+    "communicative_function": "Especular sobre causas y deducir hechos pasados",
+    "target_grammar": "Modals of deduction in the past (must have, might have, can't have + pp)",
+    "spiral_recycling": "Modals of probability en presente (might be, must be) -> retrospectiva",
+    "core_vocabulary_tier": "Collocations de evidencia y análisis (root cause, overlook, rule out)",
+    "thematic_domain": "Diagnóstico de incidentes, fallos o resultados inesperados"
+  },
+  {
+    "milestone_id": "B2-03",
+    "cefr_level": "B2",
+    "functional_cluster": "decision_hindsight",
+    "communicative_function": "Expresar arrepentimiento y analizar escenarios alternativos",
+    "target_grammar": "Third Conditional (If + past perfect, would have + pp)",
+    "spiral_recycling": "Second Conditional (hipótesis presente) -> hipótesis irreversible en pasado",
+    "core_vocabulary_tier": "Expresiones de toma de decisiones (in hindsight, weigh up, trade-off)",
+    "thematic_domain": "Decisiones estratégicas, proyectos o negociaciones pasadas"
+  },
+  {
+    "milestone_id": "B2-04",
+    "cefr_level": "B2",
+    "functional_cluster": "negotiation_mediation",
+    "communicative_function": "Reportar acuerdos, objeciones y compromisos sin repetir literalmente",
+    "target_grammar": "Reporting verbs + patrones (insist on -ing, urge sb to, deny -ing, propose that)",
+    "spiral_recycling": "Reported Speech básico (said/told) -> intención comunicativa precisa",
+    "core_vocabulary_tier": "Verbos de postura y negociación (acknowledge, push back, commit to)",
+    "thematic_domain": "Reuniones con clientes, stakeholders o resolución de conflictos"
+  },
+  {
+    "milestone_id": "B2-05",
+    "cefr_level": "B2",
+    "functional_cluster": "process_systems",
+    "communicative_function": "Describir procesos y resultados priorizando la acción sobre el agente",
+    "target_grammar": "Passive Voice con modales y tiempos perfectos (has been delayed, needs to be reviewed)",
+    "spiral_recycling": "Passive Voice simple (is done / was made) -> tono ejecutivo e impersonal",
+    "core_vocabulary_tier": "Verbos de flujo operativo y control (streamline, implement, audit, roll out)",
+    "thematic_domain": "Procesos operativos, entregas, auditorías o protocolos"
+  },
+  {
+    "milestone_id": "B2-06",
+    "cefr_level": "B2",
+    "functional_cluster": "diplomacy_stance",
+    "communicative_function": "Matizar opiniones, suavizar desacuerdos y sonar diplomático",
+    "target_grammar": "Hedging & Softening (tend to, somewhat, I'm inclined to think, not necessarily)",
+    "spiral_recycling": "Opiniones directas (I think / I agree) -> persuasión profesional y tacto",
+    "core_vocabulary_tier": "Adverbios de grado y conectores de concesión (albeit, nonetheless, to some extent)",
+    "thematic_domain": "Evaluación de propuestas, feedback crítico o debates"
+  },
+  {
+    "milestone_id": "B2-07",
+    "cefr_level": "B2",
+    "functional_cluster": "decision_hindsight",
+    "communicative_function": "Conectar decisiones pasadas con consecuencias actuales (o viceversa)",
+    "target_grammar": "Mixed Conditionals (If + past perfect, would + inf. / If + past simple, would have + pp)",
+    "spiral_recycling": "Third Conditional (B2-03) -> cruce temporal causa pasada / efecto presente",
+    "core_vocabulary_tier": "Léxico de impacto y proyección (long-term repercussions, stem from, pay off)",
+    "thematic_domain": "Consecuencias de decisiones personales, financieras o corporativas"
+  },
+  {
+    "milestone_id": "B2-08",
+    "cefr_level": "B2",
+    "functional_cluster": "change_adaptation",
+    "communicative_function": "Expresar deseos, frustraciones y cambios urgentes",
+    "target_grammar": "Wish / If only + Past Simple / Past Perfect / Would + It's high time",
+    "spiral_recycling": "Want / Hope + infinitivo -> deseo irreal o queja diplomática",
+    "core_vocabulary_tier": "Verbos y adjetivos de fricción y mejora (overhaul, outdated, bottleneck, urge)",
+    "thematic_domain": "Hábitos improductivos, políticas internas o mejoras de entorno"
+  },
+  {
+    "milestone_id": "B2-09",
+    "cefr_level": "B2",
+    "functional_cluster": "process_systems",
+    "communicative_function": "Explicar acciones delegadas, servicios contratados y problemas técnicos",
+    "target_grammar": "Causative Have / Get (have something done / get someone to do) + need + -ing",
+    "spiral_recycling": "Make / Let + objeto -> gestión y delegación profesional",
+    "core_vocabulary_tier": "Vocabulario de soporte, delegación y mantenimiento (outsource, troubleshoot, delegate)",
+    "thematic_domain": "Logística, tercerización de tareas o resolución de fallos"
+  },
+  {
+    "milestone_id": "B2-10",
+    "cefr_level": "B2",
+    "functional_cluster": "analysis_deduction",
+    "communicative_function": "Añadir información contextual precisa sin fragmentar las frases",
+    "target_grammar": "Non-defining Relative Clauses & Preposition + which/whom",
+    "spiral_recycling": "Defining Relative Clauses (who, which, that) -> incisos explicativos formales",
+    "core_vocabulary_tier": "Conectores explicativos y precisión (whereby, in which case, the extent to which)",
+    "thematic_domain": "Presentación de perfiles, proyectos, normativas o casos de estudio"
+  },
+  {
+    "milestone_id": "B2-11",
+    "cefr_level": "B2",
+    "functional_cluster": "negotiation_mediation",
+    "communicative_function": "Contrastar argumentos opuestos y conceder puntos sin perder postura",
+    "target_grammar": "Concession & Contrast Clauses (Despite + -ing, Whereas, While, Even though)",
+    "spiral_recycling": "But / Although -> estructuración retórica de doble cara",
+    "core_vocabulary_tier": "Léxico de balance y argumentación (on the flip side, outweigh, drawback, viable)",
+    "thematic_domain": "Comparación de alternativas, proveedores o posturas en debate"
+  },
+  {
+    "milestone_id": "B2-12",
+    "cefr_level": "B2",
+    "functional_cluster": "diplomacy_stance",
+    "communicative_function": "Dar énfasis persuasivo a una idea o corregir una suposición",
+    "target_grammar": "Cleft Sentences (What I mean is..., It was X that..., The reason why...)",
+    "spiral_recycling": "Orden básico SVO -> focalización de información clave en discurso",
+    "core_vocabulary_tier": "Marcadores discursivos de enfoque (precisely, fundamentally, above all)",
+    "thematic_domain": "Defensa de una propuesta, aclaración de malentendidos o pitch"
+  },
+  {
+    "milestone_id": "B2-13",
+    "cefr_level": "B2",
+    "functional_cluster": "analysis_deduction",
+    "communicative_function": "Describir tendencias, cambios graduales y proyecciones futuras",
+    "target_grammar": "Future Continuous & Future Perfect (will be doing / will have completed)",
+    "spiral_recycling": "Will / Going to -> proyección en un punto exacto del tiempo",
+    "core_vocabulary_tier": "Verbos y adverbios de tendencia (surge, plateau, steadily, anticipate)",
+    "thematic_domain": "Metas a mediano plazo, evolución de industrias o planificación"
+  },
+  {
+    "milestone_id": "B2-14",
+    "cefr_level": "B2",
+    "functional_cluster": "process_systems",
+    "communicative_function": "Hacer el discurso más ágil y denso reduciendo cláusulas largas",
+    "target_grammar": "Participle Clauses (Having reviewed the data..., Facing tight deadlines...)",
+    "spiral_recycling": "Conectores de tiempo/causa (After we reviewed / Because we faced) -> economía verbal",
+    "core_vocabulary_tier": "Verbos de acción ejecutiva y síntesis (assess, trigger, prompt, compile)",
+    "thematic_domain": "Resumen de informes, narración de eventos o cronologías"
+  },
+  {
+    "milestone_id": "B2-15",
+    "cefr_level": "B2",
+    "functional_cluster": "negotiation_mediation",
+    "communicative_function": "Plantear condiciones estrictas y planes de contingencia",
+    "target_grammar": "Advanced Conditionals (Provided that, As long as, Unless, In case, Should you need...)",
+    "spiral_recycling": "First Conditional (If + present) -> negociación condicional precisa",
+    "core_vocabulary_tier": "Léxico de acuerdos y riesgos (contingency, fallback, bottleneck, stipulate)",
+    "thematic_domain": "Acuerdos de servicio, negociación de plazos o gestión de riesgos"
+  },
+  {
+    "milestone_id": "B2-16",
+    "cefr_level": "B2",
+    "functional_cluster": "diplomacy_stance",
+    "communicative_function": "Reportar creencias generales, rumores o consensos con distancia objetiva",
+    "target_grammar": "Impersonal Passive (It is widely believed that... / X is expected to...)",
+    "spiral_recycling": "Passive Voice (B2-05) + People say -> objetividad periodística y académica",
+    "core_vocabulary_tier": "Verbos de percepción y consenso (allege, estimate, acknowledge, perceive)",
+    "thematic_domain": "Tendencias sociales, reputación de marca o análisis de mercado"
+  },
+  {
+    "milestone_id": "B2-17",
+    "cefr_level": "B2",
+    "functional_cluster": "change_adaptation",
+    "communicative_function": "Narrar experiencias complejas ordenando múltiples planos temporales",
+    "target_grammar": "Narrative Tenses integrados (Past Perfect Continuous + Past Continuous + Past Simple)",
+    "spiral_recycling": "Past Simple vs. Continuous -> profundidad cronológica y contexto",
+    "core_vocabulary_tier": "Verbos descriptivos y expresiones temporales (meanwhile, prior to, eventually)",
+    "thematic_domain": "Anécdotas profesionales, crisis superadas o hitos de carrera"
+  },
+  {
+    "milestone_id": "B2-18",
+    "cefr_level": "B2",
+    "functional_cluster": "decision_hindsight",
+    "communicative_function": "Evaluar probabilidades, riesgos y certezas en decisiones futuras",
+    "target_grammar": "Modal Expressions of Probability & Obligation (bound to, likely to, supposed to, due to)",
+    "spiral_recycling": "Will probably / Have to -> matices de certeza y expectativa",
+    "core_vocabulary_tier": "Collocations de riesgo y expectativa (inevitable, feasible, foreseeable, liability)",
+    "thematic_domain": "Evaluación de escenarios futuros, lanzamientos o cambios legales"
+  },
+  {
+    "milestone_id": "B2-19",
+    "cefr_level": "B2",
+    "functional_cluster": "diplomacy_stance",
+    "communicative_function": "Hacer preguntas indirectas, solicitudes delicadas y sugerencias con tacto",
+    "target_grammar": "Embedded / Indirect Questions & Tentative Past (I was wondering if..., Could you clarify whether...)",
+    "spiral_recycling": "Preguntas directas (Wh- / Yes-No) -> registro cortés de alta jerarquía",
+    "core_vocabulary_tier": "Fórmulas de cortesía ejecutiva (inquire, clarify, accommodate, touch base)",
+    "thematic_domain": "Comunicación con directivos, clientes internacionales o entrevistas"
+  },
+  {
+    "milestone_id": "B2-20",
+    "cefr_level": "B2",
+    "functional_cluster": "analysis_deduction",
+    "communicative_function": "Sintetizar, concluir y estructurar un argumento completo con cohesión",
+    "target_grammar": "Cohesive Devices & Discourse Markers (Consequently, Taking everything into account, That being said)",
+    "spiral_recycling": "Conectores básicos (So, Because, Finally) -> cierre estructurado tipo B2/IELTS",
+    "core_vocabulary_tier": "Verbos y frases de síntesis (summarize, pinpoint, boil down to, wrap up)",
+    "thematic_domain": "Cierre de presentaciones, entrevistas ejecutivas o debates finales"
+  }
+]

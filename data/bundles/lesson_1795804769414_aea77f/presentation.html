@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deducing Past Causes with Confidence — Presentation Deck</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --card-inner: #0f172a;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; line-height: 1.6; }
+    
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; flex-direction: column; gap: 0.2rem; }
+    .brand-top { display: flex; align-items: center; gap: 0.65rem; }
+    .badge-code { background: var(--primary); color: white; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.8rem; letter-spacing: 0.05em; }
+    .lesson-title { font-size: 1.15rem; font-weight: 700; color: var(--text); }
+    .lesson-subtitle { font-size: 0.84rem; color: var(--muted); }
+    
+    .nav-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.4rem 0.85rem;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--primary); background: rgba(59, 130, 246, 0.08); }
+    .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35); }
+
+    main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2.25rem 1.5rem; }
+    .slide-stage { display: none; width: 100%; max-width: 960px; animation: fadeIn 0.25s ease; }
+    .slide-stage.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .deck-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.25rem;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .stage-pill { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #c4b5fd; background: rgba(139, 92, 246, 0.18); border: 1px solid rgba(139, 92, 246, 0.3); padding: 0.25rem 0.65rem; border-radius: 6px; margin-bottom: 0.75rem; }
+    .stage-title { font-size: 1.55rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--text); }
+    .stage-desc { font-size: 0.96rem; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.6; }
+
+    /* Stage 1: Contrast Pairs & Guided Discovery */
+    .pairs-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+    .pair-card {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .pair-line { display: flex; align-items: flex-start; gap: 0.85rem; font-size: 1.02rem; }
+    .pair-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      min-width: 90px;
+      text-align: center;
+      margin-top: 0.15rem;
+    }
+    .pair-label.std { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
+    .pair-label.foc { background: rgba(59, 130, 246, 0.25); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
+    .pair-text.foc { font-weight: 600; color: #f8fafc; }
+
+    .discovery-box {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fef3c7;
+      border-radius: 10px;
+      padding: 1.25rem 1.35rem;
+      margin-bottom: 1.5rem;
+    }
+    .discovery-title { font-size: 0.95rem; font-weight: 700; color: #fbbf24; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem; }
+    .discovery-list { padding-left: 1.35rem; font-size: 0.95rem; line-height: 1.6; color: #fde68a; }
+
+    .btn-reveal-takeaway {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+    }
+    .btn-reveal-takeaway:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4); }
+
+    .takeaway-content {
+      display: none;
+      margin-top: 1.5rem;
+      padding: 1.5rem;
+      background: var(--card-inner);
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      border-radius: 12px;
+      animation: fadeIn 0.3s ease;
+    }
+    .unlocks-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; margin-top: 1rem; }
+    .unlock-item { background: rgba(30, 41, 59, 0.6); padding: 0.85rem 1.1rem; border-radius: 8px; border-left: 4px solid var(--primary); font-size: 0.92rem; }
+    .unlock-item.gold { border-left-color: #fbbf24; }
+    .unlock-item.watch { border-left-color: #f87171; }
+    .formula-badge { background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(139, 92, 246, 0.15)); border: 1px solid var(--accent); padding: 0.85rem 1.15rem; border-radius: 8px; text-align: center; font-size: 1.05rem; font-weight: 700; color: #c4b5fd; margin-top: 1.15rem; }
+
+    /* Stage 2: Navigable Practice Cards */
+    .s2-nav-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
+    .s2-stepper { display: flex; gap: 0.4rem; align-items: center; }
+    .s2-dot { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-inner); color: var(--muted); font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
+    .s2-dot.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .s2-toggle-view { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 0.35rem 0.75rem; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .s2-toggle-view:hover { color: var(--text); border-color: var(--primary); }
+
+    .s2-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; }
+    .s2-card.card-hidden { display: none; }
+    .s2-prompt { font-size: 1.1rem; font-weight: 600; margin-bottom: 1.15rem; color: #f8fafc; }
+    .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.65rem; margin-bottom: 1rem; }
+    .option-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+    }
+    .option-btn:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.08); }
+    .option-btn.correct { background: rgba(16, 185, 129, 0.25); border-color: var(--success); color: #6ee7b7; font-weight: 600; }
+    .option-btn.wrong { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fca5a5; }
+    .reveal-ans-btn { background: transparent; border: 1px dashed var(--muted); color: var(--muted); font-size: 0.8rem; padding: 0.35rem 0.75rem; border-radius: 5px; cursor: pointer; transition: all 0.2s; }
+    .reveal-ans-btn:hover { border-color: #93c5fd; color: #93c5fd; }
+    .ans-box { display: none; margin-top: 0.75rem; font-size: 0.88rem; color: #6ee7b7; padding: 0.75rem 1rem; background: rgba(16, 185, 129, 0.12); border-radius: 6px; border-left: 3px solid var(--success); line-height: 1.5; }
+
+    .s2-card-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+    .card-nav-btn { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.45rem 1rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .card-nav-btn:hover:not(:disabled) { background: var(--primary); border-color: var(--primary); }
+    .card-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Stage 3: Applied Situations */
+    .roleplay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: 1rem; }
+    @media (max-width: 768px) { .roleplay-grid { grid-template-columns: 1fr; } }
+    .role-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
+    .role-title { font-size: 1.15rem; font-weight: 700; color: #93c5fd; }
+    .role-context { font-size: 0.92rem; color: var(--muted); line-height: 1.5; }
+    .role-prompt { font-size: 0.92rem; color: #fde68a; background: rgba(245, 158, 11, 0.1); padding: 0.65rem 0.85rem; border-radius: 6px; }
+    .role-details { font-size: 0.88rem; line-height: 1.5; color: #e2e8f0; }
+    .role-details strong { color: #cbd5e1; }
+    .keywords-badge { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+    .kw-tag { background: rgba(139, 92, 246, 0.2); color: #d8b4fe; font-size: 0.78rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 5px; }
+
+    /* Stage 4: Free Production */
+    .case-box { background: rgba(59, 130, 246, 0.08); border: 1px solid var(--primary); padding: 1.5rem; border-radius: 12px; margin-bottom: 1.5rem; font-size: 1.05rem; line-height: 1.6; }
+    .directives-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.75rem; color: #93c5fd; }
+    .directives-list { padding-left: 1.35rem; font-size: 1rem; color: var(--text); line-height: 1.7; }
+
+    /* Reading & Dialogue */
+    .reading-box { background: var(--card-inner); padding: 1.5rem; border-radius: 10px; line-height: 1.7; font-size: 1rem; margin-bottom: 1.5rem; border: 1px solid var(--border); }
+    .dialogue-box { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; background: var(--card-inner); padding: 1.25rem; border-radius: 10px; border: 1px solid var(--border); }
+    .dialogue-row { display: flex; gap: 0.85rem; font-size: 0.98rem; line-height: 1.5; }
+    .speaker-name { font-weight: 700; color: #93c5fd; min-width: 85px; }
+    .emotion-cue { font-size: 0.8rem; color: #fbbf24; font-style: italic; min-width: 95px; }
+
+    footer {
+      background: var(--card-bg);
+      border-top: 1px solid var(--border);
+      padding: 0.85rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .footer-btn { background: var(--card-inner); border: 1px solid var(--border); color: var(--text); padding: 0.45rem 1.15rem; border-radius: 7px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .footer-btn:hover { background: var(--primary); border-color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-top">
+        <span class="badge-code">B2-02</span>
+        <span class="lesson-title">Deducing Past Causes with Confidence</span>
+      </div>
+      <span class="lesson-subtitle">Learn how to look at evidence from past incidents and explain what probably happened, might have happened, or was completely impossible.</span>
+    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-target="stage-1">1. Discovery</button>
+      <button class="tab-btn" data-target="stage-reading">Reading</button>
+      <button class="tab-btn" data-target="stage-listening">Listening</button>
+      <button class="tab-btn" data-target="stage-2">2. Controlled</button>
+      <button class="tab-btn" data-target="stage-3">3. Semi-Controlled</button>
+      <button class="tab-btn" data-target="stage-4">4. Free Production</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ETAPA 1: GUIDED DISCOVERY -->
+    <section id="stage-1" class="slide-stage active">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 1 • Guided Discovery</span>
+        <h2 class="stage-title">Deducing Past Causes with Confidence</h2>
+        <p class="stage-desc">Imagine an important online training session had zero attendees yesterday. You and your colleague are checking the system logs to discover what went wrong.</p>
+
+        <!-- Parte A: 2 Pares Contrastados -->
+        <div class="pairs-grid">
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">Maybe the invite link was broken, but I am not completely sure.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">With Focus</span>
+                <span class="pair-text foc">"The invite link might have been broken, or someone forgot to publish it."</span>
+              </div>
+            </div>
+          
+            <div class="pair-card">
+              <div class="pair-line">
+                <span class="pair-label std">Standard</span>
+                <span class="pair-text">I am 100% sure the attendees did not ignore us, because fifty people confirmed.</span>
+              </div>
+              <div class="pair-line">
+                <span class="pair-label foc">With Focus</span>
+                <span class="pair-text foc">"The attendees can&#039;t have ignored us; fifty people confirmed in the morning."</span>
+              </div>
+            </div>
+          
+        </div>
+
+        <!-- Preguntas de Observación Guiada -->
+        <div class="discovery-box">
+          <div class="discovery-title">🤔 Guided Discovery (Notice &amp; Discuss with your teacher):</div>
+          <ol class="discovery-list">
+            <li>Look at the focused sentences. What helper words appear right before &#039;have&#039; and the action verb?</li><li>Which sentence expresses that something is logically certain, and which one shows it was completely impossible?</li>
+          </ol>
+        </div>
+
+        <!-- Parte B: Revelación interactiva -->
+        <button class="btn-reveal-takeaway" id="btn-toggle-takeaway" onclick="toggleTakeaway()">
+          💡 Show Pattern &amp; Key Takeaway
+        </button>
+
+        <div class="takeaway-content" id="box-takeaway">
+          <h3 style="font-size: 1.1rem; color: #93c5fd; margin-bottom: 0.5rem;">How it works:</h3>
+          <p style="font-size: 0.95rem; line-height: 1.6; color: #e2e8f0; margin-bottom: 1rem;">
+            How it works: We use these modals to make logical deductions about the past based on current evidence. Use &#039;must have + past participle&#039; when the evidence points to one clear answer. Use &#039;can&#039;t have + past participle&#039; when evidence proves something was impossible. Use &#039;might have / could have + past participle&#039; when something is just one possible explanation among others.
+          </p>
+
+          <div class="unlocks-grid">
+            <div class="unlock-item">
+              <strong style="color: #93c5fd;">⚡ Triggers:</strong> Looking at unexpected past outcomes, reviewing logs, discussing project failures, or answering &#039;Why did this happen?&#039;
+            </div>
+            <div class="unlock-item gold">
+              <strong style="color: #fbbf24;">⭐ Golden Rule:</strong> Always use &#039;have&#039; plus the past participle after the modal (never use &#039;had&#039; or the present form).
+            </div>
+            <div class="unlock-item watch">
+              <strong style="color: #fca5a5;">⚠️ Watch Out:</strong> To express past impossibility, use &#039;can&#039;t have&#039; or &#039;couldn&#039;t have&#039;. Do NOT use &#039;mustn&#039;t have&#039; to mean impossible.
+            </div>
+          </div>
+
+          <div class="formula-badge">
+            📐 Subject + must / might / can&#039;t + have + past participle (3rd form)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- OPTIONAL READING -->
+    
+    <section id="stage-reading" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Optional Module • In-Context Reading</span>
+        <h2 class="stage-title">Incident Post-Mortem: Virtual Workshop Outage</h2>
+        <div class="reading-box">
+          Yesterday at 09:00, our regional development workshop crashed five minutes after launch. Initial feedback suggested user error, but our technical review revealed that participants can&#039;t have entered incorrect passwords simultaneously. System logs show that traffic spiked by 400% precisely at 08:58, which overwhelmed the server. The automated scaling system might have failed to deploy backup servers due to an expired security token from last week. Consequently, we can rule out external hacking attempts. The engineering team overlooked the token renewal date during Monday&#039;s maintenance window. Moving forward, automated alerts will prevent similar incidents.
+        </div>
+        <h4 style="color: #93c5fd; margin-bottom: 0.65rem; font-size: 1.05rem;">Analysis Questions:</h4>
+        <ol style="padding-left: 1.35rem; font-size: 0.95rem; color: var(--muted); line-height: 1.6;">
+          <li>Why is the theory of user error impossible according to the text?</li><li>What is identified as the probable root cause of the backup failure?</li>
+        </ol>
+      </div>
+    </section>
+    
+
+    <!-- OPTIONAL LISTENING -->
+    
+    <section id="stage-listening" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Optional Module • Audio &amp; Expressive Dialogue</span>
+        <h2 class="stage-title">Debriefing the Conference Glitch</h2>
+        <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem;">Two education leads analyze why an interactive literature session ended abruptly.</p>
+        
+        <div class="dialogue-box">
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Elena</span>
+              <span class="emotion-cue">[concerned]</span>
+              <span>"The entire stream froze right when Clauder started the musical analysis. Did someone unplug the router?"</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Marcus</span>
+              <span class="emotion-cue">[skeptical]</span>
+              <span>"They can&#039;t have unplugged it; the tech booth is locked during live sessions."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Elena</span>
+              <span class="emotion-cue">[thoughtful]</span>
+              <span>"Then the streaming software might have crashed under the high-definition audio feed."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Marcus</span>
+              <span class="emotion-cue">[diplomatic]</span>
+              <span>"That&#039;s possible, but the local recording saved without issues. The network provider must have had a regional blackout."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Elena</span>
+              <span class="emotion-cue">[relieved]</span>
+              <span>"That makes sense. We can rule out human error on our stage, at least."</span>
+            </div>
+          
+            <div class="dialogue-row">
+              <span class="speaker-name">Marcus</span>
+              <span class="emotion-cue">[confident]</span>
+              <span>"Exactly. Let&#039;s send a polite update to the attendees explaining what must have happened."</span>
+            </div>
+          
+        </div>
+
+        <div style="margin-top: 1.25rem;">
+          <h4 style="color: #93c5fd; font-size: 0.95rem; margin-bottom: 0.45rem;">Follow-up Discussion:</h4>
+          <ul style="padding-left: 1.35rem; font-size: 0.9rem; color: var(--muted); line-height: 1.6;">
+            <li>What potential cause did Marcus rule out immediately, and why?</li><li>Which explanation does Marcus believe is the most probable root cause?</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    
+
+    <!-- ETAPA 2: CONTROLLED PRACTICE (CARDS) -->
+    <section id="stage-2" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 2 • Controlled Practice</span>
+        <h2 class="stage-title">Pattern Automation &amp; Accuracy</h2>
+        <p class="stage-desc">5 quick items to build spontaneous recall. Test your intuition before revealing the answer.</p>
+
+        <div class="s2-nav-header">
+          <div class="s2-stepper" id="s2-stepper">
+            
+              <button class="s2-dot active" onclick="goToS2Card(0)">1</button>
+            
+              <button class="s2-dot " onclick="goToS2Card(1)">2</button>
+            
+              <button class="s2-dot " onclick="goToS2Card(2)">3</button>
+            
+              <button class="s2-dot " onclick="goToS2Card(3)">4</button>
+            
+              <button class="s2-dot " onclick="goToS2Card(4)">5</button>
+            
+          </div>
+          <button class="s2-toggle-view" id="btn-toggle-s2-view" onclick="toggleS2ViewMode()">View All at Once</button>
+        </div>
+
+        <div class="s2-cards-container" id="s2-cards-container">
+          
+            <div class="s2-card " data-idx="0">
+              <div class="s2-prompt">1. The room was locked and the alarm was active. The intruder ___ through the front door.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">can&#039;t have entered</button>
+                  
+                    <button class="option-btn" data-correct="false">must have entered</button>
+                  
+                    <button class="option-btn" data-correct="false">might enter</button>
+                  
+                </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem;">
+                <button class="reveal-ans-btn" onclick="toggleAnswer('ans-0')">👁️ Reveal Answer &amp; Note</button>
+                <span style="font-size: 0.78rem; color: var(--muted);">Item 1 of 5</span>
+              </div>
+              <div class="ans-box" id="ans-0">
+                <strong>Answer:</strong> can&#039;t have entered<br>
+                <span>Because the door was locked and the alarm active, it was logically impossible for someone to enter that way.</span>
+              </div>
+            </div>
+          
+            <div class="s2-card card-hidden" data-idx="1">
+              <div class="s2-prompt">2. The participants said they waited 20 minutes, but the host never arrived. The host ___ an emergency.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">must have had</button>
+                  
+                    <button class="option-btn" data-correct="false">can&#039;t have had</button>
+                  
+                    <button class="option-btn" data-correct="false">must had</button>
+                  
+                </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem;">
+                <button class="reveal-ans-btn" onclick="toggleAnswer('ans-1')">👁️ Reveal Answer &amp; Note</button>
+                <span style="font-size: 0.78rem; color: var(--muted);">Item 2 of 5</span>
+              </div>
+              <div class="ans-box" id="ans-1">
+                <strong>Answer:</strong> must have had<br>
+                <span>We use &#039;must have + past participle&#039; to show a logical conclusion based on strong evidence.</span>
+              </div>
+            </div>
+          
+            <div class="s2-card card-hidden" data-idx="2">
+              <div class="s2-prompt">3. Rewrite using a modal: &#039;It is possible that the team overlooked the updated deadline in the email.&#039;</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">The team might have overlooked the updated deadline in the email.</button>
+                  
+                    <button class="option-btn" data-correct="false">The team can&#039;t have overlooked the updated deadline in the email.</button>
+                  
+                    <button class="option-btn" data-correct="false">The team must overlook the updated deadline in the email.</button>
+                  
+                </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem;">
+                <button class="reveal-ans-btn" onclick="toggleAnswer('ans-2')">👁️ Reveal Answer &amp; Note</button>
+                <span style="font-size: 0.78rem; color: var(--muted);">Item 3 of 5</span>
+              </div>
+              <div class="ans-box" id="ans-2">
+                <strong>Answer:</strong> The team might have overlooked the updated deadline in the email.<br>
+                <span>&#039;Might have overlooked&#039; expresses that this was a possible cause among others.</span>
+              </div>
+            </div>
+          
+            <div class="s2-card card-hidden" data-idx="3">
+              <div class="s2-prompt">4. Spot the error: &#039;Sarah was on annual leave without her laptop, so she mustn&#039;t have approved the budget changes.&#039;</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">Change &#039;mustn&#039;t have approved&#039; to &#039;can&#039;t have approved&#039;</button>
+                  
+                    <button class="option-btn" data-correct="false">Change &#039;mustn&#039;t have approved&#039; to &#039;might have approved&#039;</button>
+                  
+                    <button class="option-btn" data-correct="false">Change &#039;was on&#039; to &#039;had been on&#039;</button>
+                  
+                </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem;">
+                <button class="reveal-ans-btn" onclick="toggleAnswer('ans-3')">👁️ Reveal Answer &amp; Note</button>
+                <span style="font-size: 0.78rem; color: var(--muted);">Item 4 of 5</span>
+              </div>
+              <div class="ans-box" id="ans-3">
+                <strong>Answer:</strong> Change &#039;mustn&#039;t have approved&#039; to &#039;can&#039;t have approved&#039;<br>
+                <span>In English, we say &#039;can&#039;t have&#039; (not &#039;mustn&#039;t have&#039;) when evidence shows something was impossible.</span>
+              </div>
+            </div>
+          
+            <div class="s2-card card-hidden" data-idx="4">
+              <div class="s2-prompt">5. We checked the network cables and they work perfectly. We can ___ hardware failure as the root cause.</div>
+              
+                <div class="options-grid">
+                  
+                    <button class="option-btn" data-correct="true">rule out</button>
+                  
+                    <button class="option-btn" data-correct="false">look into</button>
+                  
+                    <button class="option-btn" data-correct="false">bring up</button>
+                  
+                </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem;">
+                <button class="reveal-ans-btn" onclick="toggleAnswer('ans-4')">👁️ Reveal Answer &amp; Note</button>
+                <span style="font-size: 0.78rem; color: var(--muted);">Item 5 of 5</span>
+              </div>
+              <div class="ans-box" id="ans-4">
+                <strong>Answer:</strong> rule out<br>
+                <span>&#039;Rule out&#039; is the natural collocation meaning to eliminate a possibility after examining evidence.</span>
+              </div>
+            </div>
+          
+        </div>
+
+        <div class="s2-card-controls" id="s2-card-controls">
+          <button class="card-nav-btn" id="s2-prev-btn" onclick="navS2Card(-1)" disabled>← Previous Item</button>
+          <button class="card-nav-btn" id="s2-next-btn" onclick="navS2Card(1)">Next Item →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ETAPA 3: SEMI-CONTROLLED (NO TIMERS) -->
+    <section id="stage-3" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 3 • Semi-Controlled Practice</span>
+        <h2 class="stage-title">Applied Situations &amp; Role-Plays</h2>
+        <p class="stage-desc">Use the target structure and key expressions naturally in these two realistic workplace scenarios.</p>
+        
+        <div class="roleplay-grid">
+          
+            <div class="role-card">
+              <div>
+                <div class="role-title">The Masterclass Attendance Mystery</div>
+                <p class="role-context" style="margin-top: 0.4rem;">You scheduled an exclusive professional storytelling seminar for educators, but only 2 out of 40 registered teachers logged in.</p>
+                <p class="role-prompt" style="margin-top: 0.65rem;">Debrief with the program coordinator. Speculate on causes, evaluate calendar invites, time zones, and email filters, and rule out at least one possibility.</p>
+              </div>
+
+              <div class="role-details">
+                <p style="margin-bottom: 0.35rem;"><strong>Role A:</strong> Lead Instructor / Facilitator (analyzing the problem and challenging assumptions)</p>
+                <p style="margin-bottom: 0.5rem;"><strong>Role B:</strong> Program Coordinator (providing data, calendar logs, and email metrics)</p>
+                <div style="border-top: 1px solid var(--border); padding-top: 0.65rem; font-size: 0.82rem; color: #93c5fd;">
+                  <strong>Target Structure:</strong> must have / might have / can&#039;t have + past participle
+                </div>
+                <div class="keywords-badge">
+                  <span class="kw-tag">root cause</span><span class="kw-tag">rule out</span><span class="kw-tag">overlook</span>
+                </div>
+              </div>
+            </div>
+          
+            <div class="role-card">
+              <div>
+                <div class="role-title">The Audio &amp; Acoustic Disaster</div>
+                <p class="role-context" style="margin-top: 0.4rem;">During a high-stakes pedagogical showcase with live music examples, the audio feed suddenly dropped into harsh static for 15 minutes.</p>
+                <p class="role-prompt" style="margin-top: 0.65rem;">Investigate what caused the glitch with the sound engineer. Decide whether it was a software update, microphone failure, or bandwidth drop.</p>
+              </div>
+
+              <div class="role-details">
+                <p style="margin-bottom: 0.35rem;"><strong>Role A:</strong> Pedagogical Presenter (explaining what happened on screen and asking sharp questions)</p>
+                <p style="margin-bottom: 0.5rem;"><strong>Role B:</strong> Sound &amp; Media Engineer (defending equipment checks and offering technical deductions)</p>
+                <div style="border-top: 1px solid var(--border); padding-top: 0.65rem; font-size: 0.82rem; color: #93c5fd;">
+                  <strong>Target Structure:</strong> could have / must have / can&#039;t have + past participle
+                </div>
+                <div class="keywords-badge">
+                  <span class="kw-tag">evidence</span><span class="kw-tag">rule out</span><span class="kw-tag">glitch</span>
+                </div>
+              </div>
+            </div>
+          
+        </div>
+      </div>
+    </section>
+
+    <!-- ETAPA 4: FREE PRODUCTION (NO TEACHER DEBRIEF ON STUDENT VIEW) -->
+    <section id="stage-4" class="slide-stage">
+      <div class="deck-card">
+        <span class="stage-pill">Stage 4 • Free Production</span>
+        <h2 class="stage-title">Open Workplace Discussion</h2>
+        
+        <div class="case-box">
+          A flagship creative project unexpectedly missed its delivery milestone by two weeks, creating friction between senior management and the design team. The post-mortem meeting has just started.
+        </div>
+
+        <h3 class="directives-title">Discussion Triggers:</h3>
+        <ol class="directives-list">
+          <li>Analyze three possible reasons why the milestone was missed, weighing the likelihood of each one using deduction modals.</li><li>Identify the true root cause, rule out unlikely excuses, and agree on what the team must change for the next release.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="footer-btn" id="prev-btn">← Previous Stage</button>
+    <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="slide-indicator">Stage 1 of 4</span>
+    <button class="footer-btn" id="next-btn">Next Stage →</button>
+  </footer>
+
+  <script>
+    // Stage Navigation
+    const stages = Array.from(document.querySelectorAll('.slide-stage'));
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+    let currentIdx = 0;
+
+    function goToStage(idx) {
+      if (idx < 0 || idx >= stages.length) return;
+      stages.forEach((s, i) => s.classList.toggle('active', i === idx));
+      tabBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+      currentIdx = idx;
+      document.getElementById('slide-indicator').textContent = 'Stage ' + (idx + 1) + ' of ' + stages.length;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    tabBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => goToStage(idx));
+    });
+
+    document.getElementById('prev-btn').addEventListener('click', () => goToStage(currentIdx - 1));
+    document.getElementById('next-btn').addEventListener('click', () => goToStage(currentIdx + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') goToStage(currentIdx + 1);
+      if (e.key === 'ArrowLeft') goToStage(currentIdx - 1);
+    });
+
+    // Stage 1 Takeaway Toggle
+    function toggleTakeaway() {
+      const box = document.getElementById('box-takeaway');
+      const btn = document.getElementById('btn-toggle-takeaway');
+      if (box.style.display === 'block') {
+        box.style.display = 'none';
+        btn.innerHTML = '💡 Show Pattern &amp; Key Takeaway';
+      } else {
+        box.style.display = 'block';
+        btn.innerHTML = '🙈 Hide Pattern &amp; Key Takeaway';
+      }
+    }
+
+    // Stage 2 Practice Cards Logic
+    let currentS2Card = 0;
+    let s2ViewAll = false;
+    const s2Cards = Array.from(document.querySelectorAll('.s2-card'));
+    const s2Dots = Array.from(document.querySelectorAll('.s2-dot'));
+
+    function updateS2CardsUI() {
+      if (s2ViewAll) {
+        s2Cards.forEach(c => c.classList.remove('card-hidden'));
+        document.getElementById('s2-card-controls').style.display = 'none';
+        s2Dots.forEach(d => d.classList.remove('active'));
+      } else {
+        document.getElementById('s2-card-controls').style.display = 'flex';
+        s2Cards.forEach((c, i) => c.classList.toggle('card-hidden', i !== currentS2Card));
+        s2Dots.forEach((d, i) => d.classList.toggle('active', i === currentS2Card));
+        document.getElementById('s2-prev-btn').disabled = currentS2Card === 0;
+        document.getElementById('s2-next-btn').disabled = currentS2Card === s2Cards.length - 1;
+      }
+    }
+
+    function goToS2Card(idx) {
+      if (idx < 0 || idx >= s2Cards.length) return;
+      currentS2Card = idx;
+      if (s2ViewAll) {
+        toggleS2ViewMode();
+      } else {
+        updateS2CardsUI();
+      }
+    }
+
+    function navS2Card(delta) {
+      goToS2Card(currentS2Card + delta);
+    }
+
+    function toggleS2ViewMode() {
+      s2ViewAll = !s2ViewAll;
+      const btn = document.getElementById('btn-toggle-s2-view');
+      btn.textContent = s2ViewAll ? 'Card by Card View' : 'View All at Once';
+      updateS2CardsUI();
+    }
+
+    // Interactive Option Selection
+    document.querySelectorAll('.option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isCorrect = btn.dataset.correct === 'true';
+        btn.classList.add(isCorrect ? 'correct' : 'wrong');
+      });
+    });
+
+    function toggleAnswer(id) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    }
+  </script>
+</body>
+</html>

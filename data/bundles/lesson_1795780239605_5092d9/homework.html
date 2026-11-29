@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>B2-02 — Interactive Homework &amp; Summary</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #1e293b;
+      --primary: #3b82f6;
+      --accent: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 2rem 1rem; line-height: 1.5; }
+    .container { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.75rem; }
+
+    .header-card {
+      background: linear-gradient(135deg, #1e293b, #283548);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .badge-m { font-size: 0.9rem; font-weight: 700; background: var(--primary); color: white; padding: 0.25rem 0.65rem; border-radius: 6px; }
+    .badge-level { font-size: 0.8rem; font-weight: 600; background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid var(--accent); padding: 0.2rem 0.5rem; border-radius: 4px; }
+    
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.75rem;
+    }
+    .section-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; color: var(--text); }
+
+    /* Summary */
+    .rule-box { background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--primary); padding: 1rem 1.25rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.95rem; }
+    .mistake-box { background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); padding: 0.85rem 1.25rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.9rem; color: #fca5a5; }
+    
+    .vocab-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.88rem; }
+    .vocab-table th, .vocab-table td { padding: 0.65rem 0.85rem; border: 1px solid var(--border); text-align: left; }
+    .vocab-table th { background: rgba(15, 23, 42, 0.6); color: #cbd5e1; font-weight: 600; }
+    .vocab-term { font-weight: 700; color: #93c5fd; }
+
+    /* Interactive Quiz */
+    .quiz-item { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); border-radius: 8px; padding: 1.1rem; margin-bottom: 1rem; }
+    .quiz-prompt { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.75rem; }
+    .quiz-options { display: flex; flex-direction: column; gap: 0.4rem; }
+    .quiz-label {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .quiz-label:hover { border-color: var(--primary); }
+    .feedback-note { margin-top: 0.5rem; font-size: 0.82rem; display: none; padding: 0.4rem 0.6rem; border-radius: 4px; }
+    
+    .btn-check-all {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 0.5rem;
+    }
+    .score-banner { display: none; margin-top: 1rem; padding: 1rem; border-radius: 8px; font-weight: 700; font-size: 1.1rem; text-align: center; }
+
+    /* Speaking Prompts */
+    .speaking-card {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(30, 41, 59, 0.9));
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    .prompt-box { background: rgba(15, 23, 42, 0.7); border-left: 4px solid var(--accent); padding: 0.85rem 1.1rem; border-radius: 6px; margin-bottom: 0.65rem; font-size: 0.95rem; color: #f1f5f9; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    
+    <!-- HEADER -->
+    <div class="header-card">
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+          <span class="badge-m">B2-02</span>
+          <span class="badge-level">B2</span>
+        </div>
+        <h1 style="font-size: 1.35rem; font-weight: 800;">B2-02: Especular sobre causas y deducir hechos pasados</h1>
+        <p style="font-size: 0.85rem; color: var(--muted);">Assigned to: <strong>Carlos Méndez</strong></p>
+      </div>
+      <div style="text-align: right; font-size: 0.8rem; color: var(--muted);">
+        Self-Contained All-in-One Sheet<br>
+        <em>No internet or login required</em>
+      </div>
+    </div>
+
+    <!-- 1. GRAMMAR & VOCABULARY SUMMARY -->
+    <div class="section-card">
+      <h2 class="section-title">⚡ 1. 30-Second Grammar &amp; Vocabulary Summary</h2>
+      
+      <div class="rule-box">
+        <strong>Rule in 30 Seconds:</strong><br>
+        Mastering Modals of deduction in the past (must have, might have, can&#039;t have + pp): Enables crisp, authoritative communication by framing actions accurately across time and stance without unnecessary fluff.
+      </div>
+
+      <div style="margin-bottom: 1rem; font-size: 0.9rem;">
+        <strong style="color: #93c5fd;">Real-World Model Examples:</strong>
+        <ul style="padding-left: 1.25rem; margin-top: 0.25rem; color: #cbd5e1;">
+          <li>"We have consistently exceeded performance benchmarks since adopting the revised framework."</li><li>"Had the team been informed earlier, the contingency budget would have been deployed immediately."</li>
+        </ul>
+      </div>
+
+      
+      <div class="mistake-box">
+        <strong>⚠️ Common Pitfall to Avoid:</strong> Avoid using simple past when the impact directly affects current operations, or mixing conditionals inconsistently.
+      </div>
+      
+
+      <h3 style="font-size: 1rem; margin-top: 1.25rem; color: #cbd5e1;">Key Expressions &amp; Collocations (Day's Deck):</h3>
+      <table class="vocab-table">
+        <thead>
+          <tr>
+            <th>Expression / Phrasal Verb</th>
+            <th>Meaning</th>
+            <th>In Context</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td class="vocab-term">streamline processes</td>
+              <td>To make an operational system simpler and more effective</td>
+              <td style="color: #cbd5e1;"><em>"We streamlined our feedback loops to cut delivery times."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">mitigate risks</td>
+              <td>To reduce the severity or likelihood of adverse events</td>
+              <td style="color: #cbd5e1;"><em>"Leadership took swift action to mitigate supply chain risks."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">hinge on</td>
+              <td>To depend entirely on a particular factor</td>
+              <td style="color: #cbd5e1;"><em>"The deal hinges on securing executive board approval."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">trade-off</td>
+              <td>A balance achieved between two desirable but incompatible features</td>
+              <td style="color: #cbd5e1;"><em>"There is always a trade-off between absolute speed and code quality."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">push back</td>
+              <td>To postpone an event or oppose a suggestion diplomatically</td>
+              <td style="color: #cbd5e1;"><em>"We had to push back the release date by one week."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">bottleneck</td>
+              <td>A stage that delays or slows down progress in a process</td>
+              <td style="color: #cbd5e1;"><em>"Manual code reviews created a temporary bottleneck."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">in hindsight</td>
+              <td>Looking back with the advantage of knowledge gained later</td>
+              <td style="color: #cbd5e1;"><em>"In hindsight, we should have allocated more testing resources."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">bring to the table</td>
+              <td>To provide a unique asset or skill to a discussion</td>
+              <td style="color: #cbd5e1;"><em>"Both partners bring deep domain expertise to the table."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">feasible option</td>
+              <td>A realistic and achievable course of action</td>
+              <td style="color: #cbd5e1;"><em>"Phasing rollout milestones is the most feasible option."</em></td>
+            </tr>
+          
+            <tr>
+              <td class="vocab-term">touch base</td>
+              <td>To make brief contact with someone to ensure alignment</td>
+              <td style="color: #cbd5e1;"><em>"Let&#039;s touch base tomorrow morning before the client demo."</em></td>
+            </tr>
+          
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2. INTERACTIVE HOMEWORK EXERCISES -->
+    <div class="section-card">
+      <h2 class="section-title">✍️ 2. Interactive Self-Checking Practice</h2>
+      <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 1.25rem;">
+        Solve the exercises below. Click "Check Answers" at the bottom to verify your score and explanations immediately.
+      </p>
+
+      <form id="hw-form">
+        
+          <div class="quiz-item" data-id="0" data-correct="will have completed">
+            <div class="quiz-prompt">1. By next quarter, our engineering department ___ (complete) the infrastructure migration.</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_0" value="will complete">
+                  <span>will complete</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_0" value="will have completed">
+                  <span>will have completed</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_0" value="is completing">
+                  <span>is completing</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_0"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="1" data-correct="I am inclined to suggest conducting an initial pilot before full rollout.">
+            <div class="quiz-prompt">2. Select the sentence that uses hedging correctly to express a tentative recommendation:</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_1" value="You must immediately overhaul the entire database.">
+                  <span>You must immediately overhaul the entire database.</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_1" value="I am inclined to suggest conducting an initial pilot before full rollout.">
+                  <span>I am inclined to suggest conducting an initial pilot before full rollout.</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_1" value="The current setup is completely useless.">
+                  <span>The current setup is completely useless.</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_1"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="2" data-correct="to take">
+            <div class="quiz-prompt">3. The new compliance guidelines are expected ___ (take) effect across all branches next month.</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_2" value="taking">
+                  <span>taking</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_2" value="to take">
+                  <span>to take</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_2" value="have taken">
+                  <span>have taken</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_2"></div>
+          </div>
+        
+          <div class="quiz-item" data-id="3" data-correct="A strategic trade-off">
+            <div class="quiz-prompt">4. Which collocation best describes balancing speed with accuracy?</div>
+            <div class="quiz-options">
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_3" value="A loose bottleneck">
+                  <span>A loose bottleneck</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_3" value="A strategic trade-off">
+                  <span>A strategic trade-off</span>
+                </label>
+              
+                <label class="quiz-label">
+                  <input type="radio" name="q_3" value="A blunt pushback">
+                  <span>A blunt pushback</span>
+                </label>
+              
+            </div>
+            <div class="feedback-note" id="feedback_3"></div>
+          </div>
+        
+
+        <button type="button" class="btn-check-all" id="btn-grade">Check My Answers</button>
+      </form>
+
+      <div class="score-banner" id="score-banner"></div>
+
+      <!-- PROMPT DE PRODUCCIÓN -->
+      
+      <div style="margin-top: 1.5rem; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border); padding: 1.25rem; border-radius: 8px;">
+        <h4 style="color: #fde68a; margin-bottom: 0.35rem;">🎙️ 60-Second Production Prompt:</h4>
+        <p style="font-size: 0.92rem; color: #e2e8f0;">Record a 60-second voice note or write a 4-sentence brief summarizing a recent project challenge you handled, using at least 2 target collocations and 1 target grammar structure.</p>
+      </div>
+      
+    </div>
+
+    <!-- 3. ORAL SPEAKING PROMPTS -->
+    <div class="speaking-card">
+      <h2 style="font-size: 1.2rem; font-weight: 700; color: #d8b4fe; margin-bottom: 0.5rem;">
+        🎙️ 3. Cumulative Speaking Bank Prompts (Keep Handy)
+      </h2>
+      <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 1rem;">
+        These questions are stored in your cumulative evaluation bank. Practice them out loud before your periodic oral review:
+      </p>
+
+      
+        <div class="prompt-box">
+          <strong>Question 1:</strong> "How do you typically handle unexpected bottlenecks when collaborating across multidisciplinary teams?"
+        </div>
+      
+        <div class="prompt-box">
+          <strong>Question 2:</strong> "Describe a high-stakes decision where evaluating trade-offs was decisive. What would you do differently in hindsight?"
+        </div>
+      
+        <div class="prompt-box">
+          <strong>Question 3:</strong> "How has your communication strategy evolved when delivering critical feedback to colleagues or clients?"
+        </div>
+      
+    </div>
+
+  </div>
+
+  <script>
+    document.getElementById('btn-grade').addEventListener('click', () => {
+      const items = document.querySelectorAll('.quiz-item');
+      let score = 0;
+
+      items.forEach(item => {
+        const idx = item.dataset.id;
+        const correct = item.dataset.correct;
+        const selected = item.querySelector('input[name="q_' + idx + '"]:checked');
+        const feedbackEl = document.getElementById('feedback_' + idx);
+
+        feedbackEl.style.display = 'block';
+
+        if (selected && selected.value === correct) {
+          score++;
+          feedbackEl.style.background = 'rgba(16, 185, 129, 0.15)';
+          feedbackEl.style.color = '#6ee7b7';
+          feedbackEl.innerHTML = '✔ Correct!';
+        } else {
+          feedbackEl.style.background = 'rgba(239, 68, 68, 0.15)';
+          feedbackEl.style.color = '#fca5a5';
+          feedbackEl.innerHTML = '✘ Correct answer: <strong>' + correct + '</strong>';
+        }
+      });
+
+      const banner = document.getElementById('score-banner');
+      banner.style.display = 'block';
+      const pct = Math.round((score / items.length) * 100);
+      if (pct >= 75) {
+        banner.style.background = 'rgba(16, 185, 129, 0.2)';
+        banner.style.color = '#6ee7b7';
+        banner.innerHTML = '🎉 Excellent Job! ' + score + ' / ' + items.length + ' correct (' + pct + '%)';
+      } else {
+        banner.style.background = 'rgba(245, 158, 11, 0.2)';
+        banner.style.color = '#fde68a';
+        banner.innerHTML = 'Keep practicing: ' + score + ' / ' + items.length + ' correct (' + pct + '%). Review the explanations above.';
+      }
+    });
+  </script>
+</body>
+</html>

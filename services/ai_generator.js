@@ -1,0 +1,1037 @@
+const crypto = require('crypto');
+
+/**
+ * Motor de Generación de Lecciones con IA (Compatible con OpenAI / OpenRouter / Gemini API)
+ * Soporta catálogo atómico de 111 hitos, duración 60 min vs 90 min, banco léxico conocido y 5 etapas.
+ */
+async function generateLessonWithAI({
+  student,
+  milestone,
+  onDemand,
+  duration = 60,
+  newTargetVocab = [],
+  knownVocabPool = [],
+  includeReading = true,
+  includeListening = false
+}) {
+  const apiKey = process.env.API_KEY;
+  const baseUrl = (process.env.API_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
+  const modelName = process.env.MODEL_NAME || 'gpt-4o-mini';
+
+  const sessionDuration = Number(duration) === 90 ? 90 : 60;
+  const is90 = sessionDuration === 90;
+
+  // Datos del objetivo (hito atómico del catálogo maestro vs sesión por demanda)
+  const isCurriculum = !onDemand && milestone;
+  const level = isCurriculum ? (milestone.cefr_level || student.target_cefr_level || 'B2') : (student.target_cefr_level || 'B2');
+  const targetId = isCurriculum ? milestone.milestone_id : 'ON-DEMAND';
+  const bookCode = isCurriculum ? (milestone.book_code || milestone.functional_cluster || 'ELT') : 'ON-DEMAND';
+  const sourceRef = isCurriculum ? (milestone.source_ref || milestone.thematic_domain || '') : (onDemand?.topic || 'Custom Session');
+  const communicativeGoal = isCurriculum
+    ? (milestone.communicative_goal || milestone.communicative_function || '')
+    : (onDemand?.functionDesc || onDemand?.topic || '');
+  const coreFocus = isCurriculum
+    ? (milestone.core_focus || milestone.target_grammar || '')
+    : (onDemand?.grammar || 'Target functional language for the topic');
+  const subPieces = isCurriculum && Array.isArray(milestone.sub_pieces) ? milestone.sub_pieces : [];
+  const outOfScope = isCurriculum && milestone.out_of_scope
+    ? milestone.out_of_scope
+    : 'Avoid overloading with unrelated grammar tenses or academic linguistic jargon.';
+  const vocabSetId = isCurriculum ? (milestone.vocab_set_id || `VS-${targetId}`) : 'VS-ON-DEMAND';
+
+  const closedNewVocab = Array.isArray(newTargetVocab) && newTargetVocab.length
+    ? newTargetVocab
+    : (Array.isArray(milestone?.target_vocab) ? milestone.target_vocab : []);
+
+  const isPair = student.student_type === 'pair';
+  const studentModeDesc = isPair
+    ? 'PAIR OF STUDENTS (2 learners interacting simultaneously; design turns and open talk for two active speakers).'
+    : 'INDIVIDUAL STUDENT (1-on-1 with the teacher acting as conversation partner).';
+
+  const lessonFocus = student.lesson_focus === 'profession' ? 'profession' : 'general';
+  const isProfessionFocus = lessonFocus === 'profession';
+  const rawProfession = (student.profession || '').trim();
+  const rawInterests = (student.interests || '').trim();
+
+  const fossilizedErrors = (student.fossilized_errors || []).join('; ') || 'None specified.';
+  const contextFormats = (isProfessionFocus && rawProfession)
+    ? ['short dialogue', 'short passage', 'everyday scene', 'realistic role exchange', 'short opinion']
+    : ['short dialogue', 'short passage', 'everyday scene', 'short opinion'];
+  const chosenFormat = contextFormats[Math.floor(Math.random() * contextFormats.length)];
+  const isDialogueFormat = ['short dialogue', 'everyday scene', 'realistic role exchange'].includes(chosenFormat);
+
+  // Dimensionamiento explícito según 60 min vs 90 min
+  const practiceCount = is90 ? 10 : 6;
+  const toolkitCheckCount = is90 ? 5 : 4;
+  const guidedTurnsCount = is90 ? 6 : 4;
+  const openTalkCount = is90 ? 4 : 3;
+  const hwCount = is90 ? 6 : 4;
+
+  const durationSpec = is90
+    ? `90-MINUTE SESSION:
+       - Keep the EXACT SAME core_focus, out_of_scope, and closed new_target_vocab pack (do NOT add extra grammar topics).
+       - Stage 1 Context: richer detail (130-170 words or 8-10 dialogue turns) + Speaking Toolkit + ${toolkitCheckCount} Quick Toolkit Check items.
+       - Stage 3 Controlled Practice: EXACTLY ${practiceCount} mixed items (4 multiple_choice, 3 fill_gap, 3 fix_sentence).
+       - Stage 4 Guided Turns: 2 mini-scenarios (${guidedTurnsCount} turns total: 3 turns in Scenario 1, 3 turns in Scenario 2), RAW UNCONJUGATED CUES ONLY.
+       - Stage 5 Open Talk: broader (${openTalkCount} triggers including contrast, debate/stance, or practical application).`
+    : `60-MINUTE SESSION:
+       - Keep the EXACT SAME core_focus, out_of_scope, and closed new_target_vocab pack.
+       - Stage 1 Context: brief & agile (90-120 words or 6-8 dialogue turns) + Speaking Toolkit + ${toolkitCheckCount} Quick Toolkit Check items.
+       - Stage 3 Controlled Practice: compact, EXACTLY ${practiceCount} mixed items (2 multiple_choice, 2 fill_gap, 2 fix_sentence).
+       - Stage 4 Guided Turns: 1 compact block of ${guidedTurnsCount} turns, RAW UNCONJUGATED CUES ONLY.
+       - Stage 5 Open Talk: direct (${openTalkCount} real-life conversation triggers).`;
+
+  const focusRuleText = isProfessionFocus
+    ? `2. PROGRAM FOCUS — ACCORDING TO PROFESSION:
+   - Keep the milestone's communicative_goal, core_focus, out_of_scope, and closed new_target_vocab pack 100% INTACT (never alter the curriculum or replace the closed vocab pack with technical jargon).
+   - Actively use the student's real profession/role ("${rawProfession || 'not specified'}") and interests ("${rawInterests || 'everyday life'}") to theme ALL 5 stages (Stage 1 context, Stage 2 discovery, Stage 3 practice, Stage 4 Guided Turns, and Stage 5 Open Talk) realistically inside their actual work or academic environment (e.g., police officer, doctor, teacher, university student, executive, etc.).
+   - If profession is not specified, rely on their interests and everyday life — NEVER force generic corporate office scenarios.`
+    : `2. PROGRAM FOCUS — GENERAL ENGLISH (STRICTLY EVERYDAY & CROSS-DOMAIN):
+   - Follow the milestone, its grammar, and its closed 6-expression pack strictly using ONLY everyday, social, university, family, city, or travel contexts suitable for anyone.
+   - Do NOT use the student's profession to theme the class.
+   - NEVER use corporate/office scenarios, "Workplace Sync", "stakeholders", "KPIs", "executive presence", or business jargon.`;
+
+  const systemPrompt = `You are a senior ELT curriculum architect and materials designer for young adults and adult learners (CEFR A1 to C1).
+Produce a clean, self-contained 5-stage interactive lesson ready for ELT Live.
+
+MANDATORY PEDAGOGICAL RULES:
+1. RULE #1 — CLEAR ENGLISH, LEVEL CALIBRATION & ZERO ACADEMIC JARGON:
+   - ALL student-facing content (context, toolkit, explanations, exercises, turns, open talk, homework) MUST be 100% in ENGLISH.
+   - Write all explanations, rules, prompts, and feedback notes in CLEAR, NATURAL, FRIENDLY English (B1 conversational style for B1-C1 lessons; even simpler A1/A2 wording for A1-A2 lessons).
+   - STRICTLY FORBIDDEN on student-facing views: academic/linguistic jargon (no "informational distribution", "thematic position", "rhetorical gravity", "syntactic mastery", etc.). Explain from real communicative intent and natural spoken effect.
+${focusRuleText}
+3. STRICT SCOPE & OUT-OF-SCOPE GUARDRAILS:
+   - Stay 100% inside "core_focus" and "sub_pieces".
+   - STRICTLY OBEY "out_of_scope" — NEVER introduce or test excluded structures.
+4. CLOSED VOCABULARY PACK & KNOWN VOCAB POOL:
+   - Use ONLY the expressions in "new_target_vocab" as the NEW expressions in the Speaking Toolkit.
+   - NEVER present expressions from "known_vocab_pool" as new vocabulary in the Speaking Toolkit (they may appear naturally in context or as optional support in Stage 5 Open Talk).
+5. EXACT 5-STAGE FLOW:
+   - Stage 1: Initial Context (short reading or turn-by-turn dialogue) + Speaking Toolkit (+ Quick Toolkit Check).
+     * When the format is a dialogue, you MUST populate "dialogue_turns" as an array of { "speaker": "Alex", "text": "..." } so every speaker turn renders on its own line!
+   - Stage 2: Target Structure Analysis (Guided Discovery) — pull examples directly from Stage 1's text/dialogue into 3 contrasted pairs, plus 2-3 observation questions, then hidden Pattern Reveal (how_it_works + pattern_diagram + What Unlocks This?).
+   - Stage 3: Controlled Practice (${practiceCount} mixed items: multiple_choice with repertoire distractors, fill_gap with word_bank, fix_sentence with buggy_sentence). NEVER use absurd distractors!
+   - Stage 4: Guided Turns (${guidedTurnsCount} turns) — CRITICAL: Provide ONLY RAW DATA / UNCONJUGATED CUES (base verbs, nouns, brief situation cues). NEVER give pre-conjugated verbs, completed starter phrases, or ready-made answers!
+   - Stage 5: Open Talk (${openTalkCount} triggers) + Live Speaking Checklist.
+6. ${durationSpec}
+7. STUDENT MODE: ${studentModeDesc}
+8. FOSSILIZED ERRORS TO WATCH FOR: "${fossilizedErrors}".
+9. TEACHER PRIVACY: Observation criteria, rubrics, and debrief belong ONLY in "teacher_notes", NEVER on student slides or homework.
+10. STRICT JSON OUTPUT: Respond EXCLUSIVELY with valid JSON matching the schema below.`;
+
+  const userPrompt = `Generate a ${sessionDuration}-minute 5-stage lesson for this atomic milestone:
+
+ATOMIC MILESTONE SPEC:
+- Milestone ID: ${targetId}
+- Book / Source: ${bookCode} (${sourceRef})
+- CEFR Level: ${level}
+- Communicative Goal: ${communicativeGoal}
+- Core Focus (STRICT PERIMETER): ${coreFocus}
+- Sub-pieces: ${subPieces.length ? JSON.stringify(subPieces) : 'Focus tightly on core_focus'}
+- Out of Scope (STRICT EXCLUSIONS): ${outOfScope}
+- Vocab Set ID: ${vocabSetId}
+- new_target_vocab (CLOSED PACK OF NEW EXPRESSIONS): ${closedNewVocab.length ? JSON.stringify(closedNewVocab) : 'Generate 6-8 high-value B1-C1 expressions fitting this topic'}
+- known_vocab_pool (ALREADY LEARNED — DO NOT REPEAT AS NEW IN TOOLKIT): ${knownVocabPool.length ? JSON.stringify(knownVocabPool.slice(0, 40)) : '[]'}
+
+STUDENT PROFILE:
+- Name: ${student.name}
+- Mode: ${student.student_type || 'individual'}
+- Program Focus: ${isProfessionFocus ? 'According to Profession' : 'General English (everyday, social, university, or travel contexts — do NOT theme around a job/office)'}
+${isProfessionFocus ? `- Profession / Role: ${rawProfession || 'Not specified (use Interests and everyday life without forcing office contexts)'}\n` : ''}- Interests: ${rawInterests || 'Everyday life, friends, travel, and personal interests'}
+
+STAGE 1 CONTEXT FORMAT: "${chosenFormat}" (${isDialogueFormat ? 'MUST provide turn-by-turn dialogue_turns array separated by speaker!' : 'Short cohesive passage with **highlighted** target pieces.'})
+OPTIONAL LISTENING TAB: ${includeListening ? 'YES' : 'NO'}
+
+EXACT JSON SCHEMA:
+{
+  "lesson_title": "4 to 6 words focused on real communicative function",
+  "subtitle": "1-2 short, conversational B1 English sentences explaining why this matters when speaking.",
+  "duration": ${sessionDuration},
+  "cefr_level": "${level}",
+  "milestone_id": "${targetId}",
+  "book_code": "${bookCode}",
+  "functional_cluster": "${bookCode}",
+  "target_grammar": "${coreFocus}",
+  "vocab_set_id": "${vocabSetId}",
+
+  "stage2_context_toolkit": {
+    "reading": {
+      "format": "${chosenFormat}",
+      "is_dialogue": ${isDialogueFormat},
+      "title": "Engaging title for the ${chosenFormat}",
+      "body": "If passage: 90-170 words with key target structures and new_target_vocab wrapped in **double asterisks**. If dialogue: short 1-line scene setter.",
+      "dialogue_turns": ${isDialogueFormat ? `[
+        { "speaker": "Alex", "text": "Turn 1 using **highlighted target language** naturally." },
+        { "speaker": "Jordan", "text": "Turn 2 responding naturally with **highlighted toolkit expression**." }
+      ]` : '[]'},
+      "questions": [
+        { "question": "Comprehension or context question 1 in B1 English?", "suggested_answer": "Short model answer" },
+        { "question": "Opinion or nuance question 2 in B1 English?", "suggested_answer": "Short model answer" }
+      ]
+    },
+    "speaking_toolkit": [
+      // Use ONLY the closed new_target_vocab expressions (6-8 items, grouped into 2-3 function groups)
+      {
+        "group": "Function / Nuance group",
+        "term": "Exact expression from new_target_vocab",
+        "meaning": "Short B1 meaning",
+        "example": "Short natural example in B1 English"
+      }
+    ],
+    "toolkit_check": [
+      // EXACTLY ${toolkitCheckCount} fill_gap items using ONLY expressions from speaking_toolkit
+      {
+        "id": 1,
+        "type": "fill_gap",
+        "prompt": "Short natural sentence with ___ for one Speaking Toolkit expression.",
+        "correct_answer": "exact expression from speaking_toolkit",
+        "explanation": "1-line friendly B1 feedback."
+      }
+    ]
+  },
+
+  "stage1_discovery": {
+    "context_situation": "1-2 friendly B1 sentences pointing back to the Stage 1 text/dialogue so the learner spots the target structure.",
+    "contrasted_pairs": [
+      {
+        "standard": "Plain/neutral sentence 1",
+        "focused": "Target-pattern sentence 1 (pulled/adapted from Stage 1) with key pieces in **double asterisks**."
+      },
+      {
+        "standard": "Plain/neutral sentence 2",
+        "focused": "Target-pattern sentence 2 with key pieces in **double asterisks**."
+      },
+      {
+        "standard": "Plain/neutral sentence 3",
+        "focused": "Target-pattern sentence 3 with key pieces in **double asterisks**."
+      }
+    ],
+    "contrasted_examples": [
+      "Standard: ... → Target: ...",
+      "Standard: ... → Target: ...",
+      "Standard: ... → Target: ..."
+    ],
+    "observation_questions": [
+      "Guided observation question 1 in B1 English",
+      "Guided observation question 2 in B1 English",
+      "Guided observation question 3 in B1 English"
+    ],
+    "socratic_guiding_question": "Main guiding question.",
+    "how_it_works": "Brief, human B1 explanation strictly within core_focus (respecting out_of_scope).",
+    "pattern_diagram": [
+      { "label": "Step 1", "text": "Component 1" },
+      { "label": "Step 2", "text": "Component 2" },
+      { "label": "Step 3", "text": "Component 3" }
+    ],
+    "what_unlocks_this": {
+      "triggers": "Words, structures, or situations that trigger this pattern.",
+      "golden_rule": "1 clear line operating rule in B1 English.",
+      "watch_out": "1 typical mistake or boundary (including out_of_scope warning if helpful)."
+    },
+    "rule_formula": "Clean 1-line visual formula.",
+    "key_usage_rule": "1-line B1 takeaway."
+  },
+
+  "stage2_controlled_practice": [
+    // EXACTLY ${practiceCount} mixed items: multiple_choice, fill_gap (with word_bank), fix_sentence (with buggy_sentence)
+    {
+      "id": 1,
+      "type": "multiple_choice",
+      "prompt": "Contextual prompt with ___",
+      "options": ["Repertoire option A", "Repertoire option B", "Repertoire option C"],
+      "correct_answer": "Repertoire option B",
+      "explanation": "1-2 line B1 contrast explanation."
+    },
+    {
+      "id": 2,
+      "type": "fill_gap",
+      "prompt": "Sentence with ___",
+      "word_bank": ["Form 1", "Form 2", "Form 3"],
+      "options": ["Form 1", "Form 2", "Form 3"],
+      "correct_answer": "Form 1",
+      "explanation": "1-line B1 explanation."
+    },
+    {
+      "id": 3,
+      "type": "fix_sentence",
+      "prompt": "Fix the mistake in this sentence:",
+      "buggy_sentence": "Realistic sentence with ONE milestone error.",
+      "correct_answer": "Clean corrected sentence.",
+      "explanation": "1-line B1 explanation of the fix."
+    }
+  ],
+
+  "stage3_semi_controlled": [
+    // EXACTLY ${guidedTurnsCount} guided turns (${is90 ? '3 in Scenario 1, 3 in Scenario 2' : '4 turns in 1 block'})
+    // CRITICAL: raw_cues MUST contain ONLY unconjugated base verbs/nouns/data! NO pre-conjugated answers or starter sentences!
+    {
+      "turn_number": 1,
+      "scenario_group": "${is90 ? (isProfessionFocus && rawProfession ? 'Scenario 1: Real-World Role Situation' : 'Scenario 1: Everyday Situation') : 'Live Guided Exchange'}",
+      "scenario_title": "Turn 1: Short situation label",
+      "teacher_cue": "Short statement or question the teacher says.",
+      "raw_cues": [
+        "base verb / key idea (unconjugated, e.g. plan / trip / weekend)",
+        "fact / detail (e.g. Saturday / rain / backup idea)",
+        "toolkit cue (base form from Speaking Toolkit)"
+      ],
+      "student_goal": "Build a 1-2 sentence reply from the raw cues above.",
+      "suggested_toolkit": ["toolkit expression 1", "toolkit expression 2"]
+    }
+  ],
+
+  "stage4_free_production": {
+    "real_life_scenario": "1-2 lines setting up a realistic ${sessionDuration}-minute open conversation ${isProfessionFocus && rawProfession ? `connected to the student's real role (${rawProfession}) and interests` : 'in an everyday, relatable real-life situation'}.",
+    "discussion_tasks": [
+      // EXACTLY ${openTalkCount} open triggers (${is90 ? 'include contrast, stance/debate, or practical application' : 'direct real-life prompts'})
+      "Open trigger 1",
+      "Open trigger 2",
+      "Open trigger 3"
+    ],
+    "speaking_checklist": [
+      "Target pattern cue 1",
+      "Target pattern cue 2",
+      "Toolkit expression 1",
+      "Toolkit expression 2",
+      "Toolkit expression 3",
+      "Toolkit expression 4"
+    ]
+  },
+
+  "optional_listening": ${includeListening ? `{
+    "title": "Dialogue title",
+    "context": "1-line context",
+    "dialogue_lines": [
+      { "speaker": "Alex", "emotion": "[diplomatic]", "text": "Line 1" },
+      { "speaker": "Jordan", "emotion": "[skeptical]", "text": "Line 2" }
+    ],
+    "follow_up_questions": ["Question 1", "Question 2"]
+  }` : 'null'},
+
+  "summary": {
+    "grammar_rule_30s": "Quick B1 summary.",
+    "what_unlocks_this": {
+      "triggers": "Triggers",
+      "golden_rule": "Golden rule",
+      "watch_out": "Watch out"
+    },
+    "real_examples": ["Example 1", "Example 2"],
+    "common_mistake_avoid": "1 practical mistake to avoid.",
+    "vocabulary_list": [
+      { "group": "Group", "term": "term", "meaning": "B1 meaning", "example": "B1 example" }
+    ]
+  },
+
+  "homework_exercises": [
+    // EXACTLY ${hwCount} mixed items (multiple_choice, fill_gap, fix_sentence)
+    {
+      "id": 1,
+      "type": "multiple_choice",
+      "prompt": "Prompt",
+      "options": ["Option A", "Option B", "Option C"],
+      "correct_answer": "Option A",
+      "explanation": "1-line B1 explanation."
+    }
+  ],
+  "homework_production_prompt": "Brief oral or written application challenge in B1 English.",
+
+  "oral_prompts": [
+    "Speaking Bank Question 1",
+    "Speaking Bank Question 2",
+    "Speaking Bank Question 3"
+  ],
+
+  "teacher_notes": {
+    "wrap_up_feedback_focus": "Teacher-only debrief criteria (NEVER shown to student).",
+    "express_glossary": [
+      { "term": "Term", "definition": "Teacher quick note", "example": "Example" }
+    ],
+    "answer_keys_explained": [
+      { "item_id": 1, "answer": "Answer", "rationale": "Teacher rationale" }
+    ],
+    "rescue_questions": [
+      "Rescue question 1",
+      "Rescue question 2"
+    ]
+  }
+}`;
+
+  const fallbackParams = {
+    student,
+    milestone,
+    onDemand,
+    duration: sessionDuration,
+    newTargetVocab: closedNewVocab,
+    knownVocabPool,
+    includeReading,
+    includeListening,
+    level,
+    targetId,
+    bookCode,
+    sourceRef,
+    communicativeGoal,
+    coreFocus,
+    outOfScope,
+    vocabSetId,
+    chosenFormat,
+    isDialogueFormat
+  };
+
+  if (!apiKey || apiKey === 'your_api_key_here') {
+    console.log('[AI Generator] No hay API_KEY configurada en .env. Utilizando generador local de alta fidelidad.');
+    return generateLocalFallbackLesson(fallbackParams);
+  }
+
+  try {
+    const response = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: modelName,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+        temperature: 0.7,
+        response_format: { type: 'json_object' }
+      })
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      console.warn(`[AI Generator] Error en API (${response.status}): ${errText}. Utilizando generador local de respaldo.`);
+      return generateLocalFallbackLesson(fallbackParams);
+    }
+
+    const data = await response.json();
+    const rawContent = data.choices[0].message.content;
+    const cleanJson = rawContent.replace(/```json/g, '').replace(/```/g, '').trim();
+    const parsed = JSON.parse(cleanJson);
+
+    return normalizeLessonDraft(parsed, fallbackParams);
+  } catch (error) {
+    console.warn(`[AI Generator] Fallo en la llamada a la API: ${error.message}. Utilizando generador local de respaldo.`);
+    return generateLocalFallbackLesson(fallbackParams);
+  }
+}
+
+/**
+ * Normaliza cualquier borrador generado por IA para garantizar compatibilidad total con
+ * SQLite, app.js, bundle_compiler.js y las reglas de 5 etapas + 60/90 min + raw cues.
+ */
+function normalizeLessonDraft(parsed, ctx) {
+  const {
+    student, duration, newTargetVocab, knownVocabPool,
+    level, targetId, bookCode, communicativeGoal, coreFocus, vocabSetId, chosenFormat
+  } = ctx;
+  const is90 = duration === 90;
+  const practiceCap = is90 ? 10 : 6;
+  const turnsCap = is90 ? 6 : 4;
+  const toolkitCheckCap = is90 ? 5 : 4;
+  const hwCap = is90 ? 6 : 4;
+
+  parsed.lesson_id = `lesson_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+  parsed.student_id = student.id;
+  parsed.student_name = student.name;
+  parsed.student_type = student.student_type || 'individual';
+  parsed.duration = duration;
+  parsed.cefr_level = parsed.cefr_level || level;
+  parsed.milestone_id = parsed.milestone_id || targetId;
+  parsed.book_code = parsed.book_code || bookCode;
+  parsed.functional_cluster = parsed.functional_cluster || bookCode;
+  parsed.target_grammar = parsed.target_grammar || coreFocus;
+  parsed.core_focus = coreFocus;
+  parsed.vocab_set_id = vocabSetId;
+  parsed.known_vocab_pool = Array.isArray(knownVocabPool) ? knownVocabPool.slice(0, 12) : [];
+
+  parsed.lesson_title = parsed.lesson_title || communicativeGoal || 'Communicating Clearly in Context';
+  parsed.subtitle = parsed.subtitle || 'Practice using this natural pattern and key expressions in real conversations.';
+
+  // Etapa 1 (Contexto inicial + Speaking Toolkit + Quick Toolkit Check)
+  parsed.stage2_context_toolkit = parsed.stage2_context_toolkit || {};
+  if (!parsed.stage2_context_toolkit.reading && parsed.optional_reading) {
+    parsed.stage2_context_toolkit.reading = {
+      format: parsed.optional_reading.text_type || chosenFormat,
+      is_dialogue: false,
+      title: parsed.optional_reading.title || 'In Context',
+      body: parsed.optional_reading.body || '',
+      dialogue_turns: [],
+      questions: parsed.optional_reading.questions || []
+    };
+  }
+  const reading = parsed.stage2_context_toolkit.reading || {
+    format: chosenFormat,
+    is_dialogue: false,
+    title: 'Real Context',
+    body: '',
+    dialogue_turns: [],
+    questions: []
+  };
+  parsed.stage2_context_toolkit.reading = reading;
+  parsed.optional_reading = {
+    title: reading.title,
+    text_type: reading.format || chosenFormat,
+    body: reading.body || (Array.isArray(reading.dialogue_turns) ? reading.dialogue_turns.map(t => `${t.speaker}: ${t.text}`).join('\n') : ''),
+    questions: reading.questions || []
+  };
+
+  // Filtrar known_vocab_pool fuera del Speaking Toolkit nuevo si el modelo repitió alguna
+  const knownLower = new Set((knownVocabPool || []).map(e => String(e).toLowerCase().trim()));
+  let toolkit = Array.isArray(parsed.stage2_context_toolkit.speaking_toolkit) && parsed.stage2_context_toolkit.speaking_toolkit.length
+    ? parsed.stage2_context_toolkit.speaking_toolkit
+    : (Array.isArray(parsed.summary?.vocabulary_list) ? parsed.summary.vocabulary_list : []);
+
+  const filteredToolkit = toolkit.filter(item => !knownLower.has(String(item.term || '').toLowerCase().trim()));
+  if (filteredToolkit.length >= 4) toolkit = filteredToolkit;
+  if (toolkit.length === 0 && newTargetVocab.length) {
+    toolkit = newTargetVocab.map(expr => ({
+      group: 'Core Expressions',
+      term: expr,
+      meaning: 'Useful expression for this topic',
+      example: `Try using "${expr}" naturally in today's conversation.`
+    }));
+  }
+  parsed.stage2_context_toolkit.speaking_toolkit = toolkit.slice(0, 8).map(item => ({
+    group: item.group || 'Core Speaking Expressions',
+    term: item.term || '',
+    meaning: item.meaning || '',
+    example: item.example || ''
+  }));
+
+  if (Array.isArray(parsed.stage2_context_toolkit.toolkit_check) && parsed.stage2_context_toolkit.toolkit_check.length) {
+    parsed.stage2_context_toolkit.toolkit_check = parsed.stage2_context_toolkit.toolkit_check.slice(0, toolkitCheckCap).map((item, idx) => ({
+      id: item.id || (idx + 1),
+      type: 'fill_gap',
+      prompt: item.prompt || '',
+      correct_answer: item.correct_answer || '',
+      explanation: item.explanation || ''
+    }));
+  } else {
+    parsed.stage2_context_toolkit.toolkit_check = parsed.stage2_context_toolkit.speaking_toolkit.slice(0, toolkitCheckCap).map((t, idx) => {
+      const safeRegex = new RegExp(t.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      const blanked = t.example && safeRegex.test(t.example)
+        ? t.example.replace(safeRegex, '___')
+        : `Complete with the right expression (meaning: ${t.meaning}): ___`;
+      return {
+        id: idx + 1,
+        type: 'fill_gap',
+        prompt: blanked,
+        correct_answer: t.term,
+        explanation: `"${t.term}" means ${t.meaning}.`
+      };
+    });
+  }
+
+  // Etapa 2 (Guided Discovery + Diagrama + What Unlocks This?)
+  parsed.stage1_discovery = parsed.stage1_discovery || {};
+  if (parsed.stage1_discovery.contrasted_pairs && !parsed.stage1_discovery.contrasted_examples) {
+    parsed.stage1_discovery.contrasted_examples = parsed.stage1_discovery.contrasted_pairs.map(p =>
+      `Standard: "${p.standard}" → Target: "${p.focused}"`
+    );
+  } else if (parsed.stage1_discovery.contrasted_examples && !parsed.stage1_discovery.contrasted_pairs) {
+    parsed.stage1_discovery.contrasted_pairs = parsed.stage1_discovery.contrasted_examples.slice(0, 3).map((ex, i) => ({
+      standard: `Plain version ${i + 1}`,
+      focused: ex
+    }));
+  }
+  parsed.stage1_discovery.observation_questions = parsed.stage1_discovery.observation_questions || [
+    'Look at the highlighted parts from Stage 1: what pattern do you notice?',
+    'How does this pattern change the meaning or tone in real speech?'
+  ];
+  parsed.stage1_discovery.socratic_guiding_question = parsed.stage1_discovery.socratic_guiding_question || parsed.stage1_discovery.observation_questions[0];
+  parsed.stage1_discovery.how_it_works = parsed.stage1_discovery.how_it_works || `Use this pattern directly to express ${communicativeGoal.toLowerCase()}.`;
+  if (!Array.isArray(parsed.stage1_discovery.pattern_diagram) || !parsed.stage1_discovery.pattern_diagram.length) {
+    parsed.stage1_discovery.pattern_diagram = [
+      { label: '1. Setup', text: 'Context / Trigger' },
+      { label: '2. Pattern', text: 'Target Structure' },
+      { label: '3. Message', text: 'Clear Idea' }
+    ];
+  }
+  parsed.stage1_discovery.what_unlocks_this = parsed.stage1_discovery.what_unlocks_this || {
+    triggers: 'Situations where you need this exact nuance in everyday or workplace speech.',
+    golden_rule: 'Keep the pattern clean and stick to the core structure.',
+    watch_out: 'Avoid mixing unrelated tenses or adding extra helper words.'
+  };
+  parsed.stage1_discovery.rule_formula = parsed.stage1_discovery.rule_formula || coreFocus;
+  parsed.stage1_discovery.key_usage_rule = parsed.stage1_discovery.key_usage_rule || parsed.stage1_discovery.what_unlocks_this.golden_rule;
+
+  // Etapa 3 (Práctica controlada mixta)
+  if (Array.isArray(parsed.stage2_controlled_practice)) {
+    parsed.stage2_controlled_practice = parsed.stage2_controlled_practice.slice(0, practiceCap).map((item, idx) => {
+      let normType = (item.type || 'multiple_choice').toLowerCase();
+      if (['choose_pattern', 'best_choice', 'choice'].includes(normType)) normType = 'multiple_choice';
+      if (['fix_order', 'error_spotting', 'rephrase', 'transformation'].includes(normType) && !item.options?.length) normType = 'fix_sentence';
+      return {
+        ...item,
+        id: item.id || (idx + 1),
+        type: normType,
+        word_bank: Array.isArray(item.word_bank) && item.word_bank.length ? item.word_bank : (item.options || [])
+      };
+    });
+  } else {
+    parsed.stage2_controlled_practice = [];
+  }
+
+  // Etapa 4 (Guided Turns — SOLO raw cues sin conjugar)
+  if (Array.isArray(parsed.stage3_semi_controlled)) {
+    parsed.stage3_semi_controlled = parsed.stage3_semi_controlled.slice(0, turnsCap).map((t, idx) => {
+      const cue = t.teacher_cue || t.context || '';
+      const rawCues = Array.isArray(t.raw_cues) && t.raw_cues.length
+        ? t.raw_cues
+        : [t.mandatory_structure || 'target pattern (base form)', ...(t.suggested_toolkit || t.mandatory_keywords || [])].filter(Boolean);
+      const goal = t.student_goal || 'Build a 1-2 sentence reply using the raw cues below.';
+      const keywords = Array.isArray(t.suggested_toolkit) && t.suggested_toolkit.length
+        ? t.suggested_toolkit
+        : (Array.isArray(t.mandatory_keywords) ? t.mandatory_keywords : []);
+      return {
+        turn_number: t.turn_number || (idx + 1),
+        scenario_group: t.scenario_group || (is90 ? (idx < 3 ? 'Scenario 1' : 'Scenario 2') : 'Guided Exchange'),
+        scenario_title: t.scenario_title || `Turn ${idx + 1}`,
+        teacher_cue: cue,
+        raw_cues: rawCues,
+        student_goal: goal,
+        suggested_toolkit: keywords,
+        // Compatibilidad con modal de revisión en app.js
+        context: cue,
+        role_a: goal,
+        role_b: cue,
+        mandatory_keywords: keywords
+      };
+    });
+  } else {
+    parsed.stage3_semi_controlled = [];
+  }
+
+  // Etapa 5 (Open Talk + Checklist + Privacidad docente)
+  parsed.stage4_free_production = parsed.stage4_free_production || {};
+  parsed.stage4_free_production.discussion_tasks = Array.isArray(parsed.stage4_free_production.discussion_tasks)
+    ? parsed.stage4_free_production.discussion_tasks.slice(0, is90 ? 5 : 3)
+    : [];
+  if (!Array.isArray(parsed.stage4_free_production.speaking_checklist) || !parsed.stage4_free_production.speaking_checklist.length) {
+    parsed.stage4_free_production.speaking_checklist = [
+      parsed.stage1_discovery.rule_formula || coreFocus,
+      ...parsed.stage2_context_toolkit.speaking_toolkit.slice(0, 5).map(t => t.term)
+    ].filter(Boolean);
+  }
+
+  parsed.teacher_notes = parsed.teacher_notes || {};
+  if (parsed.stage4_free_production.wrap_up_feedback_focus) {
+    parsed.teacher_notes.wrap_up_feedback_focus = parsed.stage4_free_production.wrap_up_feedback_focus;
+    delete parsed.stage4_free_production.wrap_up_feedback_focus;
+  }
+  parsed.teacher_notes.express_glossary = parsed.teacher_notes.express_glossary || [];
+  parsed.teacher_notes.answer_keys_explained = parsed.teacher_notes.answer_keys_explained || [];
+  parsed.teacher_notes.rescue_questions = parsed.teacher_notes.rescue_questions || [];
+
+  parsed.summary = parsed.summary || {};
+  parsed.summary.grammar_rule_30s = parsed.summary.grammar_rule_30s || parsed.stage1_discovery.key_usage_rule;
+  parsed.summary.what_unlocks_this = parsed.summary.what_unlocks_this || parsed.stage1_discovery.what_unlocks_this;
+  parsed.summary.vocabulary_list = parsed.stage2_context_toolkit.speaking_toolkit;
+
+  if (Array.isArray(parsed.homework_exercises)) {
+    parsed.homework_exercises = parsed.homework_exercises.slice(0, hwCap);
+  } else {
+    parsed.homework_exercises = [];
+  }
+  parsed.oral_prompts = Array.isArray(parsed.oral_prompts) ? parsed.oral_prompts.slice(0, 3) : [];
+
+  return parsed;
+}
+
+/**
+ * Generador local de respaldo (alta fidelidad, 5 etapas exactas, 60 vs 90 min, diálogo por hablante y raw cues)
+ */
+function generateLocalFallbackLesson(ctx) {
+  const {
+    student, duration = 60, newTargetVocab = [], knownVocabPool = [],
+    includeListening = false, level, targetId, bookCode, communicativeGoal, coreFocus, vocabSetId
+  } = ctx;
+
+  const is90 = Number(duration) === 90;
+  const lessonId = `lesson_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+  const isProfessionFocus = student.lesson_focus === 'profession';
+  const rawProfession = (student.profession || '').trim();
+  const contextLabel = (isProfessionFocus && rawProfession) ? rawProfession : 'everyday life';
+
+  const defaultToolkit = [
+    { group: 'Managing Plans', term: 'tend to overlook', meaning: 'often forget or miss something by habit', example: 'People tend to overlook small details when planning a trip in a hurry.' },
+    { group: 'Managing Plans', term: 'manage to pull off', meaning: 'succeed in doing something difficult', example: 'We managed to pull off a great weekend trip on a small budget.' },
+    { group: 'Managing Plans', term: 'refuse to rush', meaning: 'firmly say no to doing something too fast', example: 'I refuse to rush a big decision without checking the details first.' },
+    { group: 'Handling Conversations', term: 'avoid jumping in', meaning: 'stay away from interrupting or acting too fast', example: 'Good listeners avoid jumping in before the other person finishes.' },
+    { group: 'Handling Conversations', term: 'risk losing trust', meaning: 'put people\'s confidence in you in danger', example: 'If you make promises you can\'t keep, you risk losing trust with friends.' },
+    { group: 'Guiding Decisions', term: 'persuade someone to', meaning: 'convince someone to take an action', example: 'She persuaded her roommate to try a quieter study café.' }
+  ];
+
+  const speakingToolkit = (Array.isArray(newTargetVocab) && newTargetVocab.length >= 4)
+    ? newTargetVocab.slice(0, 8).map((expr, idx) => ({
+        group: idx < Math.ceil(newTargetVocab.length / 2) ? 'Core Action Expressions' : 'Nuance & Response Phrases',
+        term: expr,
+        meaning: `Natural expression for "${communicativeGoal || 'everyday communication'}"`,
+        example: `In a natural conversation about ${contextLabel}, a speaker might use "${expr}" to make their point clear.`
+      }))
+    : defaultToolkit;
+
+  const dialogueTurns = [
+    { speaker: 'Maya', text: "Thanks for meeting up, Sam. Everyone wants to add three extra stops to Saturday's trip, and I **refuse to rush** the whole weekend." },
+    { speaker: 'Sam', text: "I hear you. When people get excited, they **tend to overlook** how long the drive actually takes." },
+    { speaker: 'Maya', text: "Exactly. If we promise an impossible schedule, we **risk losing trust** with the rest of the group." },
+    { speaker: 'Sam', text: "Agreed. Let's **avoid jumping in** with a flat 'no', though. Maybe we can **persuade them to** visit the main town first and see how much time is left." },
+    { speaker: 'Maya', text: "Smart idea. Remember **checking** the train map last month? That quick check saved us two hours." },
+    { speaker: 'Sam', text: "Yes! And let's remember **to send** everyone a clear plan tonight so we **manage to pull off** a fun, relaxed trip." }
+  ];
+  if (is90) {
+    dialogueTurns.push(
+      { speaker: 'Maya', text: "I also tried **calling** the café by the lake earlier, and they said we can book a table for noon." },
+      { speaker: 'Sam', text: "Perfect — then let's try **to confirm** the pickup time in our group chat before 8 p.m." }
+    );
+  }
+
+  const toolkitCheckAll = speakingToolkit.slice(0, 5).map((t, idx) => ({
+    id: idx + 1,
+    type: 'fill_gap',
+    prompt: idx === 0
+      ? `When plans get busy, people often ___ small details.`
+      : idx === 1
+        ? `Even with a tight budget, we still ___ a memorable weekend.`
+        : idx === 2
+          ? `Because quality matters, I ___ the final decision.`
+          : idx === 3
+            ? `During a lively chat, try to ___ before the other person finishes.`
+            : `If we promise impossible times, we ___ with the people counting on us.`,
+    correct_answer: t.term,
+    explanation: `"${t.term}" fits naturally here because it means: ${t.meaning}.`
+  }));
+
+  const allPracticeItems = [
+    {
+      id: 1,
+      type: 'multiple_choice',
+      prompt: `Choose the natural verb form: "Busy teams tend ___ small testing steps."`,
+      options: ['to overlook', 'overlooking', 'overlook'],
+      correct_answer: 'to overlook',
+      explanation: "'Tend', 'manage', and 'refuse' are always followed by 'to + verb', not -ing."
+    },
+    {
+      id: 2,
+      type: 'fill_gap',
+      prompt: `Complete with the right form: "If we overpromise, we risk ___ (lose) credibility."`,
+      word_bank: ['losing', 'to lose', 'lose'],
+      options: ['losing', 'to lose', 'lose'],
+      correct_answer: 'losing',
+      explanation: "'Avoid', 'risk', and 'resent' are always followed by verb + -ing."
+    },
+    {
+      id: 3,
+      type: 'fix_sentence',
+      prompt: `Fix the verb-pattern mistake in this sentence:`,
+      buggy_sentence: `The director persuaded the vendor extending the trial period.`,
+      correct_answer: `The director persuaded the vendor to extend the trial period.`,
+      explanation: "'Encourage', 'force', and 'persuade' need object + to + verb ('persuaded the vendor to extend')."
+    },
+    {
+      id: 4,
+      type: 'multiple_choice',
+      prompt: `You want to say you have a memory of checking the file yesterday:`,
+      options: [
+        'I remember checking the file before we sent it.',
+        'I remember to check the file before we sent it.',
+        'I remember check the file before we sent it.'
+      ],
+      correct_answer: 'I remember checking the file before we sent it.',
+      explanation: "'Remember + -ing' looks back at a past memory; 'remember + to' means not forgetting a task."
+    },
+    {
+      id: 5,
+      type: 'fill_gap',
+      prompt: `Complete: "Please remember ___ (send) the updated timeline before 4 p.m."`,
+      word_bank: ['to send', 'sending', 'send'],
+      options: ['to send', 'sending', 'send'],
+      correct_answer: 'to send',
+      explanation: "Use 'remember + to + verb' for a responsibility you shouldn't forget to do."
+    },
+    {
+      id: 6,
+      type: 'fix_sentence',
+      prompt: `Fix the verb-pattern mistake in this sentence:`,
+      buggy_sentence: `She refused rushing the quality review before the launch.`,
+      correct_answer: `She refused to rush the quality review before the launch.`,
+      explanation: "'Refuse' takes 'to + verb' ('refused to rush'), unlike 'avoid' or 'risk' which take -ing."
+    },
+    {
+      id: 7,
+      type: 'multiple_choice',
+      prompt: `The app is slow, so you suggest testing a different setting as an experiment:`,
+      options: [
+        'Try switching to the lighter view to see if it helps.',
+        'Try to switch to the lighter view to see if it helps.',
+        'Try switch to the lighter view to see if it helps.'
+      ],
+      correct_answer: 'Try switching to the lighter view to see if it helps.',
+      explanation: "'Try + -ing' means testing an experiment; 'try + to' means making a difficult effort."
+    },
+    {
+      id: 8,
+      type: 'fill_gap',
+      prompt: `Complete: "Good facilitators avoid ___ (jump) in before someone finishes."`,
+      word_bank: ['jumping', 'to jump', 'jump'],
+      options: ['jumping', 'to jump', 'jump'],
+      correct_answer: 'jumping',
+      explanation: "'Avoid' is always followed by -ing ('avoid jumping')."
+    },
+    {
+      id: 9,
+      type: 'fix_sentence',
+      prompt: `Fix the verb-pattern mistake in this sentence:`,
+      buggy_sentence: `Our manager encouraged us speaking up during the review.`,
+      correct_answer: `Our manager encouraged us to speak up during the review.`,
+      explanation: "'Encourage' follows the pattern encourage + person + to + verb."
+    },
+    {
+      id: 10,
+      type: 'multiple_choice',
+      prompt: `We paused our meeting specifically in order to grab a coffee:`,
+      options: [
+        'We stopped to grab a quick coffee.',
+        'We stopped grabbing a quick coffee.',
+        'We stopped grab a quick coffee.'
+      ],
+      correct_answer: 'We stopped to grab a quick coffee.',
+      explanation: "'Stop + to + verb' means pausing one activity to do another; 'stop + -ing' means quitting it."
+    }
+  ];
+
+  // Guided Turns: SOLO datos crudos / cues sin conjugar (sin respuestas regaladas)
+  const allGuidedTurns = [
+    {
+      turn_number: 1,
+      scenario_group: is90 ? 'Scenario 1: Planning Together' : 'Guided Live Turns',
+      scenario_title: 'Turn 1: Too Many Plans at Once',
+      teacher_cue: `"Our friends want to squeeze three extra stops into Saturday's road trip."`,
+      raw_cues: ['verb: refuse / rush', 'data: driving time / Saturday', 'toolkit: risk losing trust'],
+      student_goal: 'Build a 1–2 sentence reply from the raw cues (conjugate the verbs yourself).',
+      suggested_toolkit: [speakingToolkit[2]?.term || 'refuse to rush', speakingToolkit[4]?.term || 'risk losing trust']
+    },
+    {
+      turn_number: 2,
+      scenario_group: is90 ? 'Scenario 1: Planning Together' : 'Guided Live Turns',
+      scenario_title: 'Turn 2: Suggesting a Better Plan',
+      teacher_cue: `"If we just say no, they might feel disappointed. What's a friendlier move?"`,
+      raw_cues: ['verb: persuade / friends / visit / main spot first', 'verb: avoid / jump in / flat no', 'toolkit: manage to pull off'],
+      student_goal: 'Build a 1–2 sentence reply combining the raw cues.',
+      suggested_toolkit: [speakingToolkit[3]?.term || 'avoid jumping in', speakingToolkit[5]?.term || 'persuade someone to']
+    },
+    {
+      turn_number: 3,
+      scenario_group: is90 ? 'Scenario 1: Planning Together' : 'Guided Live Turns',
+      scenario_title: 'Turn 3: Confirming the Next Step',
+      teacher_cue: `"Did you already share the updated map, or is that still on your list?"`,
+      raw_cues: ['verb: remember / send / route / tonight', 'contrast: past memory vs. task ahead'],
+      student_goal: 'Reply in 1–2 sentences choosing the right form of remember (-ing vs. to).',
+      suggested_toolkit: [speakingToolkit[1]?.term || 'manage to pull off']
+    },
+    {
+      turn_number: 4,
+      scenario_group: is90 ? 'Scenario 2: Everyday Habits & Tips' : 'Guided Live Turns',
+      scenario_title: 'Turn 4: Spotting a Common Habit',
+      teacher_cue: `"Why do group plans always run late on Sunday mornings?"`,
+      raw_cues: ['verb: tend / overlook / traffic', 'verb: encourage / everyone / leave early'],
+      student_goal: 'Build a 1–2 sentence explanation from the raw cues.',
+      suggested_toolkit: [speakingToolkit[0]?.term || 'tend to overlook']
+    },
+    {
+      turn_number: 5,
+      scenario_group: 'Scenario 2: Everyday Habits & Tips',
+      scenario_title: 'Turn 5: Testing a Simple Fix',
+      teacher_cue: `"Our group chats get way too long when we try to pick a restaurant. Any idea?"`,
+      raw_cues: ['verb: try / share / quick poll', 'verb: stop / argue / tiny details'],
+      student_goal: 'Suggest an experiment in 1–2 sentences using raw cues.',
+      suggested_toolkit: [speakingToolkit[3]?.term || 'avoid jumping in']
+    },
+    {
+      turn_number: 6,
+      scenario_group: 'Scenario 2: Everyday Habits & Tips',
+      scenario_title: 'Turn 6: Keeping Promises Realistic',
+      teacher_cue: `"Should we tell everyone we'll arrive at 9 a.m. even though we haven't packed yet?"`,
+      raw_cues: ['verb: risk / lose / trust', 'verb: manage / arrive / realistic time'],
+      student_goal: 'Give a clear, friendly 1–2 sentence recommendation from the raw cues.',
+      suggested_toolkit: [speakingToolkit[4]?.term || 'risk losing trust', speakingToolkit[1]?.term || 'manage to pull off']
+    }
+  ].map(t => ({
+    ...t,
+    context: t.teacher_cue,
+    role_a: t.student_goal,
+    role_b: t.teacher_cue,
+    mandatory_keywords: t.suggested_toolkit
+  }));
+
+  const openTriggers = (isProfessionFocus && rawProfession)
+    ? [
+        `Think of a recent situation as a ${rawProfession} when you had to say no or protect quality. How did you handle it?`,
+        `What small detail do people in your field (${rawProfession}) tend to overlook when things get busy?`,
+        `Describe a time you managed to pull off a tough challenge or persuaded someone to try a different approach.`
+      ]
+    : [
+        `Think of a recent moment in everyday life when you had to say no to a rushed plan. How did you handle it?`,
+        `What small details do people tend to overlook when planning a trip, event, or busy week?`,
+        `Describe a time you managed to pull off something difficult or persuaded someone to try a different idea.`
+      ];
+  if (is90) {
+    openTriggers.push(
+      `Debate stance: Is it better to say yes to every plan and figure it out later, or refuse to rush when quality matters? Defend your view.`
+    );
+  }
+
+  return {
+    lesson_id: lessonId,
+    lesson_title: `Choosing the Right Verb Pattern`,
+    subtitle: `Use natural verb combinations (-ing vs. to) so your everyday choices, boundaries, and advice sound clear and effortless.`,
+    duration: is90 ? 90 : 60,
+    cefr_level: level,
+    milestone_id: targetId,
+    book_code: bookCode,
+    functional_cluster: bookCode,
+    target_grammar: coreFocus,
+    core_focus: coreFocus,
+    vocab_set_id: vocabSetId,
+    known_vocab_pool: (knownVocabPool || []).slice(0, 12),
+    student_id: student.id,
+    student_name: student.name,
+    student_type: student.student_type || 'individual',
+
+    stage2_context_toolkit: {
+      reading: {
+        format: 'short dialogue',
+        is_dialogue: true,
+        title: 'Quick Chat: Keeping Weekend Plans Realistic',
+        body: 'Two friends talk over coffee about a packed weekend trip schedule.',
+        dialogue_turns: dialogueTurns,
+        questions: [
+          { question: 'Why does Maya refuse to rush the weekend trip?', suggested_answer: 'She does not want to promise an impossible schedule or lose trust with the group.' },
+          { question: 'What practical compromise does Sam suggest?', suggested_answer: 'Persuading their friends to visit the main town first and see how much time is left.' }
+        ]
+      },
+      speaking_toolkit: speakingToolkit,
+      toolkit_check: toolkitCheckAll.slice(0, is90 ? 5 : 4)
+    },
+
+    stage1_discovery: {
+      context_situation: `Look back at Maya and Sam's conversation in Stage 1. Notice how different verbs lock onto either "to + verb" or "verb + -ing" — and how some change meaning.`,
+      contrasted_pairs: [
+        {
+          standard: `They often miss small steps. / We shouldn't interrupt.`,
+          focused: `They **tend to overlook** small steps. / Let's **avoid jumping in**.`
+        },
+        {
+          standard: `We can convince them to start small.`,
+          focused: `We can **persuade them to start** with the top report.`
+        },
+        {
+          standard: `I have a memory of checking it. vs. Don't forget to send it.`,
+          focused: `Remember **checking** the dashboard? vs. Remember **to send** the timeline.`
+        }
+      ],
+      contrasted_examples: [
+        `tend/manage/refuse + to vs. avoid/risk/resent + -ing`,
+        `encourage/force/persuade + person + to`,
+        `remember/stop/try + -ing (memory/experiment) vs. + to (task/effort)`
+      ],
+      observation_questions: [
+        `In Pair 1, which verb takes "to + verb" and which verb takes "-ing"?`,
+        `In Pair 2, what sits between "persuade" and "to start"?`,
+        `In Pair 3, how does the meaning of "remember" change between "-ing" and "to"?`
+      ],
+      socratic_guiding_question: `How does the meaning of "remember" change between "-ing" and "to"?`,
+      how_it_works: `Group verbs by habit: (1) decision verbs like **tend / manage / refuse** take **to + verb**; (2) reaction verbs like **avoid / risk / resent** take **-ing**; (3) influence verbs like **encourage / force / persuade** need **person + to + verb**; and (4) **stop / remember / try** shift meaning depending on **-ing** vs. **to**.`,
+      pattern_diagram: [
+        { label: '1. Decision (+ to)', text: 'tend / manage / refuse + to' },
+        { label: '2. Reaction (+ -ing)', text: 'avoid / risk / resent + -ing' },
+        { label: '3. Influence (+ obj + to)', text: 'persuade / encourage + person + to' },
+        { label: '4. Meaning Shift', text: 'stop / remember / try (-ing vs. to)' }
+      ],
+      what_unlocks_this: {
+        triggers: `Whenever two verbs meet in a sentence (e.g. "refuse + rush", "risk + lose", "persuade + team + test").`,
+        golden_rule: `Let the FIRST verb decide whether the second verb is "to + verb", "-ing", or "person + to + verb".`,
+        watch_out: `Never say "persuade + -ing" or "avoid + to" — and check if "remember/stop/try" refers to a past memory/experiment (-ing) or a task/goal (to).`
+      },
+      rule_formula: `Verb 1 decides: [to + verb] | [verb + -ing] | [person + to + verb]`,
+      key_usage_rule: `Let the first verb decide whether the second verb takes "to", "-ing", or "person + to".`
+    },
+
+    stage2_controlled_practice: allPracticeItems.slice(0, is90 ? 10 : 6),
+    stage3_semi_controlled: allGuidedTurns.slice(0, is90 ? 6 : 4),
+
+    stage4_free_production: {
+      real_life_scenario: `Let's connect today's patterns to your real work as a ${studentProfession}. Use the triggers below and check off expressions as you use them naturally.`,
+      discussion_tasks: openTriggers,
+      speaking_checklist: [
+        'tend / manage / refuse + to',
+        'avoid / risk / resent + -ing',
+        'encourage / persuade + person + to',
+        'remember / stop / try (-ing vs. to)',
+        ...speakingToolkit.slice(0, 4).map(t => t.term)
+      ]
+    },
+
+    optional_reading: {
+      title: 'Quick Sync: Protecting Quality Before Friday',
+      text_type: 'short dialogue',
+      body: dialogueTurns.map(t => `${t.speaker}: ${t.text}`).join('\n'),
+      questions: [
+        { question: 'Why does Maya refuse to rush the extra reports?', suggested_answer: 'She does not want to risk losing credibility.' }
+      ]
+    },
+
+    optional_listening: includeListening ? {
+      title: 'Bonus Listening: Resetting Client Expectations',
+      context: 'Two leads align before calling a stakeholder.',
+      dialogue_lines: dialogueTurns.slice(0, 4).map(t => ({ speaker: t.speaker, emotion: '[focused]', text: t.text.replace(/\*\*/g, '') })),
+      follow_up_questions: ['How did Sam keep the tone diplomatic?']
+    } : null,
+
+    summary: {
+      grammar_rule_30s: `Let the first verb guide the pattern: tend/manage/refuse + to; avoid/risk/resent + -ing; encourage/force/persuade + person + to; stop/remember/try shift meaning between -ing and to.`,
+      what_unlocks_this: {
+        triggers: `Whenever two verbs meet in one clause.`,
+        golden_rule: `Match the second verb to the first verb's group.`,
+        watch_out: `Watch out for "remember checking" (memory) vs. "remember to check" (task).`
+      },
+      real_examples: [
+        'We refused to rush the review because we risked losing credibility.',
+        'She persuaded the client to test a smaller pilot first.'
+      ],
+      common_mistake_avoid: `Don't use "-ing" after "persuade/encourage/refuse", and don't use "to" after "avoid/risk/resent".`,
+      vocabulary_list: speakingToolkit
+    },
+
+    homework_exercises: allPracticeItems.slice(0, is90 ? 6 : 4),
+    homework_production_prompt: `Record a 60-second voice note (or write 4–5 sentences) about a real decision at work using at least two of today's verb patterns and two expressions from the Speaking Toolkit.`,
+
+    oral_prompts: [
+      `What small details do teams in your field tend to overlook when deadlines get tight?`,
+      `Tell me about a time you managed to pull off a tricky task or persuaded someone to try a new approach.`,
+      `When is it worth refusing to rush a project even if a stakeholder is pushing for speed?`
+    ],
+
+    teacher_notes: {
+      wrap_up_feedback_focus: 'Teacher-only debrief: Check verb-pattern accuracy across the 4 scoped groups without expanding into perception verbs or passive infinitives.',
+      express_glossary: [
+        { term: 'Scoped verb patterns', definition: '4 high-frequency groups without cognitive overload.', example: 'tend to / avoid -ing / persuade obj to / remember -ing vs to' }
+      ],
+      answer_keys_explained: allPracticeItems.slice(0, is90 ? 10 : 6).map(i => ({
+        item_id: i.id,
+        answer: i.correct_answer,
+        rationale: i.explanation
+      })),
+      rescue_questions: [
+        'For fast students: Ask them to contrast "I stopped checking email" vs. "I stopped to check email" with a real work story.',
+        'For hesitant students: Give two verbs ("avoid / rush") and have them build a 6-word sentence first.'
+      ]
+    }
+  };
+}
+
+module.exports = {
+  generateLessonWithAI
+};

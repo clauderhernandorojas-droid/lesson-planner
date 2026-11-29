@@ -1,0 +1,26 @@
+{
+  "lesson_id": "lesson_1795918494425_544e0a",
+  "student_id": 3,
+  "student_name": "Clauder Rojas",
+  "student_type": "individual",
+  "duration": 60,
+  "milestone_id": "INT0-U01A-1",
+  "book_code": "INT0",
+  "cefr_level": "A1",
+  "functional_cluster": "INT0",
+  "target_grammar": "Possessive adjectives (my, your, his, her); verb be affirmative statements and contractions",
+  "target_vocabulary": [
+    "good morning",
+    "my name is",
+    "nice to meet you",
+    "this is my friend",
+    "have a good day",
+    "see you later"
+  ],
+  "oral_prompts": [
+    "Introduce yourself to a new colleague and state what you teach.",
+    "Introduce a friend who plays an instrument and tell me his name and instrument.",
+    "Say good-bye to a colleague at the end of a workshop."
+  ],
+  "generated_at": "2026-11-29T02:15:39.883Z"
+}
