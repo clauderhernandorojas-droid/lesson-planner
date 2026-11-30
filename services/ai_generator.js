@@ -73,13 +73,13 @@ async function generateLessonWithAI({
        - Keep the EXACT SAME core_focus, out_of_scope, and closed new_target_vocab pack (do NOT add extra grammar topics).
        - Stage 1 Context: richer detail (130-170 words or 8-10 dialogue turns) + Speaking Toolkit + ${toolkitCheckCount} Quick Toolkit Check items.
        - Stage 3 Controlled Practice: EXACTLY ${practiceCount} mixed items (4 multiple_choice, 3 fill_gap, 3 fix_sentence).
-       - Stage 4 Guided Turns: 2 mini-scenarios (${guidedTurnsCount} turns total: 3 turns in Scenario 1, 3 turns in Scenario 2), RAW UNCONJUGATED CUES ONLY.
+       - Stage 4 Guided Turns: EXACTLY 6 turns (2 mini-scenarios: 3 turns in Scenario 1, 3 turns in Scenario 2) using Sentence Frames + Personal Choice (Turns 1-5: 2 natural sentence starters + max 2 toolkit expressions; Turn 6 final bridge turn: NO full sentence starters, only 1 single key connector/expression bridging to Open Talk).
        - Stage 5 Open Talk: broader (${openTalkCount} triggers including contrast, debate/stance, or practical application).`
     : `60-MINUTE SESSION:
        - Keep the EXACT SAME core_focus, out_of_scope, and closed new_target_vocab pack.
        - Stage 1 Context: brief & agile (90-120 words or 6-8 dialogue turns) + Speaking Toolkit + ${toolkitCheckCount} Quick Toolkit Check items.
        - Stage 3 Controlled Practice: compact, EXACTLY ${practiceCount} mixed items (2 multiple_choice, 2 fill_gap, 2 fix_sentence).
-       - Stage 4 Guided Turns: 1 compact block of ${guidedTurnsCount} turns, RAW UNCONJUGATED CUES ONLY.
+       - Stage 4 Guided Turns: EXACTLY 4 turns using Sentence Frames + Personal Choice (Turns 1-3: 2 natural sentence starters + max 2 toolkit expressions; Turn 4 final bridge turn: NO full sentence starters, only 1 single key connector/expression bridging to Open Talk).
        - Stage 5 Open Talk: direct (${openTalkCount} real-life conversation triggers).`;
 
   const focusRuleText = isProfessionFocus
@@ -113,7 +113,11 @@ ${focusRuleText}
    - Stage 2: Target Structure Analysis (Guided Discovery) — pull examples directly from Stage 1's text/dialogue into 3 contrasted pairs, plus 2-3 observation questions, then hidden Pattern Reveal (how_it_works + pattern_diagram + What Unlocks This?).
      * CRITICAL COHERENCE & ACCURACY RULE FOR STAGE 2: Every question in "observation_questions" MUST cite LITERALLY the exact words and the exact pair number ("first pair", "second pair", "third pair") that appear in "contrasted_pairs" of THIS SAME lesson. NEVER invent words or mix expressions from another pair! Furthermore, the introductory explanation ("context_situation" / "how_it_works") and observation questions MUST accurately describe the REAL grammatical mechanism and communicative function shown in the generated pairs — NEVER invent rigid positional rules that are not true across every pair.
    - Stage 3: Controlled Practice (${practiceCount} mixed items: multiple_choice with repertoire distractors, fill_gap with word_bank, fix_sentence with buggy_sentence). NEVER use absurd distractors!
-   - Stage 4: Guided Turns (${guidedTurnsCount} turns) — CRITICAL: Provide ONLY RAW DATA / UNCONJUGATED CUES (base verbs, nouns, brief situation cues) in "raw_cues" (NEVER pre-conjugated answers), AND provide a separate "model_answer" (1-2 natural sentences combining those raw cues + target toolkit) that stays hidden until the teacher reveals it.
+   - Stage 4: Guided Turns (EXACTLY ${guidedTurnsCount} turns — Sentence Frames + Personal Choice with Gradual Release):
+     * NEVER use unconjugated word lists or "raw cues" to reconstruct a hidden sentence!
+     * Turns 1 to ${guidedTurnsCount - 1}: Provide a natural conversational "teacher_cue", EXACTLY 2 natural "sentence_frames" (sentence starters incorporating today's target grammar, e.g. "Even if...", "As long as...", "When I look at the big picture...") that the student completes with their OWN real ideas, and AT MOST 2 expressions in "suggested_toolkit".
+     * Final Turn (Turn ${guidedTurnsCount} — Bridge to Open Talk): Set "is_bridge_turn": true, "sentence_frames": [] (NO full sentence starter), and provide ONLY 1 single key connector/expression in "bridge_cue" (and 1 item in "suggested_toolkit") so the student speaks freely using today's target grammar.
+     * Each turn includes "sample_response": 1-2 natural sentences framed explicitly as ONE of many valid personal answers (hidden until the teacher reveals it).
    - Stage 5: Open Talk (${openTalkCount} triggers) + "trigger_sample_responses" (1-2 brief, natural model responses per trigger, hidden until teacher reveals) + Live Speaking Checklist.
 6. ${durationSpec}
 7. STUDENT MODE: ${studentModeDesc}
@@ -267,21 +271,23 @@ EXACT JSON SCHEMA:
   ],
 
   "stage3_semi_controlled": [
-    // EXACTLY ${guidedTurnsCount} guided turns (${is90 ? '3 in Scenario 1, 3 in Scenario 2' : '4 turns in 1 block'})
-    // CRITICAL: raw_cues MUST contain ONLY unconjugated base verbs/nouns/data! NO pre-conjugated answers or starter sentences!
+    // EXACTLY ${guidedTurnsCount} guided turns (${is90 ? '6 turns: 3 in Scenario 1, 3 in Scenario 2' : '4 turns in 1 block'})
+    // GRADUAL RELEASE: Turns 1..${guidedTurnsCount - 1} have 2 natural "sentence_frames" + max 2 "suggested_toolkit" expressions.
+    // Final Turn (Turn ${guidedTurnsCount}) MUST have "is_bridge_turn": true, "sentence_frames": [], and ONLY 1 key connector/expression in "bridge_cue" + "suggested_toolkit".
     {
       "turn_number": 1,
       "scenario_group": "${is90 ? (isProfessionFocus && rawProfession ? 'Scenario 1: Real-World Role Situation' : 'Scenario 1: Everyday Situation') : 'Live Guided Exchange'}",
       "scenario_title": "Turn 1: Short situation label",
-      "teacher_cue": "Short statement or question the teacher says.",
-      "raw_cues": [
-        "base verb / key idea (unconjugated, e.g. plan / trip / weekend)",
-        "fact / detail (e.g. Saturday / rain / backup idea)",
-        "toolkit cue (base form from Speaking Toolkit)"
+      "teacher_cue": "Natural, realistic conversational question or comment from the teacher.",
+      "is_bridge_turn": false,
+      "sentence_frames": [
+        "Natural sentence starter 1 using today's target grammar...",
+        "Natural sentence starter 2 using today's target grammar..."
       ],
-      "student_goal": "Build a 1-2 sentence reply from the raw cues above.",
+      "bridge_cue": "",
+      "student_goal": "Complete one of the sentence frames with your own real idea.",
       "suggested_toolkit": ["toolkit expression 1", "toolkit expression 2"],
-      "model_answer": "Concise 1-2 sentence natural model reply using the raw cues and target toolkit above (hidden until teacher reveals)."
+      "sample_response": "One natural possible answer (1-2 sentences) showing how a student might answer using the target structure and toolkit — clearly one of many valid answers."
     }
   ],
 
@@ -610,26 +616,46 @@ function normalizeLessonDraft(parsed, ctx) {
     parsed.stage2_controlled_practice = [];
   }
 
-  // Etapa 4 (Guided Turns — SOLO raw cues sin conjugar)
+  // Etapa 4 (Guided Turns — Sentence Frames + Personal Choice + Gradual Release)
   if (Array.isArray(parsed.stage3_semi_controlled)) {
-    parsed.stage3_semi_controlled = parsed.stage3_semi_controlled.slice(0, turnsCap).map((t, idx) => {
+    const slicedTurns = parsed.stage3_semi_controlled.slice(0, turnsCap);
+    parsed.stage3_semi_controlled = slicedTurns.map((t, idx) => {
+      const isLastTurn = idx === slicedTurns.length - 1;
       const cue = t.teacher_cue || t.context || '';
-      const rawCues = Array.isArray(t.raw_cues) && t.raw_cues.length
-        ? t.raw_cues
-        : [t.mandatory_structure || 'target pattern (base form)', ...(t.suggested_toolkit || t.mandatory_keywords || [])].filter(Boolean);
-      const goal = t.student_goal || 'Build a 1-2 sentence reply using the raw cues below.';
-      const keywords = Array.isArray(t.suggested_toolkit) && t.suggested_toolkit.length
+      const rawKeywords = Array.isArray(t.suggested_toolkit) && t.suggested_toolkit.length
         ? t.suggested_toolkit
         : (Array.isArray(t.mandatory_keywords) ? t.mandatory_keywords : []);
+      const keywords = isLastTurn ? rawKeywords.slice(0, 1) : rawKeywords.slice(0, 2);
+
+      const rawFrames = Array.isArray(t.sentence_frames) && t.sentence_frames.length
+        ? t.sentence_frames.map(f => String(f || '').trim()).filter(Boolean)
+        : [];
+      const sentenceFrames = isLastTurn
+        ? []
+        : (rawFrames.length ? rawFrames.slice(0, 2) : [`In my own experience, ...`, `Honestly, when it comes to this, ...`]);
+
+      const bridgeCue = isLastTurn
+        ? (String(t.bridge_cue || '').trim() || keywords[0] || coreFocus)
+        : '';
+
+      const goal = isLastTurn
+        ? 'Bridge to Open Talk: respond freely with your own idea using this single key expression.'
+        : (t.student_goal || 'Pick a sentence starter and finish it with your own real idea.');
+
+      const sampleResp = t.sample_response || t.model_answer || `Sample possible answer using ${keywords.slice(0, 2).join(' and ') || 'today\'s target structure'} naturally.`;
+
       return {
         turn_number: t.turn_number || (idx + 1),
         scenario_group: t.scenario_group || (is90 ? (idx < 3 ? 'Scenario 1' : 'Scenario 2') : 'Guided Exchange'),
         scenario_title: t.scenario_title || `Turn ${idx + 1}`,
         teacher_cue: cue,
-        raw_cues: rawCues,
+        is_bridge_turn: isLastTurn,
+        sentence_frames: sentenceFrames,
+        bridge_cue: bridgeCue,
         student_goal: goal,
         suggested_toolkit: keywords,
-        model_answer: t.model_answer || `Model reply combining ${keywords.slice(0, 2).join(' and ') || 'today\'s target pattern'} naturally.`,
+        sample_response: sampleResp,
+        model_answer: sampleResp,
         // Compatibilidad con modal de revisión en app.js
         context: cue,
         role_a: goal,
@@ -859,75 +885,103 @@ function generateLocalFallbackLesson(ctx) {
     }
   ];
 
-  // Guided Turns: SOLO datos crudos / cues sin conjugar (con model_answer oculta para el profesor)
-  const allGuidedTurns = [
+  // Guided Turns: Sentence Frames + Personal Choice (Gradual Release — último turno = puente a Open Talk)
+  const rawGuidedTurns = [
     {
       turn_number: 1,
       scenario_group: is90 ? 'Scenario 1: Planning Together' : 'Guided Live Turns',
-      scenario_title: 'Turn 1: Too Many Plans at Once',
-      teacher_cue: `"Our friends want to squeeze three extra stops into Saturday's road trip."`,
-      raw_cues: ['verb: refuse / rush', 'data: driving time / Saturday', 'toolkit: risk losing trust'],
-      student_goal: 'Build a 1–2 sentence reply from the raw cues (conjugate the verbs yourself).',
+      scenario_title: 'Turn 1: Setting Realistic Boundaries',
+      teacher_cue: `"When friends or family try to pack too many plans into one weekend, how do you usually react?"`,
+      sentence_frames: [
+        'When plans get too rushed, I usually refuse to...',
+        'If I promise too much at once, I feel like I risk...'
+      ],
+      student_goal: 'Complete one of the sentence starters with your own real habit.',
       suggested_toolkit: [speakingToolkit[2]?.term || 'refuse to rush', speakingToolkit[4]?.term || 'risk losing trust'],
-      model_answer: `I refuse to rush Saturday's drive with three extra stops. If we promise an impossible schedule, we risk losing trust with everyone.`
+      sample_response: `When plans get too rushed, I usually refuse to say yes to everything because I don't want to risk losing trust if I cancel later.`
     },
     {
       turn_number: 2,
       scenario_group: is90 ? 'Scenario 1: Planning Together' : 'Guided Live Turns',
-      scenario_title: 'Turn 2: Suggesting a Better Plan',
-      teacher_cue: `"If we just say no, they might feel disappointed. What's a friendlier move?"`,
-      raw_cues: ['verb: persuade / friends / visit / main spot first', 'verb: avoid / jump in / flat no', 'toolkit: manage to pull off'],
-      student_goal: 'Build a 1–2 sentence reply combining the raw cues.',
+      scenario_title: 'Turn 2: Suggesting a Friendly Compromise',
+      teacher_cue: `"If you disagree with a group plan, how do you suggest a better idea without sounding harsh?"`,
+      sentence_frames: [
+        'Instead of saying no right away, I try to avoid...',
+        'Usually I can persuade people to...'
+      ],
+      student_goal: 'Choose a starter and finish it with your own communication style.',
       suggested_toolkit: [speakingToolkit[3]?.term || 'avoid jumping in', speakingToolkit[5]?.term || 'persuade someone to'],
-      model_answer: `Let's avoid jumping in with a flat no. We can persuade our friends to visit the main spot first so we manage to pull off a relaxed trip.`
+      sample_response: `Instead of saying no right away, I try to avoid jumping in too fast — I listen first and then persuade everyone to pick one main plan.`
     },
     {
       turn_number: 3,
       scenario_group: is90 ? 'Scenario 1: Planning Together' : 'Guided Live Turns',
-      scenario_title: 'Turn 3: Confirming the Next Step',
-      teacher_cue: `"Did you already share the updated map, or is that still on your list?"`,
-      raw_cues: ['verb: remember / send / route / tonight', 'contrast: past memory vs. task ahead'],
-      student_goal: 'Reply in 1–2 sentences choosing the right form of remember (-ing vs. to).',
+      scenario_title: 'Turn 3: Remembering Past vs. Future Details',
+      teacher_cue: `"Are you good at keeping track of small details before a trip or big day, or do you sometimes forget?"`,
+      sentence_frames: [
+        'I clearly remember ... once, and it taught me a lesson.',
+        'Before a busy day, I always remember to...'
+      ],
+      student_goal: 'Finish one starter with a real memory or personal habit.',
       suggested_toolkit: [speakingToolkit[1]?.term || 'manage to pull off'],
-      model_answer: `I remember checking the route yesterday, and I'll remember to send everyone the final map tonight so we manage to pull off a smooth start.`
+      sample_response: `Before a busy day, I always remember to double-check directions the night before so I manage to pull off a stress-free morning.`
     },
     {
       turn_number: 4,
       scenario_group: is90 ? 'Scenario 2: Everyday Habits & Tips' : 'Guided Live Turns',
-      scenario_title: 'Turn 4: Spotting a Common Habit',
-      teacher_cue: `"Why do group plans always run late on Sunday mornings?"`,
-      raw_cues: ['verb: tend / overlook / traffic', 'verb: encourage / everyone / leave early'],
-      student_goal: 'Build a 1–2 sentence explanation from the raw cues.',
+      scenario_title: 'Turn 4: Spotting Everyday Habits',
+      teacher_cue: `"What's one small detail people often forget when they're excited about a new plan?"`,
+      sentence_frames: [
+        'When people get excited, they tend to...',
+        'I usually encourage my friends to...'
+      ],
+      student_goal: 'Share your own observation using one of the sentence starters.',
       suggested_toolkit: [speakingToolkit[0]?.term || 'tend to overlook'],
-      model_answer: `People tend to overlook Sunday traffic, so we should encourage everyone to leave twenty minutes earlier.`
+      sample_response: `When people get excited, they tend to overlook travel time, so I usually encourage everyone to leave fifteen minutes earlier.`
     },
     {
       turn_number: 5,
       scenario_group: 'Scenario 2: Everyday Habits & Tips',
-      scenario_title: 'Turn 5: Testing a Simple Fix',
-      teacher_cue: `"Our group chats get way too long when we try to pick a restaurant. Any idea?"`,
-      raw_cues: ['verb: try / share / quick poll', 'verb: stop / argue / tiny details'],
-      student_goal: 'Suggest an experiment in 1–2 sentences using raw cues.',
+      scenario_title: 'Turn 5: Testing a Better Routine',
+      teacher_cue: `"When a daily habit or group routine stops working well, what kind of experiment do you like to try?"`,
+      sentence_frames: [
+        'Whenever something feels messy, I try ... to see if it helps.',
+        'I decided to stop ... and my week immediately got calmer.'
+      ],
+      student_goal: 'Complete a starter with a real habit you changed or tested.',
       suggested_toolkit: [speakingToolkit[3]?.term || 'avoid jumping in'],
-      model_answer: `Let's try sharing a quick three-option poll and stop arguing over tiny details.`
+      sample_response: `Whenever my mornings feel rushed, I try packing my bag the night before and stop checking messages before breakfast.`
     },
     {
       turn_number: 6,
       scenario_group: 'Scenario 2: Everyday Habits & Tips',
-      scenario_title: 'Turn 6: Keeping Promises Realistic',
-      teacher_cue: `"Should we tell everyone we'll arrive at 9 a.m. even though we haven't packed yet?"`,
-      raw_cues: ['verb: risk / lose / trust', 'verb: manage / arrive / realistic time'],
-      student_goal: 'Give a clear, friendly 1–2 sentence recommendation from the raw cues.',
-      suggested_toolkit: [speakingToolkit[4]?.term || 'risk losing trust', speakingToolkit[1]?.term || 'manage to pull off'],
-      model_answer: `We risk losing trust if we promise 9 a.m. Let's pick a realistic time so we actually manage to arrive on schedule.`
+      scenario_title: 'Turn 6: Bridge to Open Talk',
+      teacher_cue: `"Think about a tricky plan you had to organize recently — how did you make it work?"`,
+      sentence_frames: [],
+      student_goal: 'Bridge to Open Talk: answer freely with your own real story using the single key expression.',
+      suggested_toolkit: [speakingToolkit[1]?.term || 'manage to pull off'],
+      sample_response: `Last month we planned a surprise dinner in two days, and by keeping the menu simple we managed to pull off a great night.`
     }
-  ].map(t => ({
-    ...t,
-    context: t.teacher_cue,
-    role_a: t.student_goal,
-    role_b: t.teacher_cue,
-    mandatory_keywords: t.suggested_toolkit
-  }));
+  ];
+
+  const targetTurnCount = is90 ? 6 : 4;
+  const allGuidedTurns = rawGuidedTurns.slice(0, targetTurnCount).map((t, idx) => {
+    const isBridge = idx === targetTurnCount - 1;
+    const kw = isBridge ? t.suggested_toolkit.slice(0, 1) : t.suggested_toolkit.slice(0, 2);
+    return {
+      ...t,
+      turn_number: idx + 1,
+      is_bridge_turn: isBridge,
+      sentence_frames: isBridge ? [] : t.sentence_frames.slice(0, 2),
+      bridge_cue: isBridge ? (kw[0] || coreFocus) : '',
+      suggested_toolkit: kw,
+      model_answer: t.sample_response,
+      context: t.teacher_cue,
+      role_a: t.student_goal,
+      role_b: t.teacher_cue,
+      mandatory_keywords: kw
+    };
+  });
 
   const openTriggers = (isProfessionFocus && rawProfession)
     ? [

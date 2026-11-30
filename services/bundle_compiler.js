@@ -1633,7 +1633,7 @@ function generatePresentationHtml(data) {
       </div>
     </section>
 
-    <!-- STAGE 4: GUIDED TURNS (RAW UNCONJUGATED CUES ONLY — NO SPOILED ANSWERS) -->
+    <!-- STAGE 4: GUIDED TURNS (SENTENCE FRAMES + PERSONAL CHOICE + GRADUAL RELEASE) -->
     <section id="stage-4" class="slide-stage">
       <div class="deck-card">
         <span class="stage-pill">Stage 4 • Guided Turns</span>
@@ -1641,7 +1641,7 @@ function generatePresentationHtml(data) {
           <span class="stage-icon-badge" style="--badge-bg: linear-gradient(135deg, rgba(245,158,11,0.34), rgba(249,115,22,0.24)); --badge-border: #fbbf24; --badge-fg: #fef3c7; --badge-solid: #d97706;" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>
           </span>
-          <h2 class="stage-title" style="margin-bottom:0;">Build Your Own Response</h2>
+          <h2 class="stage-title" style="margin-bottom:0;">Share Your Own Response</h2>
         </div>
 
         <div class="s4-panoramic-layout">
@@ -1649,7 +1649,7 @@ function generatePresentationHtml(data) {
             <div class="stage-photo-strip" style="margin-bottom:0;">
               <img class="photo-hero-img" src="${missionPhoto.url}" referrerpolicy="no-referrer" alt="Guided conversation scenario" data-fallback-svg="${missionPhoto.fallbackDataUri}" onerror="this.onerror=null;this.src=this.dataset.fallbackSvg;">
               <div class="photo-hero-overlay">
-                <p style="font-size:0.86rem;">Listen to the teacher cue and build a 1–2 sentence reply from the raw cues.</p>
+                <p style="font-size:0.86rem;">Listen to the teacher cue, pick a sentence starter, and finish it with your own real idea.</p>
               </div>
             </div>
 
@@ -1667,14 +1667,21 @@ function generatePresentationHtml(data) {
           <div class="s4-main">
             <div id="s4-cards-container">
           ${guidedTurns.map((turn, idx) => {
+            const isBridge = turn.is_bridge_turn === true || idx === guidedTurns.length - 1;
             const cue = turn.teacher_cue || turn.context || '';
-            const rawCues = Array.isArray(turn.raw_cues) && turn.raw_cues.length
-              ? turn.raw_cues
-              : [turn.student_goal || 'Build your reply from today\'s target pattern.'];
-            const chips = (turn.suggested_toolkit && turn.suggested_toolkit.length)
+            const rawChips = (turn.suggested_toolkit && turn.suggested_toolkit.length)
               ? turn.suggested_toolkit
               : (turn.mandatory_keywords || []);
-            const modelAnswer = turn.model_answer || `Natural reply combining ${chips.slice(0, 2).join(' and ') || 'today\'s target pattern'}.`;
+            const chips = isBridge ? rawChips.slice(0, 1) : rawChips.slice(0, 2);
+            const sentenceFrames = isBridge
+              ? []
+              : (Array.isArray(turn.sentence_frames) && turn.sentence_frames.length
+                  ? turn.sentence_frames.slice(0, 2)
+                  : ['In my own experience, ...', 'When it comes to this, I usually...']);
+            const bridgeCue = isBridge
+              ? (String(turn.bridge_cue || '').trim() || chips[0] || data.target_grammar || 'today\'s target structure')
+              : '';
+            const sampleResponse = turn.sample_response || turn.model_answer || `One natural way to answer using ${chips.slice(0, 2).join(' and ') || 'today\'s target structure'}.`;
             const turnBadge = getVibrantBadgeStyle(idx);
             return `
             <div class="nav-card s4-card ${idx !== 0 ? 'card-hidden' : ''}" data-idx="${idx}">
@@ -1684,7 +1691,7 @@ function generatePresentationHtml(data) {
                 </span>
                 <div style="flex:1; min-width:0;">
                   <div class="card-meta-row" style="margin-bottom:0.2rem;">
-                    <span class="card-counter">Turn ${idx + 1} of ${guidedTurns.length}</span>
+                    <span class="card-counter">Turn ${idx + 1} of ${guidedTurns.length}${isBridge ? ' · Bridge to Open Talk' : ''}</span>
                     ${turn.scenario_group ? `<span class="scenario-group-pill">${escape(turn.scenario_group)}</span>` : ''}
                   </div>
                   <div style="font-size: 1.06rem; font-weight: 800; color: var(--text);">${escape(turn.scenario_title || '')}</div>
@@ -1694,23 +1701,32 @@ function generatePresentationHtml(data) {
                 <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; margin-bottom: 0.35rem;">🎙️ Teacher Cue</div>
                 ${escape(cue)}
               </div>
-              <div class="raw-cues-box">
-                <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #fbbf24; margin-bottom: 0.4rem;">🧩 Raw Cues (unconjugated — build your sentence)</div>
-                <ul class="raw-cues-list">
-                  ${rawCues.map(rc => `<li>${escape(rc)}</li>`).join('')}
-                </ul>
-              </div>
-              ${chips.length ? `
+              ${isBridge ? `
                 <div class="s4-toolkit-box">
-                  <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #d8b4fe;">🧰 Target Toolkit Expressions</div>
+                  <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #d8b4fe; margin-bottom: 0.35rem;">🌉 Bridge to Open Talk (No Starter — Use 1 Key Expression Freely)</div>
                   <div class="keywords-badge">
-                    ${chips.map(kw => `<span class="kw-tag">${escape(kw)}</span>`).join('')}
+                    <span class="kw-tag" style="font-size: 0.92rem; padding: 0.35rem 0.9rem;">${escape(bridgeCue)}</span>
                   </div>
                 </div>
-              ` : ''}
+              ` : `
+                <div class="raw-cues-box">
+                  <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #fbbf24; margin-bottom: 0.45rem;">🧩 Sentence Frames (Personal Choice — complete with your own real idea)</div>
+                  <ul class="raw-cues-list" style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 0.45rem;">
+                    ${sentenceFrames.map(sf => `<li style="padding: 0.45rem 0.7rem; border-radius: 7px; background: rgba(245, 158, 11, 0.1); border-left: 3px solid #f59e0b;">“${escape(sf)}”</li>`).join('')}
+                  </ul>
+                </div>
+                ${chips.length ? `
+                  <div class="s4-toolkit-box">
+                    <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #d8b4fe;">🧰 Target Toolkit (Max 2 Expressions)</div>
+                    <div class="keywords-badge">
+                      ${chips.map(kw => `<span class="kw-tag">${escape(kw)}</span>`).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              `}
               <div class="turn-model-answer-box" id="s4-model-${idx}">
-                <div class="turn-model-label">✅ Model Response</div>
-                <div>${formatHighlight(modelAnswer)}</div>
+                <div class="turn-model-label">💡 Sample Possible Response (One of many valid answers)</div>
+                <div>${formatHighlight(sampleResponse)}</div>
               </div>
             </div>
           `;
@@ -1878,7 +1894,7 @@ function generatePresentationHtml(data) {
       });
       const s4Lbl = document.getElementById('s4-counter-label');
       if (s4Lbl && s4Cards.length > 0) {
-        s4Lbl.textContent = 'Turn ' + (deckState.turnIndex + 1) + ' of ' + s4Cards.length + (deckState.turnAnswerRevealed ? ' · Model Revealed' : '');
+        s4Lbl.textContent = 'Turn ' + (deckState.turnIndex + 1) + ' of ' + s4Cards.length + (deckState.turnAnswerRevealed ? ' · Sample Shown' : '');
       }
 
       // 3. Stage 5 Progressive Sample Responses Reveal (Teacher-Paced Only)
