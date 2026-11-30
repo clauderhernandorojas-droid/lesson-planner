@@ -12,7 +12,8 @@ async function generateLessonWithAI({
   newTargetVocab = [],
   knownVocabPool = [],
   includeReading = true,
-  includeListening = false
+  includeListening = false,
+  signal = null
 }) {
   const apiKey = process.env.API_KEY;
   const baseUrl = (process.env.API_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
@@ -110,9 +111,10 @@ ${focusRuleText}
    - Stage 1: Initial Context (short reading or turn-by-turn dialogue) + Speaking Toolkit (+ Quick Toolkit Check).
      * When the format is a dialogue, you MUST populate "dialogue_turns" as an array of { "speaker": "Alex", "text": "..." } so every speaker turn renders on its own line!
    - Stage 2: Target Structure Analysis (Guided Discovery) — pull examples directly from Stage 1's text/dialogue into 3 contrasted pairs, plus 2-3 observation questions, then hidden Pattern Reveal (how_it_works + pattern_diagram + What Unlocks This?).
+     * CRITICAL COHERENCE & ACCURACY RULE FOR STAGE 2: Every question in "observation_questions" MUST cite LITERALLY the exact words and the exact pair number ("first pair", "second pair", "third pair") that appear in "contrasted_pairs" of THIS SAME lesson. NEVER invent words or mix expressions from another pair! Furthermore, the introductory explanation ("context_situation" / "how_it_works") and observation questions MUST accurately describe the REAL grammatical mechanism and communicative function shown in the generated pairs — NEVER invent rigid positional rules that are not true across every pair.
    - Stage 3: Controlled Practice (${practiceCount} mixed items: multiple_choice with repertoire distractors, fill_gap with word_bank, fix_sentence with buggy_sentence). NEVER use absurd distractors!
-   - Stage 4: Guided Turns (${guidedTurnsCount} turns) — CRITICAL: Provide ONLY RAW DATA / UNCONJUGATED CUES (base verbs, nouns, brief situation cues). NEVER give pre-conjugated verbs, completed starter phrases, or ready-made answers!
-   - Stage 5: Open Talk (${openTalkCount} triggers) + Live Speaking Checklist.
+   - Stage 4: Guided Turns (${guidedTurnsCount} turns) — CRITICAL: Provide ONLY RAW DATA / UNCONJUGATED CUES (base verbs, nouns, brief situation cues) in "raw_cues" (NEVER pre-conjugated answers), AND provide a separate "model_answer" (1-2 natural sentences combining those raw cues + target toolkit) that stays hidden until the teacher reveals it.
+   - Stage 5: Open Talk (${openTalkCount} triggers) + "trigger_sample_responses" (1-2 brief, natural model responses per trigger, hidden until teacher reveals) + Live Speaking Checklist.
 6. ${durationSpec}
 7. STUDENT MODE: ${studentModeDesc}
 8. FOSSILIZED ERRORS TO WATCH FOR: "${fossilizedErrors}".
@@ -153,6 +155,8 @@ EXACT JSON SCHEMA:
   "functional_cluster": "${bookCode}",
   "target_grammar": "${coreFocus}",
   "vocab_set_id": "${vocabSetId}",
+  "scene_photo_query": "4-6 English photography keywords describing a BRIGHT, NATURAL, EXPRESSIVE HUMAN INTERACTION scene for Stage 1 (avoid dark or abstract objects; e.g. smiling friends talking sunlit coffee shop, happy university students chatting campus)",
+  "mission_photo_query": "4-6 English photography keywords describing a BRIGHT, EXPRESSIVE HUMAN CONVERSATION scene for Stage 4/5 (e.g. two friends laughing planning trip map, cheerful colleagues talking bright office)",
 
   "stage2_context_toolkit": {
     "reading": {
@@ -173,6 +177,7 @@ EXACT JSON SCHEMA:
       // Use ONLY the closed new_target_vocab expressions (6-8 items, grouped into 2-3 function groups)
       {
         "group": "Function / Nuance group",
+        "register": "Conversational / Everyday / Polite",
         "term": "Exact expression from new_target_vocab",
         "meaning": "Short B1 meaning",
         "example": "Short natural example in B1 English"
@@ -212,9 +217,9 @@ EXACT JSON SCHEMA:
       "Standard: ... → Target: ..."
     ],
     "observation_questions": [
-      "Guided observation question 1 in B1 English",
-      "Guided observation question 2 in B1 English",
-      "Guided observation question 3 in B1 English"
+      "Quote exact words from the FIRST pair in contrasted_pairs and ask what changes between Standard and Target (e.g. In the first pair, why does Target use '...' instead of '...'?)",
+      "Quote exact words from the SECOND pair in contrasted_pairs and ask what pattern or nuance it creates.",
+      "Quote exact words from the THIRD pair in contrasted_pairs and ask how the meaning or structure works."
     ],
     "socratic_guiding_question": "Main guiding question.",
     "how_it_works": "Brief, human B1 explanation strictly within core_focus (respecting out_of_scope).",
@@ -275,7 +280,8 @@ EXACT JSON SCHEMA:
         "toolkit cue (base form from Speaking Toolkit)"
       ],
       "student_goal": "Build a 1-2 sentence reply from the raw cues above.",
-      "suggested_toolkit": ["toolkit expression 1", "toolkit expression 2"]
+      "suggested_toolkit": ["toolkit expression 1", "toolkit expression 2"],
+      "model_answer": "Concise 1-2 sentence natural model reply using the raw cues and target toolkit above (hidden until teacher reveals)."
     }
   ],
 
@@ -286,6 +292,12 @@ EXACT JSON SCHEMA:
       "Open trigger 1",
       "Open trigger 2",
       "Open trigger 3"
+    ],
+    "trigger_sample_responses": [
+      // EXACTLY ${openTalkCount} arrays (1-to-1 with discussion_tasks), each containing 1-2 brief, natural sample responses using today's target pattern & toolkit
+      ["Brief natural sample response 1A for Trigger 1.", "Alternative brief sample response 1B for Trigger 1."],
+      ["Brief natural sample response 2A for Trigger 2.", "Alternative brief sample response 2B for Trigger 2."],
+      ["Brief natural sample response 3A for Trigger 3.", "Alternative brief sample response 3B for Trigger 3."]
     ],
     "speaking_checklist": [
       "Target pattern cue 1",
@@ -376,6 +388,12 @@ EXACT JSON SCHEMA:
     isDialogueFormat
   };
 
+  if (signal?.aborted) {
+    const abortErr = new Error('Generación cancelada por el usuario');
+    abortErr.name = 'AbortError';
+    throw abortErr;
+  }
+
   if (!apiKey || apiKey === 'your_api_key_here') {
     console.log('[AI Generator] No hay API_KEY configurada en .env. Utilizando generador local de alta fidelidad.');
     return generateLocalFallbackLesson(fallbackParams);
@@ -396,8 +414,15 @@ EXACT JSON SCHEMA:
         ],
         temperature: 0.7,
         response_format: { type: 'json_object' }
-      })
+      }),
+      signal: signal || undefined
     });
+
+    if (signal?.aborted) {
+      const abortErr = new Error('Generación cancelada por el usuario');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
 
     if (!response.ok) {
       const errText = await response.text();
@@ -406,12 +431,23 @@ EXACT JSON SCHEMA:
     }
 
     const data = await response.json();
+    if (signal?.aborted) {
+      const abortErr = new Error('Generación cancelada por el usuario');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+
     const rawContent = data.choices[0].message.content;
     const cleanJson = rawContent.replace(/```json/g, '').replace(/```/g, '').trim();
     const parsed = JSON.parse(cleanJson);
 
     return normalizeLessonDraft(parsed, fallbackParams);
   } catch (error) {
+    if (error?.name === 'AbortError' || signal?.aborted) {
+      const abortErr = new Error('Generación cancelada por el usuario');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
     console.warn(`[AI Generator] Fallo en la llamada a la API: ${error.message}. Utilizando generador local de respaldo.`);
     return generateLocalFallbackLesson(fallbackParams);
   }
@@ -437,10 +473,10 @@ function normalizeLessonDraft(parsed, ctx) {
   parsed.student_name = student.name;
   parsed.student_type = student.student_type || 'individual';
   parsed.duration = duration;
-  parsed.cefr_level = parsed.cefr_level || level;
-  parsed.milestone_id = parsed.milestone_id || targetId;
-  parsed.book_code = parsed.book_code || bookCode;
-  parsed.functional_cluster = parsed.functional_cluster || bookCode;
+  parsed.cefr_level = level || parsed.cefr_level;
+  parsed.milestone_id = targetId || parsed.milestone_id || 'ON-DEMAND';
+  parsed.book_code = bookCode || parsed.book_code;
+  parsed.functional_cluster = bookCode || parsed.functional_cluster;
   parsed.target_grammar = parsed.target_grammar || coreFocus;
   parsed.core_focus = coreFocus;
   parsed.vocab_set_id = vocabSetId;
@@ -593,6 +629,7 @@ function normalizeLessonDraft(parsed, ctx) {
         raw_cues: rawCues,
         student_goal: goal,
         suggested_toolkit: keywords,
+        model_answer: t.model_answer || `Model reply combining ${keywords.slice(0, 2).join(' and ') || 'today\'s target pattern'} naturally.`,
         // Compatibilidad con modal de revisión en app.js
         context: cue,
         role_a: goal,
@@ -604,11 +641,31 @@ function normalizeLessonDraft(parsed, ctx) {
     parsed.stage3_semi_controlled = [];
   }
 
-  // Etapa 5 (Open Talk + Checklist + Privacidad docente)
+  // Etapa 5 (Open Talk + Checklist + Sample Responses progresivas + Privacidad docente)
   parsed.stage4_free_production = parsed.stage4_free_production || {};
-  parsed.stage4_free_production.discussion_tasks = Array.isArray(parsed.stage4_free_production.discussion_tasks)
+  const rawTasks = Array.isArray(parsed.stage4_free_production.discussion_tasks)
     ? parsed.stage4_free_production.discussion_tasks.slice(0, is90 ? 5 : 3)
     : [];
+  const extractedSamples = [];
+  parsed.stage4_free_production.discussion_tasks = rawTasks.map((task, idx) => {
+    if (task && typeof task === 'object') {
+      if (Array.isArray(task.sample_responses)) {
+        extractedSamples[idx] = task.sample_responses.filter(Boolean).slice(0, 2);
+      }
+      return task.prompt || task.question || task.text || '';
+    }
+    return String(task || '');
+  });
+
+  const providedSamples = Array.isArray(parsed.stage4_free_production.trigger_sample_responses)
+    ? parsed.stage4_free_production.trigger_sample_responses
+    : [];
+  parsed.stage4_free_production.trigger_sample_responses = parsed.stage4_free_production.discussion_tasks.map((_, idx) => {
+    const list = Array.isArray(providedSamples[idx]) && providedSamples[idx].length
+      ? providedSamples[idx]
+      : (Array.isArray(extractedSamples[idx]) && extractedSamples[idx].length ? extractedSamples[idx] : []);
+    return list.slice(0, 2).map(s => String(s || '').trim()).filter(Boolean);
+  });
   if (!Array.isArray(parsed.stage4_free_production.speaking_checklist) || !parsed.stage4_free_production.speaking_checklist.length) {
     parsed.stage4_free_production.speaking_checklist = [
       parsed.stage1_discovery.rule_formula || coreFocus,
@@ -802,7 +859,7 @@ function generateLocalFallbackLesson(ctx) {
     }
   ];
 
-  // Guided Turns: SOLO datos crudos / cues sin conjugar (sin respuestas regaladas)
+  // Guided Turns: SOLO datos crudos / cues sin conjugar (con model_answer oculta para el profesor)
   const allGuidedTurns = [
     {
       turn_number: 1,
@@ -811,7 +868,8 @@ function generateLocalFallbackLesson(ctx) {
       teacher_cue: `"Our friends want to squeeze three extra stops into Saturday's road trip."`,
       raw_cues: ['verb: refuse / rush', 'data: driving time / Saturday', 'toolkit: risk losing trust'],
       student_goal: 'Build a 1–2 sentence reply from the raw cues (conjugate the verbs yourself).',
-      suggested_toolkit: [speakingToolkit[2]?.term || 'refuse to rush', speakingToolkit[4]?.term || 'risk losing trust']
+      suggested_toolkit: [speakingToolkit[2]?.term || 'refuse to rush', speakingToolkit[4]?.term || 'risk losing trust'],
+      model_answer: `I refuse to rush Saturday's drive with three extra stops. If we promise an impossible schedule, we risk losing trust with everyone.`
     },
     {
       turn_number: 2,
@@ -820,7 +878,8 @@ function generateLocalFallbackLesson(ctx) {
       teacher_cue: `"If we just say no, they might feel disappointed. What's a friendlier move?"`,
       raw_cues: ['verb: persuade / friends / visit / main spot first', 'verb: avoid / jump in / flat no', 'toolkit: manage to pull off'],
       student_goal: 'Build a 1–2 sentence reply combining the raw cues.',
-      suggested_toolkit: [speakingToolkit[3]?.term || 'avoid jumping in', speakingToolkit[5]?.term || 'persuade someone to']
+      suggested_toolkit: [speakingToolkit[3]?.term || 'avoid jumping in', speakingToolkit[5]?.term || 'persuade someone to'],
+      model_answer: `Let's avoid jumping in with a flat no. We can persuade our friends to visit the main spot first so we manage to pull off a relaxed trip.`
     },
     {
       turn_number: 3,
@@ -829,7 +888,8 @@ function generateLocalFallbackLesson(ctx) {
       teacher_cue: `"Did you already share the updated map, or is that still on your list?"`,
       raw_cues: ['verb: remember / send / route / tonight', 'contrast: past memory vs. task ahead'],
       student_goal: 'Reply in 1–2 sentences choosing the right form of remember (-ing vs. to).',
-      suggested_toolkit: [speakingToolkit[1]?.term || 'manage to pull off']
+      suggested_toolkit: [speakingToolkit[1]?.term || 'manage to pull off'],
+      model_answer: `I remember checking the route yesterday, and I'll remember to send everyone the final map tonight so we manage to pull off a smooth start.`
     },
     {
       turn_number: 4,
@@ -838,7 +898,8 @@ function generateLocalFallbackLesson(ctx) {
       teacher_cue: `"Why do group plans always run late on Sunday mornings?"`,
       raw_cues: ['verb: tend / overlook / traffic', 'verb: encourage / everyone / leave early'],
       student_goal: 'Build a 1–2 sentence explanation from the raw cues.',
-      suggested_toolkit: [speakingToolkit[0]?.term || 'tend to overlook']
+      suggested_toolkit: [speakingToolkit[0]?.term || 'tend to overlook'],
+      model_answer: `People tend to overlook Sunday traffic, so we should encourage everyone to leave twenty minutes earlier.`
     },
     {
       turn_number: 5,
@@ -847,7 +908,8 @@ function generateLocalFallbackLesson(ctx) {
       teacher_cue: `"Our group chats get way too long when we try to pick a restaurant. Any idea?"`,
       raw_cues: ['verb: try / share / quick poll', 'verb: stop / argue / tiny details'],
       student_goal: 'Suggest an experiment in 1–2 sentences using raw cues.',
-      suggested_toolkit: [speakingToolkit[3]?.term || 'avoid jumping in']
+      suggested_toolkit: [speakingToolkit[3]?.term || 'avoid jumping in'],
+      model_answer: `Let's try sharing a quick three-option poll and stop arguing over tiny details.`
     },
     {
       turn_number: 6,
@@ -856,7 +918,8 @@ function generateLocalFallbackLesson(ctx) {
       teacher_cue: `"Should we tell everyone we'll arrive at 9 a.m. even though we haven't packed yet?"`,
       raw_cues: ['verb: risk / lose / trust', 'verb: manage / arrive / realistic time'],
       student_goal: 'Give a clear, friendly 1–2 sentence recommendation from the raw cues.',
-      suggested_toolkit: [speakingToolkit[4]?.term || 'risk losing trust', speakingToolkit[1]?.term || 'manage to pull off']
+      suggested_toolkit: [speakingToolkit[4]?.term || 'risk losing trust', speakingToolkit[1]?.term || 'manage to pull off'],
+      model_answer: `We risk losing trust if we promise 9 a.m. Let's pick a realistic time so we actually manage to arrive on schedule.`
     }
   ].map(t => ({
     ...t,
@@ -895,6 +958,8 @@ function generateLocalFallbackLesson(ctx) {
     target_grammar: coreFocus,
     core_focus: coreFocus,
     vocab_set_id: vocabSetId,
+    scene_photo_query: (isProfessionFocus && rawProfession) ? `smiling ${rawProfession} talking bright natural light` : 'smiling friends talking sunlit coffee shop',
+    mission_photo_query: (isProfessionFocus && rawProfession) ? `friendly ${rawProfession} discussion bright room` : 'happy friends planning weekend trip map',
     known_vocab_pool: (knownVocabPool || []).slice(0, 12),
     student_id: student.id,
     student_name: student.name,
@@ -963,8 +1028,26 @@ function generateLocalFallbackLesson(ctx) {
     stage3_semi_controlled: allGuidedTurns.slice(0, is90 ? 6 : 4),
 
     stage4_free_production: {
-      real_life_scenario: `Let's connect today's patterns to your real work as a ${studentProfession}. Use the triggers below and check off expressions as you use them naturally.`,
+      real_life_scenario: (isProfessionFocus && rawProfession)
+        ? `Let's connect today's patterns to your real experience as a ${rawProfession}. Use the triggers below and check off expressions as you use them naturally.`
+        : `Let's connect today's patterns to everyday real-life decisions and plans. Use the triggers below and check off expressions as you use them naturally.`,
       discussion_tasks: openTriggers,
+      trigger_sample_responses: openTriggers.map((_, i) => (
+        i === 0
+          ? [
+              `Last month I refused to rush a big weekend plan because I didn't want to risk losing trust with my friends.`,
+              `Whenever things get too packed, I avoid jumping in with a quick yes and suggest a calmer schedule instead.`
+            ]
+          : i === 1
+            ? [
+                `People tend to overlook travel time and traffic when they plan a busy Saturday.`,
+                `I always remember to check opening hours ahead of time so we manage to pull off a smooth day.`
+              ]
+            : [
+                `I once persuaded my friends to try a quieter town instead of a crowded tourist spot, and everyone loved it.`,
+                `We managed to pull off a great trip by stopping to agree on our top two priorities first.`
+              ]
+      )),
       speaking_checklist: [
         'tend / manage / refuse + to',
         'avoid / risk / resent + -ing',

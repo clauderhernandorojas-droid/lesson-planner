@@ -94,11 +94,243 @@ function groupToolkit(toolkitList) {
 }
 
 /**
+ * Genera iniciales y color determinístico para avatares de hablantes en diálogos
+ */
+function getSpeakerVisual(speakerName, speakerIndexMap) {
+  const clean = String(speakerName || 'Speaker').trim();
+  const key = clean.toLowerCase();
+  if (!speakerIndexMap.has(key)) {
+    speakerIndexMap.set(key, speakerIndexMap.size);
+  }
+  const palette = [
+    { bg: 'rgba(59, 130, 246, 0.22)', border: '#60a5fa', text: '#bfdbfe' },
+    { bg: 'rgba(16, 185, 129, 0.22)', border: '#34d399', text: '#a7f3d0' },
+    { bg: 'rgba(139, 92, 246, 0.22)', border: '#a78bfa', text: '#ddd6fe' },
+    { bg: 'rgba(245, 158, 11, 0.22)', border: '#fbbf24', text: '#fde68a' },
+    { bg: 'rgba(236, 72, 153, 0.22)', border: '#f472b6', text: '#fbcfe8' }
+  ];
+  const color = palette[speakerIndexMap.get(key) % palette.length];
+  const parts = clean.split(/\s+/).filter(Boolean);
+  const initials = parts.length >= 2
+    ? (parts[0][0] + parts[1][0]).toUpperCase()
+    : clean.slice(0, 2).toUpperCase();
+  return { initials, color };
+}
+
+/**
+ * Normaliza cualquier URL o ID parcial de fotografía para garantizar siempre un https:// absoluto válido.
+ * Nunca permite nombres de archivo sueltos, rutas relativas ni IDs sin dominio (ej. "photo-...").
+ */
+function normalizePhotoUrl(rawUrl, fallbackUrl = 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=80') {
+  const s = String(rawUrl || '').trim();
+  if (!s) return fallbackUrl;
+  if (/^https:\/\//i.test(s)) return s;
+  if (/^http:\/\//i.test(s)) return s.replace(/^http:\/\//i, 'https://');
+  if (/^\/\//.test(s)) return `https:${s}`;
+  if (/^images\.unsplash\.com\//i.test(s)) return `https://${s}`;
+  const barePhoto = s.match(/^\/?(photo-[0-9a-zA-Z_-]+(?:\?.*)?)$/);
+  if (barePhoto) {
+    const piece = barePhoto[1];
+    return piece.includes('?')
+      ? `https://images.unsplash.com/${piece}`
+      : `https://images.unsplash.com/${piece}?auto=format&fit=crop&w=1200&q=80`;
+  }
+  return fallbackUrl;
+}
+
+/**
+ * Genera un data URI autocontenido (data:image/svg+xml) para respaldo offline 100 % inmune a rutas locales
+ */
+function buildSvgFallbackDataUri(c1 = '#2563eb', c2 = '#7c3aed', label = 'ELT Live Lesson') {
+  const safeLabel = String(label || 'ELT Live Lesson').replace(/[<>&"']/g, '').slice(0, 48);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420">` +
+    `<defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">` +
+    `<stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/>` +
+    `</linearGradient></defs>` +
+    `<rect width="1200" height="420" fill="url(#g)"/>` +
+    `<circle cx="1020" cy="95" r="150" fill="rgba(255,255,255,0.08)"/>` +
+    `<circle cx="160" cy="360" r="190" fill="rgba(255,255,255,0.06)"/>` +
+    `<text x="600" y="220" text-anchor="middle" fill="rgba(255,255,255,0.9)" font-family="Segoe UI,Arial,sans-serif" font-size="34" font-weight="700">${safeLabel}</text>` +
+    `</svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+/**
+ * Resuelve una fotografía editorial real (Unsplash CDN con https:// explícito) acorde a las palabras clave
+ * y genera su respaldo inline data:image/svg+xml para uso 100 % offline / file:// / ELT Live.
+ */
+function resolveEditorialPhoto(queryText, fallbackText = '', explicitUrl = '') {
+  const text = `${queryText || ''} ${fallbackText || ''}`.toLowerCase();
+
+  const catalog = [
+    { re: /coffee|cafe|café|friend|chat|hangout|social|conversation|small talk/, url: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=80', c1: '#2563eb', c2: '#7c3aed' },
+    { re: /campus|university|college|student|study|class|library|school|exam/, url: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80', c1: '#2563eb', c2: '#0d9488' },
+    { re: /travel|trip|road|vacation|airport|train|map|abroad|hotel|passport/, url: 'https://images.unsplash.com/photo-1501555088652-021faa106b9b?auto=format&fit=crop&w=1200&q=80', c1: '#0284c7', c2: '#059669' },
+    { re: /city|neighborhood|street|town|apartment|home|house|room|commute|traffic/, url: 'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&fit=crop&w=1200&q=80', c1: '#1d4ed8', c2: '#0891b2' },
+    { re: /police|patrol|officer|safety|law|emergency|community/, url: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1200&q=80', c1: '#1e40af', c2: '#0284c7' },
+    { re: /doctor|hospital|medical|health|clinic|nurse|sleep|rest|morning|fitness|sport/, url: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=1200&q=80', c1: '#0d9488', c2: '#2563eb' },
+    { re: /tech|laptop|phone|app|digital|internet|screen|online|science|innovation/, url: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80', c1: '#4f46e5', c2: '#06b6d4' },
+    { re: /music|concert|band|guitar|song|playlist|art|creative|studio/, url: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80', c1: '#7c3aed', c2: '#db2777' },
+    { re: /movie|cinema|film|tv|show|book|reading|story|news|anecdote/, url: 'https://images.unsplash.com/photo-1516534775068-ba3e7458af70?auto=format&fit=crop&w=1200&q=80', c1: '#4338ca', c2: '#d97706' },
+    { re: /shop|store|market|fashion|clothes|style|bargain|price|buy|consumer/, url: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80', c1: '#db2777', c2: '#7c3aed' },
+    { re: /nature|animal|wildlife|park|forest|environment|outdoor|trail|pet|dog/, url: 'https://images.unsplash.com/photo-1501554728187-ce583db33af7?auto=format&fit=crop&w=1200&q=80', c1: '#059669', c2: '#0284c7' },
+    { re: /food|restaurant|dinner|kitchen|cook|meal|lunch/, url: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=1200&q=80', c1: '#ea580c', c2: '#7c3aed' },
+    { re: /work|job|career|office|meeting|team|project|manager|interview/, url: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80', c1: '#2563eb', c2: '#4f46e5' },
+    { re: /family|parent|home|weekend|dinner|celebrat|memory|childhood/, url: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1200&q=80', c1: '#3b82f6', c2: '#8b5cf6' }
+  ];
+
+  const matched = catalog.find(entry => entry.re.test(text)) || {
+    url: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=80',
+    c1: '#1d4ed8',
+    c2: '#7c3aed'
+  };
+
+  const finalUrl = normalizePhotoUrl(explicitUrl, matched.url);
+  return {
+    url: finalUrl,
+    grad: `linear-gradient(135deg, ${matched.c1}, ${matched.c2})`,
+    fallbackDataUri: buildSvgFallbackDataUri(matched.c1, matched.c2, queryText || 'ELT Live Lesson')
+  };
+}
+
+/**
+ * Ilustración SVG vectorial autocontenida para respaldo offline o cabecera temática
+ */
+function renderContextHeroSvg(data, reading) {
+  const haystack = [
+    data.lesson_title,
+    data.target_grammar,
+    reading?.title,
+    reading?.format,
+    reading?.body
+  ].join(' ').toLowerCase();
+
+  let theme = 'dialogue';
+  if (/travel|city|trip|abroad|vacation|hotel|neighborhood|airport|train|transport/.test(haystack)) {
+    theme = 'travel';
+  } else if (/tech|app|internet|phone|digital|screen|social media|online|movie|tv|music/.test(haystack)) {
+    theme = 'tech';
+  } else if (/career|job|work|office|client|police|doctor|hospital|school|campus|study|class|meeting/.test(haystack)) {
+    theme = 'work';
+  } else if (/sleep|routine|health|morning|habit|food|cook|sport|nature|animal|weather/.test(haystack)) {
+    theme = 'daily';
+  } else if (/story|news|past|mystery|memory|childhood|history|anecdote/.test(haystack)) {
+    theme = 'story';
+  }
+
+  const svgs = {
+    dialogue: `<svg viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="6" y="10" width="66" height="40" rx="12" fill="rgba(59,130,246,0.22)" stroke="#60a5fa" stroke-width="2"/>
+      <path d="M22 50L16 62L32 50" fill="rgba(59,130,246,0.22)" stroke="#60a5fa" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="20" y1="25" x2="56" y2="25" stroke="#bfdbfe" stroke-width="3" stroke-linecap="round"/>
+      <line x1="20" y1="36" x2="46" y2="36" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+      <rect x="48" y="38" width="66" height="38" rx="12" fill="rgba(139,92,246,0.24)" stroke="#a78bfa" stroke-width="2"/>
+      <path d="M98 76L104 86L88 76" fill="rgba(139,92,246,0.24)" stroke="#a78bfa" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="62" y1="52" x2="98" y2="52" stroke="#ddd6fe" stroke-width="3" stroke-linecap="round"/>
+      <line x1="62" y1="63" x2="86" y2="63" stroke="#c4b5fd" stroke-width="3" stroke-linecap="round"/>
+    </svg>`,
+    travel: `<svg viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="60" cy="45" r="34" fill="rgba(16,185,129,0.14)" stroke="#34d399" stroke-width="2"/>
+      <ellipse cx="60" cy="45" rx="16" ry="34" stroke="#6ee7b7" stroke-width="1.8"/>
+      <line x1="26" y1="45" x2="94" y2="45" stroke="#6ee7b7" stroke-width="1.8"/>
+      <path d="M32 30C44 35 76 35 88 30" stroke="#34d399" stroke-width="1.5"/>
+      <path d="M32 60C44 55 76 55 88 60" stroke="#34d399" stroke-width="1.5"/>
+      <circle cx="92" cy="22" r="8" fill="rgba(59,130,246,0.3)" stroke="#60a5fa" stroke-width="2"/>
+      <circle cx="92" cy="22" r="2.5" fill="#bfdbfe"/>
+    </svg>`,
+    tech: `<svg viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="16" y="14" width="88" height="54" rx="10" fill="rgba(59,130,246,0.16)" stroke="#60a5fa" stroke-width="2"/>
+      <line x1="42" y1="78" x2="78" y2="78" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+      <line x1="60" y1="68" x2="60" y2="78" stroke="#93c5fd" stroke-width="3"/>
+      <rect x="28" y="26" width="32" height="18" rx="4" fill="rgba(139,92,246,0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+      <line x1="68" y1="30" x2="92" y2="30" stroke="#bfdbfe" stroke-width="3" stroke-linecap="round"/>
+      <line x1="68" y1="40" x2="86" y2="40" stroke="#6ee7b7" stroke-width="3" stroke-linecap="round"/>
+      <line x1="28" y1="54" x2="92" y2="54" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+    </svg>`,
+    work: `<svg viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="18" y="24" width="84" height="52" rx="10" fill="rgba(139,92,246,0.18)" stroke="#a78bfa" stroke-width="2"/>
+      <path d="M44 24V18C44 14.7 46.7 12 50 12H70C73.3 12 76 14.7 76 18V24" stroke="#c4b5fd" stroke-width="2"/>
+      <line x1="18" y1="46" x2="102" y2="46" stroke="#a78bfa" stroke-width="1.8"/>
+      <rect x="52" y="40" width="16" height="12" rx="3" fill="#3b82f6" stroke="#bfdbfe" stroke-width="1.5"/>
+    </svg>`,
+    daily: `<svg viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="60" cy="45" r="32" fill="rgba(245,158,11,0.14)" stroke="#fbbf24" stroke-width="2"/>
+      <line x1="60" y1="45" x2="60" y2="25" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/>
+      <line x1="60" y1="45" x2="76" y2="52" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="60" cy="45" r="4" fill="#fbbf24"/>
+      <circle cx="24" cy="24" r="5" fill="rgba(16,185,129,0.35)" stroke="#34d399" stroke-width="1.5"/>
+      <circle cx="96" cy="66" r="5" fill="rgba(139,92,246,0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+    </svg>`,
+    story: `<svg viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M18 20H54C57.3 20 60 22.7 60 26V74C60 70.7 57.3 68 54 68H18V20Z" fill="rgba(59,130,246,0.18)" stroke="#60a5fa" stroke-width="2"/>
+      <path d="M102 20H66C62.7 20 60 22.7 60 26V74C60 70.7 62.7 68 66 68H102V20Z" fill="rgba(139,92,246,0.18)" stroke="#a78bfa" stroke-width="2"/>
+      <line x1="27" y1="34" x2="50" y2="34" stroke="#bfdbfe" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="27" y1="46" x2="48" y2="46" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="70" y1="34" x2="93" y2="34" stroke="#ddd6fe" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="70" y1="46" x2="88" y2="46" stroke="#c4b5fd" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`
+  };
+
+  return svgs[theme] || svgs.dialogue;
+}
+
+/**
+ * Paleta vibrante de insignias protagonistas (48x48px) con degradados vivos y bordes luminosos
+ */
+function getVibrantBadgeStyle(idx) {
+  const palette = [
+    { bg: 'linear-gradient(135deg, rgba(99, 102, 241, 0.34), rgba(59, 130, 246, 0.24))', border: '#818cf8', fg: '#e0e7ff', solid: '#4f46e5' },   // Indigo
+    { bg: 'linear-gradient(135deg, rgba(16, 185, 129, 0.34), rgba(6, 182, 212, 0.24))', border: '#34d399', fg: '#d1fae5', solid: '#059669' },    // Emerald
+    { bg: 'linear-gradient(135deg, rgba(245, 158, 11, 0.34), rgba(249, 115, 22, 0.24))', border: '#fbbf24', fg: '#fef3c7', solid: '#d97706' },   // Amber
+    { bg: 'linear-gradient(135deg, rgba(236, 72, 153, 0.34), rgba(168, 85, 247, 0.24))', border: '#f472b6', fg: '#fce7f3', solid: '#db2777' },   // Rose
+    { bg: 'linear-gradient(135deg, rgba(6, 182, 212, 0.34), rgba(59, 130, 246, 0.24))', border: '#22d3ee', fg: '#cffafe', solid: '#0891b2' }     // Cyan
+  ];
+  return palette[idx % palette.length];
+}
+
+/**
+ * Icono SVG inline grande (22px) para tarjetas del Speaking Toolkit
+ */
+function renderToolkitIconSvg(idx) {
+  const icons = [
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>`,
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 7h7l-5.5 4.2 2 6.8L12 16l-6.5 4 2-6.8L2 9h7z"/></svg>`,
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`
+  ];
+  return icons[idx % icons.length];
+}
+
+/**
+ * Elimina los marcadores ** de resaltado para lectura limpia en voz alta (speechSynthesis)
+ */
+function stripHighlights(str) {
+  return String(str || '').replace(/\*\*(.+?)\*\*/g, '$1').trim();
+}
+
+/**
  * Renderiza el bloque de contexto inicial (Etapa 1):
- * Si es diálogo (dialogue_turns o líneas "Speaker: ..."), separa claramente cada intervención por hablante.
+ * Si es diálogo (dialogue_turns o líneas "Speaker: ..."), separa claramente cada intervención con avatar de iniciales, color diferenciado y botón 🔊.
  */
 function renderContextReading(reading) {
   if (!reading) return '';
+  const speakerMap = new Map();
+
+  const renderTurnRow = (speaker, text) => {
+    const { initials, color } = getSpeakerVisual(speaker, speakerMap);
+    const cleanSpoken = stripHighlights(text);
+    return `
+      <div class="dialogue-turn">
+        <div class="turn-speaker-col">
+          <span class="speaker-avatar" style="background:${color.bg}; border-color:${color.border}; color:${color.text};">${escape(initials)}</span>
+          <span class="turn-speaker" style="color:${color.text};">${escape(speaker || 'Speaker')}</span>
+        </div>
+        <div class="turn-text">${formatHighlight(text || '')}</div>
+        <button type="button" class="btn-speak" data-speak-text="${escape(cleanSpoken)}" title="Listen to pronunciation" aria-label="Listen to line">🔊</button>
+      </div>
+    `;
+  };
 
   // 1. Caso preferido: dialogue_turns estructurado [{ speaker, text }]
   if (Array.isArray(reading.dialogue_turns) && reading.dialogue_turns.length > 0) {
@@ -108,12 +340,7 @@ function renderContextReading(reading) {
     return `
       ${intro}
       <div class="dialogue-turns-box">
-        ${reading.dialogue_turns.map(turn => `
-          <div class="dialogue-turn">
-            <span class="turn-speaker">${escape(turn.speaker || 'Speaker')}:</span>
-            <span class="turn-text">${formatHighlight(turn.text || '')}</span>
-          </div>
-        `).join('')}
+        ${reading.dialogue_turns.map(turn => renderTurnRow(turn.speaker || 'Speaker', turn.text || '')).join('')}
       </div>
     `;
   }
@@ -135,12 +362,7 @@ function renderContextReading(reading) {
   if (parsedTurns.length >= 2) {
     return `
       <div class="dialogue-turns-box">
-        ${parsedTurns.map(turn => `
-          <div class="dialogue-turn">
-            <span class="turn-speaker">${escape(turn.speaker)}:</span>
-            <span class="turn-text">${formatHighlight(turn.text)}</span>
-          </div>
-        `).join('')}
+        ${parsedTurns.map(turn => renderTurnRow(turn.speaker, turn.text)).join('')}
       </div>
     `;
   }
@@ -172,8 +394,120 @@ function renderPatternDiagram(diagramSteps) {
           <span class="diagram-step-label">${escape(st.label || `Step ${idx + 1}`)}</span>
           <span class="diagram-step-text">${escape(st.text || '')}</span>
         </div>
-        ${idx < steps.length - 1 ? '<span class="diagram-arrow" aria-hidden="true">→</span>' : ''}
+        ${idx < steps.length - 1 ? `
+          <span class="diagram-arrow" aria-hidden="true">
+            <svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8H20M20 8L14 3M20 8L14 13" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        ` : ''}
       `).join('')}
+    </div>
+  `;
+}
+
+/**
+ * Gráfico gramatical inteligente para Etapa 2:
+ * - Si el hito trata de tiempos verbales o contrastes temporales → Timeline SVG (Past / Now / Future)
+ * - Si trata de cláusulas, conectores, concordancia o patrones sintácticos → Bloques con flechas + contraste visual (Correct vs. Common Mistake / Singular vs. Plural)
+ */
+function renderSmartGrammarVisual(data, sDiscovery, pairs) {
+  const grammarText = [
+    data.target_grammar,
+    data.core_focus,
+    data.lesson_title,
+    sDiscovery?.rule_formula
+  ].join(' ').toLowerCase();
+
+  const isTimelineTopic = /\b(simple past|past simple|past tense|past continuous|past perfect|past habitual|present perfect|future|continuous|progressive|used to|tense|since|already|yet|by the time|chronolog|time clause|ago)\b/.test(grammarText);
+  const isAgreementTopic = /\b(relative pronoun|who\s*\/\s*that|agreement|quantifier|singular|plural|subject|each of|most of|none of|third person)\b/.test(grammarText);
+
+  if (isTimelineTopic) {
+    const hasFuture = /\b(future|will have|going to|by next)\b/.test(grammarText);
+    const hasPresentLink = /\b(present perfect|since|for|already|yet|so far|just)\b/.test(grammarText);
+    const hasPastPerfect = /\b(past perfect|by the time|before that|had \+)\b/.test(grammarText);
+
+    const caption = hasFuture
+      ? 'Timeline Focus: Looking ahead to a completed or ongoing point in the Future'
+      : hasPastPerfect
+        ? 'Timeline Focus: Earlier Past event anchored before a Later Past event'
+        : hasPresentLink
+          ? 'Timeline Focus: Past action connected directly to Now'
+          : 'Timeline Focus: Anchoring events clearly across Past, Now, and Future';
+
+    return `
+      <div class="smart-grammar-box">
+        <div class="smart-grammar-header">
+          <span class="smart-badge timeline">⏱️ Visual Timeline</span>
+          <span class="smart-caption">${escape(caption)}</span>
+        </div>
+        <div class="timeline-svg-wrap">
+          <svg class="grammar-timeline-svg" viewBox="0 0 760 148" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grammar Timeline">
+            <defs>
+              <linearGradient id="tlGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#3b82f6"/>
+                <stop offset="50%" stop-color="#8b5cf6"/>
+                <stop offset="100%" stop-color="#10b981"/>
+              </linearGradient>
+            </defs>
+            <line x1="56" y1="84" x2="704" y2="84" stroke="url(#tlGrad)" stroke-width="5" stroke-linecap="round"/>
+            <polygon points="704,84 689,75 689,93" fill="#10b981"/>
+
+            ${hasPresentLink ? `
+              <path d="M205 84 Q292 26 380 84" fill="none" stroke="#3b82f6" stroke-width="3.5" stroke-dasharray="7 5"/>
+              <rect x="234" y="14" width="118" height="26" rx="13" class="tl-pill-bg" stroke="#3b82f6" stroke-width="1.5"/>
+              <text x="293" y="31" text-anchor="middle" class="tl-pill-text" font-size="12" font-weight="800">LINK TO NOW</text>
+            ` : hasPastPerfect ? `
+              <path d="M135 84 Q200 28 265 84" fill="none" stroke="#8b5cf6" stroke-width="3.5" stroke-dasharray="7 5"/>
+              <circle cx="135" cy="84" r="8" fill="#8b5cf6"/>
+              <text x="135" y="42" text-anchor="middle" class="tl-accent-text" font-size="13" font-weight="800">1st Past</text>
+              <circle cx="265" cy="84" r="8" fill="#3b82f6"/>
+              <text x="265" y="42" text-anchor="middle" class="tl-past-text" font-size="13" font-weight="800">2nd Past</text>
+            ` : hasFuture ? `
+              <path d="M380 84 Q490 26 600 84" fill="none" stroke="#10b981" stroke-width="3.5" stroke-dasharray="7 5"/>
+              <rect x="424" y="14" width="132" height="26" rx="13" class="tl-pill-bg-green" stroke="#10b981" stroke-width="1.5"/>
+              <text x="490" y="31" text-anchor="middle" class="tl-future-text" font-size="12" font-weight="800">UP TO FUTURE</text>
+            ` : `
+              <path d="M200 84 Q290 36 380 84" fill="none" stroke="#3b82f6" stroke-width="3" stroke-dasharray="6 4"/>
+            `}
+
+            <!-- PAST marker -->
+            <circle cx="200" cy="84" r="11" class="tl-node-bg" stroke="#3b82f6" stroke-width="4"/>
+            <text x="200" y="122" text-anchor="middle" class="tl-past-text" font-size="14" font-weight="800">PAST</text>
+
+            <!-- NOW marker -->
+            <circle cx="380" cy="84" r="13" fill="#8b5cf6" stroke="#c4b5fd" stroke-width="3.5"/>
+            <text x="380" y="122" text-anchor="middle" class="tl-accent-text" font-size="14" font-weight="800">NOW</text>
+
+            <!-- FUTURE marker -->
+            <circle cx="600" cy="84" r="11" class="tl-node-bg" stroke="#10b981" stroke-width="4"/>
+            <text x="600" y="122" text-anchor="middle" class="tl-future-text" font-size="14" font-weight="800">FUTURE</text>
+          </svg>
+        </div>
+        ${renderPatternDiagram(sDiscovery?.pattern_diagram)}
+      </div>
+    `;
+  }
+
+  // Structural / Clause / Agreement mode
+  const targetSample = pairs && pairs[0] ? pairs[0].focused : (sDiscovery?.rule_formula || data.target_grammar || '');
+  const watchOutText = sDiscovery?.what_unlocks_this?.watch_out || 'Avoid mixing excluded forms or breaking agreement.';
+
+  return `
+    <div class="smart-grammar-box">
+      <div class="smart-grammar-header">
+        <span class="smart-badge structure">${isAgreementTopic ? '🔗 Structure & Agreement Map' : '🧩 Pattern Structure Map'}</span>
+        <span class="smart-caption">${isAgreementTopic ? 'Follow the agreement link across blocks' : 'Notice how each block locks into place'}</span>
+      </div>
+      ${renderPatternDiagram(sDiscovery?.pattern_diagram)}
+      <div class="contrast-strip">
+        <div class="contrast-card good">
+          <div class="contrast-label">✔ ${isAgreementTopic ? 'Target Agreement / Natural Fit' : 'Natural Target Pattern'}</div>
+          <div class="contrast-body">${formatHighlight(targetSample)}</div>
+        </div>
+        <div class="contrast-card warn">
+          <div class="contrast-label">✘ ${isAgreementTopic ? 'Watch Agreement / Common Slip' : 'Common Mistake to Avoid'}</div>
+          <div class="contrast-body">${escape(watchOutText)}</div>
+        </div>
+      </div>
     </div>
   `;
 }
@@ -212,7 +546,21 @@ function generatePresentationHtml(data) {
   const openTalk = data.stage4_free_production || {};
   const listening = data.optional_listening || null;
   const knownVocabSupport = Array.isArray(data.known_vocab_pool) ? data.known_vocab_pool.slice(0, 8) : [];
+  const resolvedMilestoneCode = String(data.milestone_id || 'ELT').trim();
   const durationLabel = `${Number(data.duration) === 90 ? 90 : 60} min`;
+
+  const scenePhoto = resolveEditorialPhoto(
+    data.scene_photo_query,
+    `${data.lesson_title || ''} ${reading?.title || ''} ${reading?.body || ''}`,
+    data.scene_photo_url || ''
+  );
+  const missionPhoto = resolveEditorialPhoto(
+    data.mission_photo_query,
+    `${openTalk.real_life_scenario || ''} ${guidedTurns[0]?.scenario_title || ''} ${data.lesson_title || ''}`,
+    data.mission_photo_url || ''
+  );
+  const heroFallbackSvg = renderContextHeroSvg(data, reading);
+  const toolkitAccents = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b'];
 
   const totalSlides = 5 + (listening ? 1 : 0);
 
@@ -347,10 +695,296 @@ function generatePresentationHtml(data) {
     .tab-btn:hover { color: var(--text); border-color: var(--border); background: rgba(59, 130, 246, 0.08); }
     .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35); }
 
-    main { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 2.25rem 1.5rem 3.5rem; }
-    .slide-stage { display: none; width: 100%; max-width: 980px; animation: fadeIn 0.25s ease; }
+    main { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; padding: 1.85rem 1.25rem 3.5rem; }
+    .slide-stage { display: none; width: 94%; max-width: 1280px; margin: 0 auto; animation: fadeIn 0.25s ease; }
     .slide-stage.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .stage-heading-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.65rem; }
+    .stage-icon-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1.5px solid var(--badge-border, #818cf8);
+      background: var(--badge-bg, linear-gradient(135deg, rgba(99, 102, 241, 0.34), rgba(59, 130, 246, 0.24)));
+      color: var(--badge-fg, #e0e7ff);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+    }
+    .stage-icon-badge svg { width: 26px; height: 26px; }
+    .discovery-icon-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.34), rgba(249, 115, 22, 0.24));
+      border: 1.5px solid #fbbf24;
+      color: #fef3c7;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.22);
+    }
+    .discovery-icon-badge svg { width: 25px; height: 25px; }
+    body.day-mode .discovery-icon-badge { color: #b45309 !important; }
+
+    /* Native 🔊 SpeechSynthesis Pronunciation Button */
+    .btn-speak {
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      color: #93c5fd;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.92rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.18s ease;
+    }
+    .btn-speak:hover { background: var(--primary); color: #ffffff; border-color: var(--primary); transform: scale(1.06); }
+    .btn-speak.speaking { background: var(--success); color: #ffffff; border-color: var(--success); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28); }
+    body.day-mode .btn-speak { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    body.day-mode .btn-speak:hover { background: #2563eb; color: #ffffff; }
+
+    .theme-toggle-btn {
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.28rem 0.65rem;
+      border-radius: 7px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-left: 0.25rem;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+    .theme-toggle-btn:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.18); }
+
+    /* Stage 1 Split Hero (Bright, Unobstructed Photo 280px + Clean Editorial Copy) */
+    .split-hero {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      min-height: 280px;
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 1.65rem;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
+    }
+    @media (max-width: 820px) { .split-hero { grid-template-columns: 1fr; } }
+    .split-hero-copy {
+      padding: 1.9rem 2.1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.65rem;
+    }
+    .split-hero-copy .stage-title { margin-bottom: 0.15rem; font-size: 1.9rem; line-height: 1.22; }
+    .split-hero-copy p { font-size: 0.98rem; color: var(--muted); line-height: 1.6; }
+    .split-hero-media {
+      position: relative;
+      min-height: 280px;
+      overflow: hidden;
+      background: #0f172a;
+    }
+    .photo-hero-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 25%;
+      display: block;
+    }
+    .photo-fallback-svg {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem 2rem;
+    }
+    .photo-fallback-svg svg { width: 135px; height: 100px; opacity: 0.94; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.3)); }
+    .photo-hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.18) 55%, rgba(15, 23, 42, 0.04) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 1.15rem 1.5rem;
+    }
+    .photo-hero-overlay .stage-title { color: #ffffff; text-shadow: 0 2px 10px rgba(0,0,0,0.55); margin-bottom: 0.2rem; }
+    .photo-hero-overlay p { color: #f1f5f9; font-size: 0.92rem; max-width: 720px; text-shadow: 0 1px 6px rgba(0,0,0,0.55); }
+
+    .stage-photo-strip {
+      position: relative;
+      width: 100%;
+      height: 175px;
+      border-radius: 15px;
+      overflow: hidden;
+      margin-bottom: 1.1rem;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+    }
+    .mission-photo-panel {
+      position: relative;
+      width: 100%;
+      height: 215px;
+      border-radius: 15px;
+      overflow: hidden;
+      margin-bottom: 1.15rem;
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Panoramic Multi-Column Layouts (Stages 1, 3, 4) */
+    .stage1-context-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 1.4rem;
+      align-items: start;
+      margin-bottom: 2rem;
+    }
+    .stage1-context-grid.single-col { grid-template-columns: 1fr; }
+    @media (max-width: 960px) { .stage1-context-grid { grid-template-columns: 1fr; } }
+
+    .s3-panoramic-layout,
+    .s4-panoramic-layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 1.65rem;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .s3-panoramic-layout,
+      .s4-panoramic-layout { grid-template-columns: 1fr; }
+    }
+    .s3-sidebar,
+    .s4-sidebar {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .s3-main,
+    .s4-main { min-width: 0; }
+
+    /* Timeline SVG theme-aware classes */
+    .tl-node-bg { fill: #0f172a; }
+    .tl-pill-bg { fill: rgba(59, 130, 246, 0.22); }
+    .tl-pill-bg-green { fill: rgba(16, 185, 129, 0.22); }
+    .tl-pill-text { fill: #bfdbfe; }
+    .tl-past-text { fill: #93c5fd; }
+    .tl-accent-text { fill: #ddd6fe; }
+    .tl-future-text { fill: #6ee7b7; }
+
+    /* ==========================================
+       DAY MODE PALETTE (body.day-mode)
+       ========================================== */
+    body.day-mode {
+      --bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --card-inner: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+    }
+    body.day-mode header { background: #ffffff; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06); }
+    body.day-mode .teacher-pace-bar { background: #f8fafc; border-color: #cbd5e1; }
+    body.day-mode .pace-label { color: #6d28d9; }
+    body.day-mode #counter { color: #1d4ed8; background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.3); }
+    body.day-mode .badge-duration { color: #047857; background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.35); }
+    body.day-mode .deck-card { box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08); }
+    body.day-mode .stage-pill { color: #6d28d9; background: rgba(139, 92, 246, 0.12); border-color: rgba(139, 92, 246, 0.3); }
+    body.day-mode mark.hl { background: rgba(37, 99, 235, 0.14); color: #1d4ed8; border-bottom-color: rgba(37, 99, 235, 0.45); }
+    body.day-mode .reading-box,
+    body.day-mode .turn-text,
+    body.day-mode .qc-prompt,
+    body.day-mode .card-prompt,
+    body.day-mode .trigger-card,
+    body.day-mode .pair-text.foc,
+    body.day-mode .diagram-step-text,
+    body.day-mode .teacher-cue-box { color: #0f172a; }
+    body.day-mode .dialogue-turn { background: #ffffff; border-color: #e2e8f0; }
+    body.day-mode .turn-speaker { color: #1d4ed8 !important; }
+    body.day-mode .speaker-avatar { color: #0f172a !important; }
+    body.day-mode .questions-box { background: #eff6ff; border-color: #bfdbfe; }
+    body.day-mode .questions-box h4 { color: #1d4ed8 !important; }
+    body.day-mode .questions-box ol { color: #1e293b !important; }
+    body.day-mode .toolkit-section-title,
+    body.day-mode .toolkit-term { color: #0f172a; }
+    body.day-mode .toolkit-group-title { color: #1d4ed8; }
+    body.day-mode .toolkit-card { background: #ffffff; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05); }
+    body.day-mode .toolkit-meaning { color: #334155; }
+    body.day-mode .toolkit-example { background: #f1f5f9; color: #1e40af; }
+    body.day-mode .toolkit-register-pill { color: #6d28d9; background: rgba(139, 92, 246, 0.12); }
+    body.day-mode .quick-check-panel { background: #f8fafc; border-color: #93c5fd; }
+    body.day-mode .quick-check-panel h3 { color: #1d4ed8 !important; }
+    body.day-mode .bank-chip { color: #1d4ed8; background: #eff6ff; border-color: #93c5fd; }
+    body.day-mode .pair-label.std { background: #e2e8f0; color: #475569; }
+    body.day-mode .pair-label.foc { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+    body.day-mode .discovery-box { background: #fffbeb; border-color: #fcd34d; }
+    body.day-mode .discovery-title { color: #b45309; }
+    body.day-mode .discovery-list { color: #78350f; }
+    body.day-mode .takeaway-content { background: #f8fafc; border-color: #c4b5fd; }
+    body.day-mode .takeaway-content h3 { color: #1d4ed8 !important; }
+    body.day-mode .takeaway-content p { color: #1e293b !important; }
+    body.day-mode .smart-grammar-box { background: #ffffff; border-color: #c4b5fd; }
+    body.day-mode .smart-badge.timeline { background: #dbeafe; color: #1d4ed8; }
+    body.day-mode .smart-badge.structure { background: #ede9fe; color: #6d28d9; }
+    body.day-mode .timeline-svg-wrap { background: #f8fafc; border-color: #cbd5e1; }
+    body.day-mode .tl-node-bg { fill: #ffffff; }
+    body.day-mode .tl-pill-bg { fill: #dbeafe; }
+    body.day-mode .tl-pill-bg-green { fill: #d1fae5; }
+    body.day-mode .tl-pill-text,
+    body.day-mode .tl-past-text { fill: #1d4ed8; }
+    body.day-mode .tl-accent-text { fill: #6d28d9; }
+    body.day-mode .tl-future-text { fill: #047857; }
+    body.day-mode .diagram-flow { background: #f8fafc; border-color: #a78bfa; }
+    body.day-mode .diagram-node { background: #ffffff; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06); }
+    body.day-mode .diagram-step-label { color: #1d4ed8; }
+    body.day-mode .contrast-card.good { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    body.day-mode .contrast-card.good .contrast-label { color: #047857; }
+    body.day-mode .contrast-card.warn { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    body.day-mode .contrast-card.warn .contrast-label { color: #b91c1c; }
+    body.day-mode .unlock-item { background: #ffffff; border-color: #cbd5e1; color: #1e293b; }
+    body.day-mode .formula-badge { background: #ede9fe; color: #5b21b6; }
+    body.day-mode .s3-score-top span { color: #0f172a !important; }
+    body.day-mode .s3-score-pill { color: #047857; background: #d1fae5; }
+    body.day-mode .progress-track,
+    body.day-mode .checklist-meter-bar { background: #e2e8f0; border-color: #cbd5e1; }
+    body.day-mode .card-counter { color: #1d4ed8; }
+    body.day-mode .type-badge { color: #6d28d9; background: #ede9fe; }
+    body.day-mode .buggy-box { background: #fef2f2; color: #991b1b; }
+    body.day-mode .option-btn { background: #ffffff; color: #0f172a; }
+    body.day-mode .option-btn:hover { background: #eff6ff; }
+    body.day-mode .option-btn.correct { background: #d1fae5; color: #065f46; }
+    body.day-mode .option-btn.wrong { background: #fee2e2; color: #991b1b; }
+    body.day-mode .ans-box { background: #ecfdf5; color: #065f46; }
+    body.day-mode .teacher-cue-box { background: #eff6ff; border-color: #bfdbfe; border-left-color: #2563eb; }
+    body.day-mode .raw-cues-box { background: #fffbeb; border-color: #f59e0b; }
+    body.day-mode .raw-cues-list { color: #78350f; }
+    body.day-mode .s4-toolkit-box { background: #f5f3ff; border-color: #c4b5fd; }
+    body.day-mode .kw-tag { background: #ede9fe; color: #5b21b6; border-color: #c4b5fd; }
+    body.day-mode .scenario-group-pill { color: #047857; background: #d1fae5; }
+    body.day-mode .case-box { background: #eff6ff; border-color: #93c5fd; color: #0f172a; }
+    body.day-mode .mission-badge { color: #1d4ed8; }
+    body.day-mode .trigger-num { background: #dbeafe; color: #1d4ed8; }
+    body.day-mode .checklist-panel { background: #f8fafc; border-color: #c4b5fd; }
+    body.day-mode .checklist-progress { color: #047857; background: #d1fae5; }
+    body.day-mode .check-item { background: #ffffff; border-color: #e2e8f0; color: #1e293b; }
+    body.day-mode .check-item.checked { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
+    body.day-mode .recycled-chip { background: #ffffff; color: #475569; }
 
     .deck-card {
       background: var(--card-bg);
@@ -365,15 +999,31 @@ function generatePresentationHtml(data) {
     .stage-title { font-size: 1.6rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--text); }
     .stage-desc { font-size: 0.98rem; color: var(--muted); margin-bottom: 1.65rem; line-height: 1.65; }
 
-    /* Stage 1: Context (Reading or Turn-by-Turn Dialogue) + Speaking Toolkit + Quick Check */
-    .format-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #6ee7b7; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0.2rem 0.55rem; border-radius: 5px; margin-bottom: 0.6rem; }
+    /* Stage 1: Context (Hero SVG + Reading or Turn-by-Turn Dialogue with Avatars) + Speaking Toolkit + Quick Check */
+    .stage1-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(139, 92, 246, 0.12));
+      border: 1px solid rgba(96, 165, 250, 0.3);
+      border-radius: 14px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .stage1-hero-text { flex: 1; min-width: 0; }
+    .stage1-hero-art { width: 118px; height: 88px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .stage1-hero-art svg { width: 100%; height: 100%; filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.45)); }
+    @media (max-width: 600px) { .stage1-hero { flex-direction: column-reverse; align-items: flex-start; } .stage1-hero-art { width: 92px; height: 70px; } }
+
+    .format-badge { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #6ee7b7; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0.2rem 0.55rem; border-radius: 5px; margin-bottom: 0.5rem; }
     .scene-intro { font-size: 0.92rem; color: var(--muted); margin-bottom: 0.85rem; }
     .reading-box { background: var(--card-inner); padding: 1.5rem 1.65rem; border-radius: 12px; line-height: 1.75; font-size: 1.02rem; margin-bottom: 1.35rem; border: 1px solid var(--border); color: #e2e8f0; }
 
     .dialogue-turns-box {
       display: flex;
       flex-direction: column;
-      gap: 0.7rem;
+      gap: 0.75rem;
       background: var(--card-inner);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -382,27 +1032,74 @@ function generatePresentationHtml(data) {
     }
     .dialogue-turn {
       display: grid;
-      grid-template-columns: 95px 1fr;
+      grid-template-columns: 145px 1fr 36px;
       gap: 0.85rem;
-      align-items: baseline;
-      padding: 0.55rem 0.75rem;
-      border-radius: 8px;
-      background: rgba(30, 41, 59, 0.45);
+      align-items: center;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.52);
+      border: 1px solid rgba(51, 65, 85, 0.6);
     }
-    @media (max-width: 560px) { .dialogue-turn { grid-template-columns: 1fr; gap: 0.2rem; } }
-    .turn-speaker { font-weight: 800; color: #93c5fd; font-size: 0.92rem; }
+    @media (max-width: 580px) { .dialogue-turn { grid-template-columns: 1fr 36px; gap: 0.35rem; } .turn-speaker-col { grid-column: 1 / -1; } }
+    .turn-speaker-col { display: flex; align-items: center; gap: 0.55rem; }
+    .speaker-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1.5px solid #60a5fa;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .turn-speaker { font-weight: 800; color: #93c5fd; font-size: 0.9rem; }
     .turn-text { font-size: 0.99rem; color: #f1f5f9; line-height: 1.6; }
 
     .questions-box { background: rgba(59, 130, 246, 0.07); border: 1px solid rgba(59, 130, 246, 0.25); padding: 1.15rem 1.4rem; border-radius: 10px; margin-bottom: 2rem; }
 
     .toolkit-section-title { font-size: 1.25rem; font-weight: 800; color: #f8fafc; margin-bottom: 0.35rem; }
-    .toolkit-group { margin-top: 1.2rem; }
+    .toolkit-group { margin-top: 1.25rem; }
     .toolkit-group-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #93c5fd; margin-bottom: 0.7rem; }
-    .toolkit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
-    .toolkit-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 1.05rem 1.15rem; display: flex; flex-direction: column; gap: 0.35rem; }
-    .toolkit-term { font-size: 1.02rem; font-weight: 700; color: #bfdbfe; }
-    .toolkit-meaning { font-size: 0.88rem; color: #cbd5e1; }
-    .toolkit-example { font-size: 0.86rem; color: #94a3b8; font-style: italic; border-top: 1px solid rgba(51, 65, 85, 0.6); padding-top: 0.4rem; margin-top: 0.2rem; }
+    .toolkit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
+    @media (max-width: 1024px) { .toolkit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 660px) { .toolkit-grid { grid-template-columns: 1fr; } }
+    .toolkit-card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.82));
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--tk-accent, #6366f1);
+      border-radius: 14px;
+      padding: 1.25rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .toolkit-card:hover { transform: translateY(-2px); border-color: var(--tk-accent, #6366f1); }
+    .toolkit-card-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+    .toolkit-top-right { display: flex; align-items: center; gap: 0.4rem; }
+    .toolkit-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      background: var(--badge-bg, linear-gradient(135deg, rgba(99, 102, 241, 0.34), rgba(59, 130, 246, 0.24)));
+      border: 1.5px solid var(--badge-border, #818cf8);
+      color: var(--badge-fg, #e0e7ff);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+    }
+    .toolkit-icon svg { width: 26px; height: 26px; }
+    body.day-mode .toolkit-icon,
+    body.day-mode .stage-icon-badge,
+    body.day-mode .s4-scenario-icon { color: var(--badge-solid, #4f46e5) !important; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
+    .toolkit-register-pill { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.18rem 0.55rem; border-radius: 999px; background: rgba(139, 92, 246, 0.18); color: #d8b4fe; border: 1px solid rgba(139, 92, 246, 0.32); }
+    .toolkit-term { font-size: 1.12rem; font-weight: 800; color: #f8fafc; letter-spacing: -0.01em; }
+    .toolkit-meaning { font-size: 0.93rem; color: #cbd5e1; line-height: 1.5; }
+    .toolkit-example { font-size: 0.9rem; color: #93c5fd; font-style: italic; background: rgba(30, 41, 59, 0.55); border-left: 3px solid var(--tk-accent, #3b82f6); padding: 0.5rem 0.7rem; border-radius: 0 7px 7px 0; margin-top: 0.15rem; }
 
     /* Quick Toolkit Check */
     .quick-check-panel { margin-top: 2rem; padding: 1.5rem 1.65rem; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(59, 130, 246, 0.38); border-radius: 14px; }
@@ -435,24 +1132,55 @@ function generatePresentationHtml(data) {
     .btn-reveal-takeaway:hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(59, 130, 246, 0.4); }
     .takeaway-content { display: none; margin-top: 1.5rem; padding: 1.65rem; background: var(--card-inner); border: 1px solid rgba(139, 92, 246, 0.45); border-radius: 14px; animation: fadeIn 0.3s ease; }
 
-    .diagram-flow { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.65rem; margin: 1.25rem 0; padding: 1.1rem; background: rgba(30, 41, 59, 0.55); border: 1px dashed rgba(139, 92, 246, 0.45); border-radius: 10px; }
+    .smart-grammar-box { margin: 1.25rem 0; padding: 1.15rem 1.25rem; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 12px; }
+    .smart-grammar-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
+    .smart-badge { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.22rem 0.65rem; border-radius: 999px; }
+    .smart-badge.timeline { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid rgba(96, 165, 250, 0.45); }
+    .smart-badge.structure { background: rgba(139, 92, 246, 0.2); color: #ddd6fe; border: 1px solid rgba(167, 139, 250, 0.45); }
+    .smart-caption { font-size: 0.82rem; color: var(--muted); }
+    .timeline-svg-wrap { background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(51, 65, 85, 0.85); border-radius: 10px; padding: 0.7rem 0.85rem; margin-bottom: 0.9rem; }
+    .contrast-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.8rem; margin-top: 0.9rem; }
+    .contrast-card { padding: 0.85rem 1rem; border-radius: 9px; font-size: 0.9rem; line-height: 1.5; }
+    .contrast-card.good { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.38); color: #d1fae5; }
+    .contrast-card.warn { background: rgba(239, 68, 68, 0.11); border: 1px solid rgba(239, 68, 68, 0.36); color: #fee2e2; }
+    .contrast-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.35rem; }
+    .contrast-card.good .contrast-label { color: #6ee7b7; }
+    .contrast-card.warn .contrast-label { color: #fca5a5; }
+
+    .diagram-flow { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.65rem; margin: 0.75rem 0 0.25rem; padding: 1.05rem; background: rgba(30, 41, 59, 0.55); border: 1px dashed rgba(139, 92, 246, 0.45); border-radius: 10px; }
     .diagram-node { background: var(--card-bg); border: 1px solid var(--primary); border-radius: 9px; padding: 0.65rem 1rem; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 145px; }
     .diagram-step-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; margin-bottom: 0.2rem; }
     .diagram-step-text { font-size: 0.95rem; font-weight: 700; color: #f8fafc; }
-    .diagram-arrow { font-size: 1.25rem; font-weight: 800; color: #a78bfa; }
+    .diagram-arrow { display: inline-flex; align-items: center; justify-content: center; }
 
-    .unlocks-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; margin-top: 1.15rem; }
+    .unlocks-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.95rem; margin-top: 1.15rem; }
+    @media (max-width: 860px) { .unlocks-grid { grid-template-columns: 1fr; } }
     .unlock-item { background: rgba(30, 41, 59, 0.65); padding: 0.9rem 1.15rem; border-radius: 8px; border-left: 4px solid var(--primary); font-size: 0.94rem; }
     .unlock-item.gold { border-left-color: #fbbf24; }
     .unlock-item.watch { border-left-color: #f87171; }
     .formula-badge { background: linear-gradient(135deg, rgba(59, 130, 246, 0.16), rgba(139, 92, 246, 0.16)); border: 1px solid var(--accent); padding: 0.85rem 1.15rem; border-radius: 9px; text-align: center; font-size: 1.02rem; font-weight: 700; color: #c4b5fd; margin-top: 1.15rem; }
 
-    /* Stage 3 & Stage 4: Navigable Cards */
+    /* Stage 3 & Stage 4: Navigable Cards + Live Score Bar */
+    .s3-score-bar {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 1.15rem;
+      margin-bottom: 1.15rem;
+    }
+    .s3-score-top { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; font-size: 0.84rem; margin-bottom: 0.5rem; }
+    .s3-score-pill { font-weight: 700; color: #6ee7b7; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0.16rem 0.6rem; border-radius: 999px; font-size: 0.78rem; }
+    .progress-track { width: 100%; height: 9px; background: rgba(30, 41, 59, 0.95); border-radius: 999px; overflow: hidden; border: 1px solid rgba(51, 65, 85, 0.8); }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #10b981); border-radius: 999px; transition: width 0.35s ease; }
+
     .card-nav-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
     .stepper { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
     .step-dot { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-inner); color: var(--muted); font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
     .step-dot:hover { border-color: var(--primary); color: var(--text); }
     .step-dot.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .step-dot.dot-correct { background: rgba(16, 185, 129, 0.24); border-color: var(--success); color: #6ee7b7; }
+    .step-dot.dot-wrong { background: rgba(239, 68, 68, 0.2); border-color: var(--danger); color: #fca5a5; }
+    .step-dot.active.dot-correct, .step-dot.active.dot-wrong { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45); }
     .toggle-view-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 0.38rem 0.8rem; border-radius: 7px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
     .toggle-view-btn:hover { color: var(--text); border-color: var(--primary); }
 
@@ -478,22 +1206,122 @@ function generatePresentationHtml(data) {
     .card-nav-btn:hover:not(:disabled) { background: var(--primary); border-color: var(--primary); }
     .card-nav-btn:disabled { opacity: 0.38; cursor: not-allowed; }
 
-    /* Stage 4: Guided Turns (Raw Unconjugated Cues Only) */
+    /* Stage 4: Guided Turns (Contextual Header + 3 Distinct Zones) */
+    .s4-scenario-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid rgba(51, 65, 85, 0.75); }
+    .s4-scenario-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: var(--badge-bg, linear-gradient(135deg, rgba(16, 185, 129, 0.34), rgba(6, 182, 212, 0.24)));
+      border: 1.5px solid var(--badge-border, #34d399);
+      color: var(--badge-fg, #d1fae5);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+    }
+    .s4-scenario-icon svg { width: 26px; height: 26px; }
     .scenario-group-pill { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #6ee7b7; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.32); padding: 0.18rem 0.55rem; border-radius: 5px; }
-    .teacher-cue-box { background: rgba(59, 130, 246, 0.1); border-left: 4px solid var(--primary); padding: 1.1rem 1.3rem; border-radius: 8px; margin-bottom: 1rem; font-size: 1.05rem; color: #f8fafc; }
-    .raw-cues-box { background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.45); padding: 1rem 1.2rem; border-radius: 9px; margin-bottom: 1rem; }
+    .teacher-cue-box { background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.28); border-left: 4px solid var(--primary); padding: 1.05rem 1.25rem; border-radius: 10px; margin-bottom: 0.95rem; font-size: 1.04rem; color: #f8fafc; }
+    .raw-cues-box { background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.45); padding: 1rem 1.2rem; border-radius: 10px; margin-bottom: 0.95rem; }
     .raw-cues-list { padding-left: 1.25rem; color: #fde68a; font-size: 0.96rem; line-height: 1.65; }
-    .keywords-badge { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.5rem; }
-    .kw-tag { background: rgba(139, 92, 246, 0.2); color: #d8b4fe; border: 1px solid rgba(139, 92, 246, 0.35); font-size: 0.8rem; font-weight: 600; padding: 0.25rem 0.65rem; border-radius: 6px; }
+    .s4-toolkit-box { background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.32); padding: 0.9rem 1.15rem; border-radius: 10px; }
+    .keywords-badge { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.45rem; }
+    .kw-tag { background: rgba(139, 92, 246, 0.22); color: #e9d5ff; border: 1px solid rgba(167, 139, 250, 0.42); font-size: 0.82rem; font-weight: 600; padding: 0.26rem 0.7rem; border-radius: 999px; }
 
-    /* Stage 5: Open Talk + Interactive Checklist */
+    /* Stage 4 Passive Teacher-Paced Indicator & Hidden Model Answer */
+    .turn-passive-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; pointer-events: none; user-select: none; }
+    .turn-passive-pill { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-bg); color: var(--muted); font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+    .turn-passive-pill.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .turn-passive-pill.done { background: rgba(16, 185, 129, 0.2); border-color: var(--success); color: #6ee7b7; }
+    .turn-passive-status { font-size: 0.84rem; font-weight: 700; color: #93c5fd; margin-top: 0.35rem; }
+    .turn-model-answer-box {
+      display: none;
+      margin-top: 1rem;
+      padding: 1rem 1.25rem;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.42);
+      border-left: 4px solid var(--success);
+      border-radius: 10px;
+      color: #d1fae5;
+      font-size: 1rem;
+      line-height: 1.6;
+      animation: fadeIn 0.28s ease;
+    }
+    .turn-model-answer-box.revealed { display: block; }
+    .turn-model-label { font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #6ee7b7; margin-bottom: 0.35rem; }
+    body.day-mode .turn-model-answer-box { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    body.day-mode .turn-model-label { color: #047857; }
+    body.day-mode .turn-passive-status { color: #1d4ed8; }
+    body.day-mode .turn-passive-pill.done { background: #d1fae5; color: #047857; }
+
+    /* Stage 5 Progressive Sample Responses (Teacher-Paced Only) */
+    .trigger-card-wrap { display: flex; flex-direction: column; flex: 1; gap: 0.55rem; }
+    .trigger-samples-box {
+      display: none;
+      margin-top: 0.35rem;
+      padding: 0.8rem 1rem;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.38);
+      border-left: 3.5px solid var(--success);
+      border-radius: 9px;
+      animation: fadeIn 0.28s ease;
+    }
+    .trigger-samples-box.revealed { display: block; }
+    .trigger-samples-label { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #6ee7b7; margin-bottom: 0.35rem; }
+    .trigger-samples-list { padding-left: 1.15rem; font-size: 0.92rem; color: #d1fae5; line-height: 1.55; }
+    body.day-mode .trigger-samples-box { background: #ecfdf5; border-color: #6ee7b7; }
+    body.day-mode .trigger-samples-label { color: #047857; }
+    body.day-mode .trigger-samples-list { color: #065f46; }
+
+    /* Stage 5: Open Talk Mission Cards + Visual Progress Meter */
     .open-talk-layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.5rem; align-items: start; }
     @media (max-width: 820px) { .open-talk-layout { grid-template-columns: 1fr; } }
-    .case-box { background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.4); padding: 1.25rem 1.45rem; border-radius: 12px; margin-bottom: 1.35rem; font-size: 1.02rem; line-height: 1.65; }
-    .trigger-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin-bottom: 0.8rem; font-size: 0.98rem; color: #f1f5f9; }
-    .checklist-panel { background: var(--card-inner); border: 1px solid rgba(139, 92, 246, 0.35); border-radius: 12px; padding: 1.35rem; }
-    .checklist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
-    .checklist-progress { font-size: 0.78rem; font-weight: 700; color: #6ee7b7; background: rgba(16, 185, 129, 0.16); padding: 0.2rem 0.55rem; border-radius: 5px; }
+    .case-box {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(139, 92, 246, 0.12));
+      border: 1px solid rgba(96, 165, 250, 0.42);
+      padding: 1.3rem 1.45rem;
+      border-radius: 14px;
+      margin-bottom: 1.35rem;
+      font-size: 1.03rem;
+      line-height: 1.65;
+    }
+    .mission-badge { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #93c5fd; margin-bottom: 0.45rem; }
+    .trigger-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-left: 3.5px solid var(--primary);
+      border-radius: 11px;
+      padding: 1.05rem 1.2rem;
+      margin-bottom: 0.85rem;
+      font-size: 0.99rem;
+      color: #f1f5f9;
+      line-height: 1.55;
+    }
+    .trigger-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #bfdbfe;
+      font-size: 0.8rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 0.08rem;
+    }
+    .checklist-panel { background: var(--card-inner); border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 14px; padding: 1.35rem; }
+    .checklist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.55rem; }
+    .checklist-progress { font-size: 0.78rem; font-weight: 700; color: #6ee7b7; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0.2rem 0.55rem; border-radius: 999px; }
+    .checklist-meter-bar { width: 100%; height: 8px; background: rgba(30, 41, 59, 0.95); border-radius: 999px; overflow: hidden; margin-bottom: 0.9rem; border: 1px solid rgba(51, 65, 85, 0.8); }
+    .checklist-meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #8b5cf6, #10b981); border-radius: 999px; transition: width 0.3s ease; }
     .check-item { display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.6rem 0.75rem; border-radius: 8px; background: rgba(30, 41, 59, 0.55); border: 1px solid transparent; margin-bottom: 0.5rem; cursor: pointer; font-size: 0.9rem; color: #e2e8f0; transition: all 0.18s; }
     .check-item:hover { border-color: var(--primary); }
     .check-item.checked { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; text-decoration: line-through; }
@@ -513,7 +1341,7 @@ function generatePresentationHtml(data) {
   <header>
     <div class="brand">
       <div class="brand-top">
-        <span class="badge-code">${escape(data.milestone_id || 'ELT')}</span>
+        <span class="badge-code">${escape(resolvedMilestoneCode)}</span>
         <span class="badge-duration">${durationLabel}</span>
         <span class="lesson-title">${escape(data.lesson_title || 'Class Presentation')}</span>
       </div>
@@ -530,27 +1358,40 @@ function generatePresentationHtml(data) {
       <button class="tab-btn" data-slide-idx="4">5. Open Talk</button>
       ${listening ? '<button class="tab-btn" data-slide-idx="5">Listening</button>' : ''}
       <span id="counter">1 / ${totalSlides}</span>
+      <button type="button" class="theme-toggle-btn" id="btn-theme-toggle" title="Switch Day / Night Mode">☀️ Modo Día</button>
     </nav>
   </header>
 
   <main>
-    <!-- STAGE 1: INITIAL CONTEXT (READING OR TURN-BY-TURN DIALOGUE) + SPEAKING TOOLKIT -->
+    <!-- STAGE 1: INITIAL CONTEXT (HERO SVG + READING OR DIALOGUE WITH AVATARS) + SPEAKING TOOLKIT -->
     <section id="stage-1" class="slide-stage active">
       <div class="deck-card">
         <span class="stage-pill">Stage 1 • Context &amp; Speaking Toolkit</span>
 
         ${reading ? `
-          <span class="format-badge">${escape(reading.format || reading.text_type || 'Context')}</span>
-          <h2 class="stage-title">${escape(reading.title || 'In Context')}</h2>
-          ${renderContextReading(reading)}
-          ${reading.questions && reading.questions.length ? `
-            <div class="questions-box">
-              <h4 style="color: #93c5fd; margin-bottom: 0.55rem; font-size: 0.98rem;">Quick Analysis &amp; Opinion:</h4>
-              <ol style="padding-left: 1.35rem; font-size: 0.95rem; color: #e2e8f0; line-height: 1.65;">
-                ${reading.questions.map(q => `<li>${escape(q.question || q)}</li>`).join('')}
-              </ol>
+          <div class="split-hero">
+            <div class="split-hero-copy">
+              <div><span class="format-badge">${escape(reading.format || reading.text_type || 'Context')}</span></div>
+              <h2 class="stage-title">${escape(reading.title || 'In Context')}</h2>
+              <p>Read or act out the scene first and notice the highlighted expressions in action. Click 🔊 on any dialogue line to hear natural English pronunciation.</p>
             </div>
-          ` : ''}
+            <div class="split-hero-media">
+              <img class="photo-hero-img" src="${scenePhoto.url}" referrerpolicy="no-referrer" alt="${escape(reading.title || 'Lesson scene')}" data-fallback-svg="${scenePhoto.fallbackDataUri}" onerror="this.onerror=null;this.src=this.dataset.fallbackSvg;">
+            </div>
+          </div>
+          <div class="stage1-context-grid ${reading.questions && reading.questions.length ? '' : 'single-col'}">
+            <div>
+              ${renderContextReading(reading)}
+            </div>
+            ${reading.questions && reading.questions.length ? `
+              <div class="questions-box" style="margin-bottom:0;">
+                <h4 style="color: #93c5fd; margin-bottom: 0.65rem; font-size: 1.02rem;">💬 Quick Analysis &amp; Opinion:</h4>
+                <ol style="padding-left: 1.35rem; font-size: 0.98rem; color: #e2e8f0; line-height: 1.7;">
+                  ${reading.questions.map(q => `<li style="margin-bottom:0.45rem;">${escape(q.question || q)}</li>`).join('')}
+                </ol>
+              </div>
+            ` : ''}
+          </div>
         ` : `<h2 class="stage-title">Speaking Toolkit</h2>`}
 
         <div>
@@ -559,17 +1400,27 @@ function generatePresentationHtml(data) {
             Key expressions for this lesson, seen in context before we unpack the pattern:
           </p>
 
-          ${groupedToolkit.map(([groupName, items]) => `
+          ${groupedToolkit.map(([groupName, items], gIdx) => `
             <div class="toolkit-group">
               <div class="toolkit-group-title">${escape(groupName)}</div>
               <div class="toolkit-grid">
-                ${items.map(v => `
-                  <div class="toolkit-card">
+                ${items.map((v, vIdx) => {
+                  const badge = getVibrantBadgeStyle(gIdx * 2 + vIdx);
+                  return `
+                  <div class="toolkit-card" style="--tk-accent: ${badge.solid}; --badge-bg: ${badge.bg}; --badge-border: ${badge.border}; --badge-fg: ${badge.fg}; --badge-solid: ${badge.solid};">
+                    <div class="toolkit-card-top">
+                      <span class="toolkit-icon" aria-hidden="true">${renderToolkitIconSvg(gIdx * 3 + vIdx)}</span>
+                      <div class="toolkit-top-right">
+                        <span class="toolkit-register-pill">${escape(v.register || 'Everyday · Spoken')}</span>
+                        <button type="button" class="btn-speak" data-speak-text="${escape(v.term || '')}" title="Listen to pronunciation" aria-label="Pronounce ${escape(v.term || '')}">🔊</button>
+                      </div>
+                    </div>
                     <span class="toolkit-term">${escape(v.term || '')}</span>
                     <span class="toolkit-meaning">${escape(v.meaning || '')}</span>
                     <span class="toolkit-example">"${escape(v.example || '')}"</span>
                   </div>
-                `).join('')}
+                `;
+                }).join('')}
               </div>
             </div>
           `).join('')}
@@ -606,7 +1457,12 @@ function generatePresentationHtml(data) {
     <section id="stage-2" class="slide-stage">
       <div class="deck-card">
         <span class="stage-pill">Stage 2 • Guided Discovery</span>
-        <h2 class="stage-title">${escape(data.lesson_title || 'Target Pattern Analysis')}</h2>
+        <div class="stage-heading-row">
+          <span class="stage-icon-badge" style="--badge-bg: rgba(99,102,241,0.2); --badge-border: #6366f1; --badge-fg: #818cf8; --badge-solid: #4f46e5;" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </span>
+          <h2 class="stage-title" style="margin-bottom:0;">${escape(data.lesson_title || 'Target Pattern Analysis')}</h2>
+        </div>
         <p class="stage-desc">${escape(sDiscovery.context_situation || '')}</p>
 
         <!-- 3 Contrasted Pairs pulled from Stage 1 -->
@@ -627,10 +1483,17 @@ function generatePresentationHtml(data) {
 
         <!-- Guided Observation Questions -->
         <div class="discovery-box">
-          <div class="discovery-title">🤔 Notice &amp; Discuss with Your Teacher:</div>
-          <ol class="discovery-list">
-            ${questions.map(q => `<li>${escape(q)}</li>`).join('')}
-          </ol>
+          <div style="display:flex; align-items:flex-start; gap:1rem;">
+            <span class="discovery-icon-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+            </span>
+            <div style="flex:1;">
+              <div class="discovery-title">Notice &amp; Discuss with Your Teacher:</div>
+              <ol class="discovery-list">
+                ${questions.map(q => `<li>${escape(q)}</li>`).join('')}
+              </ol>
+            </div>
+          </div>
         </div>
 
         <!-- Hidden Pattern Reveal -->
@@ -644,7 +1507,7 @@ function generatePresentationHtml(data) {
             ${formatHighlight(sDiscovery.how_it_works || '')}
           </p>
 
-          ${renderPatternDiagram(sDiscovery.pattern_diagram)}
+          ${renderSmartGrammarVisual(data, sDiscovery, pairs)}
 
           <h3 style="font-size: 1.05rem; color: #c4b5fd; margin-top: 1.25rem; margin-bottom: 0.6rem;">🔓 What Unlocks This?</h3>
           <div class="unlocks-grid">
@@ -670,19 +1533,40 @@ function generatePresentationHtml(data) {
     <section id="stage-3" class="slide-stage">
       <div class="deck-card">
         <span class="stage-pill">Stage 3 • Controlled Practice</span>
-        <h2 class="stage-title">Choose, Complete &amp; Fix</h2>
+        <div class="stage-heading-row">
+          <span class="stage-icon-badge" style="--badge-bg: rgba(16,185,129,0.2); --badge-border: #10b981; --badge-fg: #34d399; --badge-solid: #059669;" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <h2 class="stage-title" style="margin-bottom:0;">Choose, Complete &amp; Fix</h2>
+        </div>
         <p class="stage-desc">${practiceItems.length} focused items (${durationLabel} pace). Check your answer and compare the contrast note.</p>
 
-        <div class="card-nav-header">
-          <div class="stepper" id="s3-stepper">
-            ${practiceItems.map((_, i) => `
-              <button type="button" class="step-dot ${i === 0 ? 'active' : ''}" data-s3-jump="${i}">${i + 1}</button>
-            `).join('')}
-          </div>
-          <button type="button" class="toggle-view-btn" id="btn-toggle-s3-view">View All at Once</button>
-        </div>
+        <div class="s3-panoramic-layout">
+          <aside class="s3-sidebar">
+            <div class="s3-score-bar" style="margin-bottom:0;" aria-live="polite">
+              <div class="s3-score-top">
+                <span style="font-weight: 700; color: #e2e8f0;">🎯 Practice Accuracy</span>
+                <span class="s3-score-pill" id="s3-score-label">0 / ${practiceItems.length} correct (0%)</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="s3-progress-fill"></div>
+              </div>
+            </div>
 
-        <div id="s3-cards-container">
+            <div>
+              <div style="font-size:0.76rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); margin-bottom:0.55rem;">Jump to Item</div>
+              <div class="stepper" id="s3-stepper">
+                ${practiceItems.map((_, i) => `
+                  <button type="button" class="step-dot ${i === 0 ? 'active' : ''}" data-s3-jump="${i}">${i + 1}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <button type="button" class="toggle-view-btn" id="btn-toggle-s3-view" style="width:100%;">View All at Once</button>
+          </aside>
+
+          <div class="s3-main">
+            <div id="s3-cards-container">
           ${practiceItems.map((item, idx) => {
             const itemType = resolveItemType(item);
             const typeLabel = itemType === 'fix_sentence' ? 'Fix the Sentence' : (itemType === 'fill_gap' ? 'Fill the Gap' : 'Multiple Choice');
@@ -744,6 +1628,8 @@ function generatePresentationHtml(data) {
           <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s3-counter-label">Item 1 of ${practiceItems.length}</span>
           <button type="button" class="card-nav-btn" id="s3-forward-btn" ${practiceItems.length <= 1 ? 'disabled' : ''}>Continue →</button>
         </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -751,19 +1637,35 @@ function generatePresentationHtml(data) {
     <section id="stage-4" class="slide-stage">
       <div class="deck-card">
         <span class="stage-pill">Stage 4 • Guided Turns</span>
-        <h2 class="stage-title">Build Your Own Response</h2>
-        <p class="stage-desc">Listen to your teacher's cue and construct a natural 1–2 sentence reply from the raw cues below (conjugate the verbs and combine with the Toolkit yourself).</p>
-
-        <div class="card-nav-header">
-          <div class="stepper" id="s4-stepper">
-            ${guidedTurns.map((_, i) => `
-              <button type="button" class="step-dot ${i === 0 ? 'active' : ''}" data-s4-jump="${i}">${i + 1}</button>
-            `).join('')}
-          </div>
-          <button type="button" class="toggle-view-btn" id="btn-toggle-s4-view">View All Turns</button>
+        <div class="stage-heading-row" style="margin-bottom: 1.15rem;">
+          <span class="stage-icon-badge" style="--badge-bg: linear-gradient(135deg, rgba(245,158,11,0.34), rgba(249,115,22,0.24)); --badge-border: #fbbf24; --badge-fg: #fef3c7; --badge-solid: #d97706;" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/></svg>
+          </span>
+          <h2 class="stage-title" style="margin-bottom:0;">Build Your Own Response</h2>
         </div>
 
-        <div id="s4-cards-container">
+        <div class="s4-panoramic-layout">
+          <aside class="s4-sidebar">
+            <div class="stage-photo-strip" style="margin-bottom:0;">
+              <img class="photo-hero-img" src="${missionPhoto.url}" referrerpolicy="no-referrer" alt="Guided conversation scenario" data-fallback-svg="${missionPhoto.fallbackDataUri}" onerror="this.onerror=null;this.src=this.dataset.fallbackSvg;">
+              <div class="photo-hero-overlay">
+                <p style="font-size:0.86rem;">Listen to the teacher cue and build a 1–2 sentence reply from the raw cues.</p>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted);">Teacher-Paced Progress</div>
+              <div class="turn-passive-status" id="s4-counter-label">Turn 1 of ${guidedTurns.length}</div>
+              <div class="turn-passive-row" id="s4-passive-pills" aria-hidden="true">
+                ${guidedTurns.map((_, i) => `
+                  <span class="turn-passive-pill ${i === 0 ? 'active' : ''}">${i + 1}</span>
+                `).join('')}
+              </div>
+            </div>
+          </aside>
+
+          <div class="s4-main">
+            <div id="s4-cards-container">
           ${guidedTurns.map((turn, idx) => {
             const cue = turn.teacher_cue || turn.context || '';
             const rawCues = Array.isArray(turn.raw_cues) && turn.raw_cues.length
@@ -772,38 +1674,49 @@ function generatePresentationHtml(data) {
             const chips = (turn.suggested_toolkit && turn.suggested_toolkit.length)
               ? turn.suggested_toolkit
               : (turn.mandatory_keywords || []);
+            const modelAnswer = turn.model_answer || `Natural reply combining ${chips.slice(0, 2).join(' and ') || 'today\'s target pattern'}.`;
+            const turnBadge = getVibrantBadgeStyle(idx);
             return `
             <div class="nav-card s4-card ${idx !== 0 ? 'card-hidden' : ''}" data-idx="${idx}">
-              <div class="card-meta-row">
-                <span class="card-counter">Turn ${idx + 1} of ${guidedTurns.length}</span>
-                ${turn.scenario_group ? `<span class="scenario-group-pill">${escape(turn.scenario_group)}</span>` : ''}
+              <div class="s4-scenario-header">
+                <span class="s4-scenario-icon" style="--badge-bg:${turnBadge.bg}; --badge-border:${turnBadge.border}; --badge-fg:${turnBadge.fg}; --badge-solid:${turnBadge.solid};" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                </span>
+                <div style="flex:1; min-width:0;">
+                  <div class="card-meta-row" style="margin-bottom:0.2rem;">
+                    <span class="card-counter">Turn ${idx + 1} of ${guidedTurns.length}</span>
+                    ${turn.scenario_group ? `<span class="scenario-group-pill">${escape(turn.scenario_group)}</span>` : ''}
+                  </div>
+                  <div style="font-size: 1.06rem; font-weight: 800; color: var(--text);">${escape(turn.scenario_title || '')}</div>
+                </div>
               </div>
-              <div style="font-size: 1.05rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.85rem;">${escape(turn.scenario_title || '')}</div>
               <div class="teacher-cue-box">
-                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #93c5fd; margin-bottom: 0.3rem;">Teacher Cue</div>
+                <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; margin-bottom: 0.35rem;">🎙️ Teacher Cue</div>
                 ${escape(cue)}
               </div>
               <div class="raw-cues-box">
-                <div style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #fbbf24; margin-bottom: 0.4rem;">Raw Cues (unconjugated — build your sentence)</div>
+                <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #fbbf24; margin-bottom: 0.4rem;">🧩 Raw Cues (unconjugated — build your sentence)</div>
                 <ul class="raw-cues-list">
                   ${rawCues.map(rc => `<li>${escape(rc)}</li>`).join('')}
                 </ul>
               </div>
               ${chips.length ? `
-                <div style="font-size: 0.78rem; color: var(--muted); margin-bottom: 0.3rem;">Toolkit expressions to weave in:</div>
-                <div class="keywords-badge">
-                  ${chips.map(kw => `<span class="kw-tag">${escape(kw)}</span>`).join('')}
+                <div class="s4-toolkit-box">
+                  <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #d8b4fe;">🧰 Target Toolkit Expressions</div>
+                  <div class="keywords-badge">
+                    ${chips.map(kw => `<span class="kw-tag">${escape(kw)}</span>`).join('')}
+                  </div>
                 </div>
               ` : ''}
+              <div class="turn-model-answer-box" id="s4-model-${idx}">
+                <div class="turn-model-label">✅ Model Response</div>
+                <div>${formatHighlight(modelAnswer)}</div>
+              </div>
             </div>
           `;
           }).join('')}
-        </div>
-
-        <div class="card-controls" id="s4-card-controls">
-          <button type="button" class="card-nav-btn" id="s4-back-btn" disabled>← Earlier</button>
-          <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s4-counter-label">Turn 1 of ${guidedTurns.length}</span>
-          <button type="button" class="card-nav-btn" id="s4-forward-btn" ${guidedTurns.length <= 1 ? 'disabled' : ''}>Continue →</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -812,25 +1725,58 @@ function generatePresentationHtml(data) {
     <section id="stage-5" class="slide-stage">
       <div class="deck-card">
         <span class="stage-pill">Stage 5 • Open Talk (${durationLabel})</span>
-        <h2 class="stage-title">Real-Life Conversation</h2>
+        <div class="stage-heading-row" style="margin-bottom: 1.15rem;">
+          <span class="stage-icon-badge" style="--badge-bg: rgba(236,72,153,0.2); --badge-border: #ec4899; --badge-fg: #f472b6; --badge-solid: #db2777;" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </span>
+          <h2 class="stage-title" style="margin-bottom:0;">Real-Life Conversation</h2>
+        </div>
 
         <div class="open-talk-layout">
           <div>
-            <div class="case-box">
-              ${escape(openTalk.real_life_scenario || '')}
-            </div>
-            <h3 style="font-size: 1.05rem; font-weight: 700; color: #93c5fd; margin-bottom: 0.75rem;">Conversation Triggers:</h3>
-            ${(openTalk.discussion_tasks || []).map((t, i) => `
-              <div class="trigger-card">
-                <strong style="color: #93c5fd;">${i + 1}.</strong> ${escape(t)}
+            <div class="mission-photo-panel">
+              <img class="photo-hero-img" src="${missionPhoto.url}" referrerpolicy="no-referrer" alt="Real-life speaking mission" data-fallback-svg="${missionPhoto.fallbackDataUri}" onerror="this.onerror=null;this.src=this.dataset.fallbackSvg;">
+              <div class="photo-hero-overlay">
+                <div class="mission-badge" style="color: #93c5fd;">🎯 Speaking Mission</div>
+                <h3 style="color: #ffffff; font-size: 1.2rem; font-weight: 800;">Live Conversation Challenge</h3>
               </div>
-            `).join('')}
+            </div>
+            <div class="case-box">
+              <div>${escape(openTalk.real_life_scenario || '')}</div>
+            </div>
+            <h3 style="font-size: 1.05rem; font-weight: 800; color: #93c5fd; margin-bottom: 0.75rem;">💬 Conversation Triggers:</h3>
+            ${(openTalk.discussion_tasks || []).map((t, i) => {
+              const promptText = (t && typeof t === 'object') ? (t.prompt || t.question || t.text || '') : String(t || '');
+              const parallelSamples = Array.isArray(openTalk.trigger_sample_responses?.[i]) ? openTalk.trigger_sample_responses[i] : [];
+              const objSamples = (t && typeof t === 'object' && Array.isArray(t.sample_responses)) ? t.sample_responses : [];
+              const samples = (parallelSamples.length ? parallelSamples : objSamples).filter(Boolean).slice(0, 2);
+              const finalSamples = samples.length
+                ? samples
+                : [`Use today's target pattern and 1–2 Toolkit expressions to give a natural, personal answer.`];
+              return `
+              <div class="trigger-card">
+                <span class="trigger-num">${i + 1}</span>
+                <div class="trigger-card-wrap">
+                  <span>${escape(promptText)}</span>
+                  <div class="trigger-samples-box" data-trigger-idx="${i}">
+                    <div class="trigger-samples-label">💬 Sample Responses</div>
+                    <ul class="trigger-samples-list">
+                      ${finalSamples.map(sr => `<li>${formatHighlight(sr)}</li>`).join('')}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            `;
+            }).join('')}
           </div>
 
           <div class="checklist-panel">
             <div class="checklist-header">
-              <h3 style="font-size: 1rem; font-weight: 700; color: #c4b5fd;">✅ Live Speaking Checklist</h3>
-              <span class="checklist-progress" id="checklist-progress">0 / ${checklistItems.length} used</span>
+              <h3 style="font-size: 1rem; font-weight: 800; color: #c4b5fd;">✅ Live Speaking Checklist</h3>
+              <span class="checklist-progress" id="checklist-progress">0 / ${checklistItems.length} (0%)</span>
+            </div>
+            <div class="checklist-meter-bar">
+              <div class="checklist-meter-fill" id="checklist-meter-fill"></div>
             </div>
             <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 0.85rem;">
               Check off patterns and expressions as you use them naturally:
@@ -886,38 +1832,203 @@ function generatePresentationHtml(data) {
 
   <script>
     // ==========================================
-    // NATIVE ELT LIVE INTEGRATION API (window)
+    // NATIVE ELT LIVE INTEGRATION API + TEACHER-PACED SUB-STEPS (window)
     // ==========================================
     const stages = Array.from(document.querySelectorAll('.slide-stage'));
     const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+    const s4Cards = Array.from(document.querySelectorAll('.s4-card'));
+    const s4PassivePills = Array.from(document.querySelectorAll('#s4-passive-pills .turn-passive-pill'));
+    const s5SampleBoxes = Array.from(document.querySelectorAll('.trigger-samples-box'));
+
+    const deckState = {
+      slideIndex: 0,
+      turnIndex: 0,
+      turnAnswerRevealed: false,
+      openTalkRevealedCount: 0
+    };
 
     window.currentSlide = 1;
 
-    window.show = function(indexBase0) {
-      const idx = Math.max(0, Math.min(stages.length - 1, Number(indexBase0) || 0));
-      stages.forEach((s, i) => s.classList.toggle('active', i === idx));
-      tabBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
-      window.currentSlide = idx + 1;
+    function renderDeckState(shouldScroll = true) {
+      const maxSlide = Math.max(0, stages.length - 1);
+      deckState.slideIndex = Math.max(0, Math.min(maxSlide, Number(deckState.slideIndex) || 0));
+
+      const maxTurn = Math.max(0, s4Cards.length - 1);
+      deckState.turnIndex = Math.max(0, Math.min(maxTurn, Number(deckState.turnIndex) || 0));
+      deckState.turnAnswerRevealed = !!deckState.turnAnswerRevealed;
+      deckState.openTalkRevealedCount = Math.max(0, Math.min(s5SampleBoxes.length, Number(deckState.openTalkRevealedCount) || 0));
+
+      // 1. Active Stage & Tab
+      stages.forEach((s, i) => s.classList.toggle('active', i === deckState.slideIndex));
+      tabBtns.forEach((b, i) => b.classList.toggle('active', i === deckState.slideIndex));
+      window.currentSlide = deckState.slideIndex + 1;
+
+      // 2. Stage 4 Turn & Model Answer Reveal (Teacher-Paced Only)
+      s4Cards.forEach((card, i) => {
+        const isCurrent = i === deckState.turnIndex;
+        card.classList.toggle('card-hidden', !isCurrent);
+        const modelEl = document.getElementById('s4-model-' + i);
+        if (modelEl) {
+          modelEl.classList.toggle('revealed', isCurrent && deckState.turnAnswerRevealed);
+        }
+      });
+      s4PassivePills.forEach((pill, i) => {
+        pill.classList.toggle('active', i === deckState.turnIndex);
+        pill.classList.toggle('done', i < deckState.turnIndex || (i === deckState.turnIndex && deckState.turnAnswerRevealed));
+      });
+      const s4Lbl = document.getElementById('s4-counter-label');
+      if (s4Lbl && s4Cards.length > 0) {
+        s4Lbl.textContent = 'Turn ' + (deckState.turnIndex + 1) + ' of ' + s4Cards.length + (deckState.turnAnswerRevealed ? ' · Model Revealed' : '');
+      }
+
+      // 3. Stage 5 Progressive Sample Responses Reveal (Teacher-Paced Only)
+      s5SampleBoxes.forEach((box, i) => {
+        box.classList.toggle('revealed', i < deckState.openTalkRevealedCount);
+      });
+
+      // 4. ELT Live #counter
       const counterEl = document.getElementById('counter');
       if (counterEl) {
-        counterEl.textContent = window.currentSlide + ' / ' + stages.length;
+        let label = window.currentSlide + ' / ' + stages.length;
+        if (deckState.slideIndex === 3 && s4Cards.length > 0) {
+          label += ' · Turn ' + (deckState.turnIndex + 1) + (deckState.turnAnswerRevealed ? 'b' : 'a');
+        } else if (deckState.slideIndex === 4 && s5SampleBoxes.length > 0) {
+          label += ' · ' + deckState.openTalkRevealedCount + '/' + s5SampleBoxes.length;
+        }
+        counterEl.textContent = label;
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (shouldScroll) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    window.getDeckState = function() {
+      return {
+        slideIndex: deckState.slideIndex,
+        currentSlide: window.currentSlide,
+        turnIndex: deckState.turnIndex,
+        turnAnswerRevealed: deckState.turnAnswerRevealed,
+        openTalkRevealedCount: deckState.openTalkRevealedCount
+      };
     };
 
-    window.goToSlide = function(numBase1) {
-      window.show((Number(numBase1) || 1) - 1);
+    window.setDeckState = function(nextState) {
+      if (!nextState || typeof nextState !== 'object') return;
+      if (nextState.slideIndex !== undefined) {
+        deckState.slideIndex = Number(nextState.slideIndex) || 0;
+      } else if (nextState.currentSlide !== undefined) {
+        deckState.slideIndex = (Number(nextState.currentSlide) || 1) - 1;
+      }
+      if (nextState.turnIndex !== undefined) deckState.turnIndex = Number(nextState.turnIndex) || 0;
+      if (nextState.turnAnswerRevealed !== undefined) deckState.turnAnswerRevealed = !!nextState.turnAnswerRevealed;
+      if (nextState.openTalkRevealedCount !== undefined) deckState.openTalkRevealedCount = Number(nextState.openTalkRevealedCount) || 0;
+      renderDeckState(false);
+    };
+
+    window.show = function(indexBase0, subState) {
+      const idx = Math.max(0, Math.min(stages.length - 1, Number(indexBase0) || 0));
+      deckState.slideIndex = idx;
+      if (subState && typeof subState === 'object') {
+        if (subState.turnIndex !== undefined) deckState.turnIndex = Number(subState.turnIndex) || 0;
+        if (subState.turnAnswerRevealed !== undefined) deckState.turnAnswerRevealed = !!subState.turnAnswerRevealed;
+        if (subState.openTalkRevealedCount !== undefined) deckState.openTalkRevealedCount = Number(subState.openTalkRevealedCount) || 0;
+      } else {
+        if (idx === 3) {
+          deckState.turnIndex = 0;
+          deckState.turnAnswerRevealed = false;
+        } else if (idx === 4) {
+          deckState.openTalkRevealedCount = 0;
+        }
+      }
+      renderDeckState(true);
+    };
+
+    window.goToSlide = function(numBase1, subState) {
+      window.show((Number(numBase1) || 1) - 1, subState);
     };
 
     window.next = function() {
-      if (window.currentSlide < stages.length) {
-        window.show(window.currentSlide);
+      // Stage 4 (index 3): Turn 1a -> Turn 1b -> Turn 2a -> Turn 2b ... -> Stage 5
+      if (deckState.slideIndex === 3 && s4Cards.length > 0) {
+        if (!deckState.turnAnswerRevealed) {
+          deckState.turnAnswerRevealed = true;
+          renderDeckState(false);
+          return;
+        }
+        if (deckState.turnIndex < s4Cards.length - 1) {
+          deckState.turnIndex++;
+          deckState.turnAnswerRevealed = false;
+          renderDeckState(true);
+          return;
+        }
+        if (deckState.slideIndex < stages.length - 1) {
+          deckState.slideIndex = 4;
+          deckState.openTalkRevealedCount = 0;
+          renderDeckState(true);
+        }
+        return;
+      }
+
+      // Stage 5 (index 4): 0/N -> 1/N -> 2/N ... -> N/N -> Optional Listening (if any)
+      if (deckState.slideIndex === 4 && s5SampleBoxes.length > 0) {
+        if (deckState.openTalkRevealedCount < s5SampleBoxes.length) {
+          deckState.openTalkRevealedCount++;
+          renderDeckState(false);
+          return;
+        }
+      }
+
+      // Default slide advance
+      if (deckState.slideIndex < stages.length - 1) {
+        const nextIdx = deckState.slideIndex + 1;
+        window.show(nextIdx);
       }
     };
 
     window.prev = function() {
-      if (window.currentSlide > 1) {
-        window.show(window.currentSlide - 2);
+      // Stage 5 (index 4): hide last sample response, or go back to end of Stage 4
+      if (deckState.slideIndex === 4) {
+        if (deckState.openTalkRevealedCount > 0) {
+          deckState.openTalkRevealedCount--;
+          renderDeckState(false);
+          return;
+        }
+        deckState.slideIndex = 3;
+        deckState.turnIndex = Math.max(0, s4Cards.length - 1);
+        deckState.turnAnswerRevealed = s4Cards.length > 0;
+        renderDeckState(true);
+        return;
+      }
+
+      // Stage 4 (index 3): hide revealed model answer, or step back to previous revealed turn, or back to Stage 3
+      if (deckState.slideIndex === 3 && s4Cards.length > 0) {
+        if (deckState.turnAnswerRevealed) {
+          deckState.turnAnswerRevealed = false;
+          renderDeckState(false);
+          return;
+        }
+        if (deckState.turnIndex > 0) {
+          deckState.turnIndex--;
+          deckState.turnAnswerRevealed = true;
+          renderDeckState(true);
+          return;
+        }
+        deckState.slideIndex = 2;
+        renderDeckState(true);
+        return;
+      }
+
+      // Optional Listening (index 5): return to end of Stage 5
+      if (deckState.slideIndex === 5) {
+        deckState.slideIndex = 4;
+        deckState.openTalkRevealedCount = s5SampleBoxes.length;
+        renderDeckState(true);
+        return;
+      }
+
+      if (deckState.slideIndex > 0) {
+        window.show(deckState.slideIndex - 1);
       }
     };
 
@@ -926,6 +2037,113 @@ function generatePresentationHtml(data) {
     });
 
     window.show(0);
+
+    // ==========================================
+    // DAY / NIGHT MODE TOGGLE (localStorage)
+    // ==========================================
+    const themeToggleBtn = document.getElementById('btn-theme-toggle');
+    function applyDeckTheme(mode) {
+      const isDay = mode === 'day';
+      document.body.classList.toggle('day-mode', isDay);
+      if (themeToggleBtn) {
+        themeToggleBtn.textContent = isDay ? '🌙 Modo Noche' : '☀️ Modo Día';
+      }
+    }
+    try {
+      const savedTheme = localStorage.getItem('elt_deck_theme');
+      if (savedTheme === 'day') applyDeckTheme('day');
+    } catch (e) {}
+    if (themeToggleBtn) {
+      themeToggleBtn.addEventListener('click', () => {
+        const nextMode = document.body.classList.contains('day-mode') ? 'night' : 'day';
+        applyDeckTheme(nextMode);
+        try { localStorage.setItem('elt_deck_theme', nextMode); } catch (e) {}
+      });
+    }
+
+    // ==========================================
+    // ENHANCED NATIVE TTS (🔊 window.speechSynthesis — Smart Voice Selection)
+    // ==========================================
+    let cachedVoices = [];
+    let activeSpeakBtn = null;
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window) || !window.speechSynthesis.getVoices) return [];
+      cachedVoices = window.speechSynthesis.getVoices() || [];
+      return cachedVoices;
+    }
+    loadVoices();
+    if ('speechSynthesis' in window && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function pickBestEnglishVoice() {
+      const voices = cachedVoices.length ? cachedVoices : loadVoices();
+      const english = voices.filter(v => /^en[-_]/i.test(v.lang || ''));
+      if (!english.length) return null;
+
+      const scoreVoice = (v) => {
+        const name = String(v.name || '');
+        const lang = String(v.lang || '');
+        let score = 0;
+        if (/^en-US/i.test(lang)) score += 20;
+        else if (/^en-GB/i.test(lang)) score += 16;
+        if (/Natural|Neural|Enhanced|Premium/i.test(name)) score += 45;
+        if (/Google/i.test(name)) score += 35;
+        if (/Microsoft/i.test(name)) score += 25;
+        if (/Aria|Guy|Daniel|Sonia|Jenny|Libby|Samantha/i.test(name)) score += 30;
+        if (/compact|espeak/i.test(name)) score -= 30;
+        return score;
+      };
+
+      return english.slice().sort((a, b) => scoreVoice(b) - scoreVoice(a))[0];
+    }
+
+    document.querySelectorAll('.btn-speak').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!('speechSynthesis' in window)) return;
+        const text = (btn.dataset.speakText || '').trim();
+        if (!text) return;
+
+        // Si el mismo botón está sonando, detener limpiamente
+        if (activeSpeakBtn === btn && window.speechSynthesis.speaking) {
+          window.speechSynthesis.cancel();
+          btn.classList.remove('speaking');
+          activeSpeakBtn = null;
+          return;
+        }
+
+        try {
+          window.speechSynthesis.cancel();
+          document.querySelectorAll('.btn-speak.speaking').forEach(b => b.classList.remove('speaking'));
+
+          const utter = new SpeechSynthesisUtterance(text);
+          const bestVoice = pickBestEnglishVoice();
+          if (bestVoice) {
+            utter.voice = bestVoice;
+            utter.lang = bestVoice.lang;
+          } else {
+            utter.lang = 'en-US';
+          }
+          utter.rate = 0.96;
+          utter.pitch = 1.0;
+
+          activeSpeakBtn = btn;
+          btn.classList.add('speaking');
+          const clearActive = () => {
+            btn.classList.remove('speaking');
+            if (activeSpeakBtn === btn) activeSpeakBtn = null;
+          };
+          utter.onend = clearActive;
+          utter.onerror = clearActive;
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          btn.classList.remove('speaking');
+          activeSpeakBtn = null;
+        }
+      });
+    });
 
     // ==========================================
     // STAGE 2: REVEAL PATTERN & WHAT UNLOCKS THIS
@@ -1012,16 +2230,40 @@ function generatePresentationHtml(data) {
           em.textContent = explanation;
           fbEl.appendChild(em);
         }
+
+        // Si el Check pertenece a Stage 3, actualizar barra de progreso de aciertos
+        const parentS3Card = btn.closest('.s3-card');
+        if (parentS3Card && typeof window.__recordS3Result === 'function') {
+          window.__recordS3Result(Number(parentS3Card.dataset.idx), isRight);
+        }
       });
     });
 
     // ==========================================
-    // STAGE 3: CONTROLLED PRACTICE CARDS
+    // STAGE 3: CONTROLLED PRACTICE CARDS & ACCURACY PROGRESS
     // ==========================================
     let currentPracticeIdx = 0;
     let practiceViewAll = false;
     const s3Cards = Array.from(document.querySelectorAll('.s3-card'));
     const s3Dots = Array.from(document.querySelectorAll('#s3-stepper .step-dot'));
+    const s3Results = {};
+
+    window.__recordS3Result = function(idx, isCorrect) {
+      if (isNaN(idx)) return;
+      s3Results[idx] = !!isCorrect;
+      const dot = s3Dots[idx];
+      if (dot) {
+        dot.classList.toggle('dot-correct', !!isCorrect);
+        dot.classList.toggle('dot-wrong', !isCorrect);
+      }
+      const total = s3Cards.length || 1;
+      const correctCount = Object.values(s3Results).filter(Boolean).length;
+      const pct = Math.round((correctCount / total) * 100);
+      const lbl = document.getElementById('s3-score-label');
+      const fill = document.getElementById('s3-progress-fill');
+      if (lbl) lbl.textContent = correctCount + ' / ' + total + ' correct (' + pct + '%)';
+      if (fill) fill.style.width = pct + '%';
+    };
 
     function updatePracticeUI() {
       const controls = document.getElementById('s3-card-controls');
@@ -1063,59 +2305,15 @@ function generatePresentationHtml(data) {
       updatePracticeUI();
     });
 
-    // ==========================================
-    // STAGE 4: GUIDED TURNS CARDS
-    // ==========================================
-    let currentTurnIdx = 0;
-    let turnViewAll = false;
-    const s4Cards = Array.from(document.querySelectorAll('.s4-card'));
-    const s4Dots = Array.from(document.querySelectorAll('#s4-stepper .step-dot'));
-
-    function updateTurnUI() {
-      const controls = document.getElementById('s4-card-controls');
-      if (turnViewAll) {
-        s4Cards.forEach(c => c.classList.remove('card-hidden'));
-        if (controls) controls.style.display = 'none';
-        s4Dots.forEach(d => d.classList.remove('active'));
-      } else {
-        if (controls) controls.style.display = 'flex';
-        s4Cards.forEach((c, i) => c.classList.toggle('card-hidden', i !== currentTurnIdx));
-        s4Dots.forEach((d, i) => d.classList.toggle('active', i === currentTurnIdx));
-        const backBtn = document.getElementById('s4-back-btn');
-        const fwdBtn = document.getElementById('s4-forward-btn');
-        const lbl = document.getElementById('s4-counter-label');
-        if (backBtn) backBtn.disabled = currentTurnIdx === 0;
-        if (fwdBtn) fwdBtn.disabled = currentTurnIdx >= s4Cards.length - 1;
-        if (lbl) lbl.textContent = 'Turn ' + (currentTurnIdx + 1) + ' of ' + s4Cards.length;
-      }
-    }
-
-    s4Dots.forEach((dot, idx) => {
-      dot.addEventListener('click', () => {
-        currentTurnIdx = idx;
-        if (turnViewAll) {
-          turnViewAll = false;
-          document.getElementById('btn-toggle-s4-view').textContent = 'View All Turns';
-        }
-        updateTurnUI();
-      });
-    });
-    const s4Back = document.getElementById('s4-back-btn');
-    const s4Fwd = document.getElementById('s4-forward-btn');
-    const s4Toggle = document.getElementById('btn-toggle-s4-view');
-    if (s4Back) s4Back.addEventListener('click', () => { if (currentTurnIdx > 0) { currentTurnIdx--; updateTurnUI(); } });
-    if (s4Fwd) s4Fwd.addEventListener('click', () => { if (currentTurnIdx < s4Cards.length - 1) { currentTurnIdx++; updateTurnUI(); } });
-    if (s4Toggle) s4Toggle.addEventListener('click', () => {
-      turnViewAll = !turnViewAll;
-      s4Toggle.textContent = turnViewAll ? 'Turn by Turn View' : 'View All Turns';
-      updateTurnUI();
-    });
-
     // Interactive Multiple Choice & Answer Reveal
     document.querySelectorAll('.option-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const isCorrect = btn.dataset.correct === 'true';
         btn.classList.add(isCorrect ? 'correct' : 'wrong');
+        const parentS3Card = btn.closest('.s3-card');
+        if (parentS3Card && typeof window.__recordS3Result === 'function') {
+          window.__recordS3Result(Number(parentS3Card.dataset.idx), isCorrect);
+        }
       });
     });
 
@@ -1127,16 +2325,19 @@ function generatePresentationHtml(data) {
     });
 
     // ==========================================
-    // STAGE 5: INTERACTIVE SPEAKING CHECKLIST
+    // STAGE 5: INTERACTIVE SPEAKING CHECKLIST + PROGRESS METER
     // ==========================================
     document.querySelectorAll('#speaking-checklist input[type="checkbox"]').forEach(chk => {
       chk.addEventListener('change', () => {
         const row = document.getElementById('chk-row-' + chk.dataset.chkIdx);
         if (row) row.classList.toggle('checked', chk.checked);
-        const total = document.querySelectorAll('#speaking-checklist input[type="checkbox"]').length;
+        const total = document.querySelectorAll('#speaking-checklist input[type="checkbox"]').length || 1;
         const checkedCount = document.querySelectorAll('#speaking-checklist input[type="checkbox"]:checked').length;
+        const pct = Math.round((checkedCount / total) * 100);
         const progEl = document.getElementById('checklist-progress');
-        if (progEl) progEl.textContent = checkedCount + ' / ' + total + ' used';
+        const meterEl = document.getElementById('checklist-meter-fill');
+        if (progEl) progEl.textContent = checkedCount + ' / ' + total + ' (' + pct + '%)';
+        if (meterEl) meterEl.style.width = pct + '%';
       });
     });
   </script>
@@ -1156,6 +2357,7 @@ function generateHomeworkHtml(data) {
     ? data.stage2_context_toolkit.speaking_toolkit
     : (sum.vocabulary_list || []);
   const groupedToolkit = groupToolkit(toolkit.slice(0, 8));
+  const resolvedMilestoneCode = String(data.milestone_id || 'ELT').trim();
   const durationLabel = `${Number(data.duration) === 90 ? 90 : 60} min`;
 
   const unlocks = sum.what_unlocks_this || sDiscovery.what_unlocks_this || {

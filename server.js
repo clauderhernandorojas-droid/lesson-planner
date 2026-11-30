@@ -7,12 +7,14 @@ const { initDatabase, getDatabase } = require('./data/db');
 const { seedCurriculum111 } = require('./scripts/seed_curriculum_111');
 const { generateLessonWithAI } = require('./services/ai_generator');
 const { compileLessonBundle } = require('./services/bundle_compiler');
+const { backupGeneralEnglishLesson, ensureLocalLibraryFolders } = require('./services/drive_backup');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Inicializar base de datos SQLite y poblar los 111 hitos atómicos si la tabla está vacía
+// Inicializar base de datos SQLite, carpetas locales de respaldo y catálogo maestro
 const initDb = initDatabase();
+ensureLocalLibraryFolders();
 try {
   const countRow = initDb.prepare('SELECT COUNT(*) as cnt FROM curriculum_milestones').get();
   if (!countRow || countRow.cnt === 0) {
@@ -455,6 +457,14 @@ app.get('/api/students/:id/vocab-bank', (req, res) => {
 // PASO 3: GENERACIÓN Y APROBACIÓN DE LECCIONES
 // ==========================================
 app.post('/api/lessons/generate', async (req, res) => {
+  const abortController = new AbortController();
+  const onClientClose = () => {
+    if (!res.writableEnded) {
+      abortController.abort();
+    }
+  };
+  res.on('close', onClientClose);
+
   try {
     const {
       student_id,
@@ -502,6 +512,11 @@ app.post('/api/lessons/generate', async (req, res) => {
 
     const normalizedDuration = Number(duration) === 90 ? 90 : 60;
 
+    if (abortController.signal.aborted || res.writableEnded) {
+      console.log('[Generate] Generación cancelada por el cliente antes de consultar IA.');
+      return;
+    }
+
     const lessonDraft = await generateLessonWithAI({
       student: studentProfile,
       milestone: resolvedMilestone,
@@ -510,16 +525,32 @@ app.post('/api/lessons/generate', async (req, res) => {
       newTargetVocab: newTargetVocab.length ? newTargetVocab : rawTargetVocab,
       knownVocabPool,
       includeReading: !!include_reading,
-      includeListening: !!include_listening
+      includeListening: !!include_listening,
+      signal: abortController.signal
     });
+
+    // Si el cliente canceló justo cuando respondió la IA, descartar sin enviar ni persistir nada
+    if (abortController.signal.aborted || res.writableEnded) {
+      console.log('[Generate] Respuesta de IA descartada porque el cliente canceló la petición.');
+      return;
+    }
 
     res.json({
       success: true,
       draft: lessonDraft
     });
   } catch (error) {
+    if (error?.name === 'AbortError' || abortController.signal.aborted || res.writableEnded) {
+      console.log('[Generate] Generación abortada limpiamente por cancelación del cliente.');
+      if (!res.writableEnded) {
+        res.status(499).json({ cancelled: true, error: 'Generación cancelada' });
+      }
+      return;
+    }
     console.error('Error al generar lección con IA:', error);
     res.status(500).json({ error: 'Error al generar la lección: ' + error.message });
+  } finally {
+    res.off('close', onClientClose);
   }
 });
 
@@ -537,17 +568,39 @@ app.post('/api/lessons/approve', async (req, res) => {
     const lessonId = lessonData.lesson_id || `lesson_${Date.now()}`;
     lessonData.lesson_id = lessonId;
 
+    const studentRow = db.prepare('SELECT * FROM students WHERE id = ?').get(studentId);
+    const studentLessonFocus = studentRow && studentRow.lesson_focus === 'profession' ? 'profession' : 'general';
+
     // 1. Compilar los archivos bundle (.html, .json)
     const bundleResult = compileLessonBundle(lessonData);
 
-    // 2. Guardar lección en tabla SQLite `lessons`
+    // 1b. Respaldo automático dual (Local + Google Drive) para General English (lesson_focus === 'general')
+    let backupResult = {
+      enabled: false,
+      reason: 'Estudiante en modo According to Profession (no se archiva en librería General English).'
+    };
+    if (studentLessonFocus === 'general') {
+      const dual = await backupGeneralEnglishLesson({
+        milestoneId: lessonData.milestone_id || 'ELT',
+        lessonTitle: lessonData.lesson_title || 'Lesson',
+        duration: lessonData.duration || 60,
+        presentationPath: bundleResult.presentation_path
+      });
+      backupResult = {
+        enabled: true,
+        local: dual.local,
+        drive: dual.drive
+      };
+    }
+
+    // 2. Guardar lección en tabla SQLite `lessons` (incluyendo rutas de respaldo local y Drive)
     const stmtLesson = db.prepare(`
       INSERT OR REPLACE INTO lessons (
         id, student_id, milestone_id, lesson_type, cefr_level,
         functional_cluster, communicative_function, target_grammar,
         target_vocabulary, oral_prompts, content_json, teacher_notes,
-        presentation_path, homework_path, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        presentation_path, homework_path, library_local_path, drive_file_id, drive_web_link, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
     `);
 
     stmtLesson.run(
@@ -564,7 +617,10 @@ app.post('/api/lessons/approve', async (req, res) => {
       JSON.stringify(lessonData),
       JSON.stringify(lessonData.teacher_notes || {}),
       bundleResult.presentation_path,
-      bundleResult.homework_path
+      bundleResult.homework_path,
+      backupResult.enabled ? backupResult.local.relativePath : null,
+      backupResult.enabled && backupResult.drive?.fileId ? backupResult.drive.fileId : null,
+      backupResult.enabled && backupResult.drive?.webViewLink ? backupResult.drive.webViewLink : null
     );
 
     // 3. Guardar preguntas orales automáticamente en `speaking_bank`
@@ -649,7 +705,8 @@ app.post('/api/lessons/approve', async (req, res) => {
         metadata: `/api/lessons/${lessonId}/metadata`
       },
       oral_prompts_saved: oralPrompts.length,
-      vocab_saved: vocabSavedCount
+      vocab_saved: vocabSavedCount,
+      backup: backupResult
     });
   } catch (error) {
     console.error('Error al aprobar y compilar lección:', error);

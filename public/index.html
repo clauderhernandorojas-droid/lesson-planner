@@ -311,11 +311,16 @@
           </ol>
         </div>
 
-        <!-- Botón de Generar Lección -->
+        <!-- Botón de Generar Lección + Cancelar en tiempo real -->
         <div class="prep-action-area">
-          <button class="btn btn-primary btn-block btn-lg" id="btn-generate-lesson" disabled>
-            ✨ Generar Lección con IA
-          </button>
+          <div style="display: flex; gap: 0.55rem; align-items: stretch;">
+            <button class="btn btn-primary btn-block btn-lg" id="btn-generate-lesson" style="flex: 1;" disabled>
+              ✨ Generar Lección con IA
+            </button>
+            <button type="button" class="btn btn-outline-danger btn-lg" id="btn-cancel-generate" style="display: none; white-space: nowrap; padding: 0 1rem;" aria-label="Cancelar generación con IA">
+              ✖ Cancelar
+            </button>
+          </div>
           <small class="prep-btn-hint" id="prep-btn-hint">Selecciona un hito para activar la generación.</small>
         </div>
 

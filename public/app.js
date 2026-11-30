@@ -806,8 +806,38 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ==========================================
-  // GENERACIÓN CON IA & REVIEW MODAL
+  // GENERACIÓN CON IA & REVIEW MODAL (CON CANCELACIÓN EN TIEMPO REAL)
   // ==========================================
+  const btnCancelGenerate = document.getElementById('btn-cancel-generate');
+  const DEFAULT_GENERATE_BTN_HTML = '✨ Generar Lección con IA';
+  let activeGenerateController = null;
+  let latestGenerateRunId = 0;
+  let cancelledRunId = 0;
+
+  function resetGenerateUi(hintMessage = null) {
+    btnGenerateLesson.disabled = !(state.activeStudent && (state.activeMilestone || state.isOnDemand));
+    btnGenerateLesson.innerHTML = DEFAULT_GENERATE_BTN_HTML;
+    if (btnCancelGenerate) btnCancelGenerate.style.display = 'none';
+    if (hintMessage !== null && prepBtnHintEl) {
+      prepBtnHintEl.textContent = hintMessage;
+    }
+  }
+
+  function handleCancelGenerateLesson() {
+    if (!activeGenerateController) return;
+    cancelledRunId = latestGenerateRunId;
+    const ctrl = activeGenerateController;
+    activeGenerateController = null;
+    try {
+      ctrl.abort();
+    } catch (e) {}
+    resetGenerateUi('✖ Generación cancelada. Puedes ajustar opciones o generar de nuevo.');
+  }
+
+  if (btnCancelGenerate) {
+    btnCancelGenerate.addEventListener('click', handleCancelGenerateLesson);
+  }
+
   async function handleGenerateLesson() {
     if (!state.activeStudent) {
       alert('Por favor selecciona un estudiante primero.');
@@ -818,9 +848,21 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const originalBtnText = btnGenerateLesson.innerHTML;
+    // Si hubiera una petición previa aún viva, abortarla antes de iniciar la nueva
+    if (activeGenerateController) {
+      cancelledRunId = latestGenerateRunId;
+      try { activeGenerateController.abort(); } catch (e) {}
+      activeGenerateController = null;
+    }
+
+    const runId = ++latestGenerateRunId;
+    const controller = new AbortController();
+    activeGenerateController = controller;
+
     btnGenerateLesson.disabled = true;
     btnGenerateLesson.innerHTML = `⏳ Generando lección con IA...`;
+    if (btnCancelGenerate) btnCancelGenerate.style.display = 'inline-flex';
+    if (prepBtnHintEl) prepBtnHintEl.textContent = 'Generando con IA... Puedes pulsar "✖ Cancelar" en cualquier momento.';
 
     try {
       const selectedDurationEl = document.querySelector('input[name="lesson-duration"]:checked');
@@ -838,15 +880,27 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch('/api/lessons/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: controller.signal
       });
 
+      // Ignorar completamente si esta ejecución fue cancelada o superada por una más reciente
+      if (runId !== latestGenerateRunId || runId === cancelledRunId || controller.signal.aborted) {
+        return;
+      }
+
       if (!res.ok) {
-        const errData = await res.json();
+        const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || 'Error al generar lección');
       }
 
       const data = await res.json();
+
+      // Doble verificación tras leer el JSON (evita condiciones de carrera)
+      if (runId !== latestGenerateRunId || runId === cancelledRunId || controller.signal.aborted) {
+        return;
+      }
+
       state.currentDraft = data.draft;
       if (!state.currentDraft.student_id && state.activeStudent) {
         state.currentDraft.student_id = state.activeStudent.id;
@@ -855,11 +909,21 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       openReviewModal(state.currentDraft);
     } catch (err) {
+      // Cancelación limpia: no tratar como error de red ni mostrar alert
+      if (err?.name === 'AbortError' || runId === cancelledRunId || runId !== latestGenerateRunId) {
+        return;
+      }
       console.error(err);
       alert('Error en la generación: ' + err.message);
     } finally {
-      btnGenerateLesson.disabled = false;
-      btnGenerateLesson.innerHTML = originalBtnText;
+      // Solo restaurar la UI si esta ejecución sigue siendo la activa
+      if (runId === latestGenerateRunId) {
+        if (activeGenerateController === controller) {
+          activeGenerateController = null;
+        }
+        const wasCancelled = runId === cancelledRunId;
+        resetGenerateUi(wasCancelled ? '✖ Generación cancelada. Puedes ajustar opciones o generar de nuevo.' : null);
+      }
     }
   }
 
@@ -1129,7 +1193,17 @@ document.addEventListener('DOMContentLoaded', () => {
       linkDownloadHomeworkEl.setAttribute('download', `${safePrefix}_homework.html`);
     }
 
-    speakingSaveNoticeEl.innerHTML = `🎙️ Se guardaron <strong>${result.oral_prompts_saved} preguntas orales</strong> automáticamente en el Speaking Bank de <strong>${escapeHtml(state.activeStudent.name)}</strong>.`;
+    let backupHtml = '';
+    if (result.backup && result.backup.enabled) {
+      const localPath = escapeHtml(result.backup.local?.relativePath || '');
+      const drive = result.backup.drive || {};
+      const driveStatus = drive.synced
+        ? `☁️ <strong>Google Drive:</strong> ${escapeHtml(drive.message || 'Sincronizado')}${drive.webViewLink ? ` (<a href="${escapeHtml(drive.webViewLink)}" target="_blank" rel="noopener">Abrir</a>)` : ''}`
+        : `☁️ <strong>Google Drive:</strong> ${escapeHtml(drive.message || 'Pendiente de configurar')}`;
+      backupHtml = `<br>💾 <strong>Respaldo Local:</strong> <code>${localPath}</code><br>${driveStatus}`;
+    }
+
+    speakingSaveNoticeEl.innerHTML = `🎙️ Se guardaron <strong>${result.oral_prompts_saved} preguntas orales</strong> automáticamente en el Speaking Bank de <strong>${escapeHtml(state.activeStudent.name)}</strong>.${backupHtml}`;
     lessonSuccessModalEl.style.display = 'flex';
   }
 

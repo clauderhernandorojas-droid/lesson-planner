@@ -155,6 +155,19 @@ function initDatabase() {
     }
   } catch (e) {}
 
+  try {
+    const lessonCols = db.prepare("PRAGMA table_info(lessons)").all();
+    if (!lessonCols.some(c => c.name === 'library_local_path')) {
+      db.exec("ALTER TABLE lessons ADD COLUMN library_local_path TEXT");
+    }
+    if (!lessonCols.some(c => c.name === 'drive_file_id')) {
+      db.exec("ALTER TABLE lessons ADD COLUMN drive_file_id TEXT");
+    }
+    if (!lessonCols.some(c => c.name === 'drive_web_link')) {
+      db.exec("ALTER TABLE lessons ADD COLUMN drive_web_link TEXT");
+    }
+  } catch (e) {}
+
   return db;
 }
 
