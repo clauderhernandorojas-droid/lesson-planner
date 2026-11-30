@@ -15,6 +15,10 @@ document.addEventListener('DOMContentLoaded', () => {
     activeFilter: 'all',
     modalErrorsList: [],
     currentDraft: null,
+    existingLessons: [],
+    existingByMilestone: {},
+    currentExistingMatch: null,
+    completedAccordionOpen: false,
     
     // Estado Paso 4: Speaking Bank & Evaluación Oral
     activeCenterTab: 'view-curriculum', // 'view-curriculum' o 'view-speaking'
@@ -159,7 +163,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function init() {
     setupEventListeners();
+    await loadExistingLessons();
     await loadStudents();
+  }
+
+  async function loadExistingLessons() {
+    try {
+      const res = await fetch('/api/lessons/existing');
+      if (!res.ok) return;
+      const data = await res.json();
+      state.existingLessons = Array.isArray(data.lessons) ? data.lessons : [];
+      state.existingByMilestone = data.by_milestone || {};
+    } catch (err) {
+      console.warn('No se pudo cargar catálogo de lecciones existentes:', err);
+    }
   }
 
   // ==========================================
@@ -653,6 +670,184 @@ document.addEventListener('DOMContentLoaded', () => {
     renderMilestonesTable();
   }
 
+  let toastTimer = null;
+  function showToast(message, isError = false) {
+    let el = document.getElementById('elt-toast-el');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'elt-toast-el';
+      el.className = 'elt-toast';
+      document.body.appendChild(el);
+    }
+    el.className = `elt-toast${isError ? ' error' : ''}`;
+    el.textContent = message;
+    requestAnimationFrame(() => el.classList.add('show'));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  async function revealSavedLessonInExplorer({ milestoneId, duration, localPath, lessonId }) {
+    try {
+      const res = await fetch('/api/library/reveal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          library_local_path: localPath || undefined,
+          lesson_id: lessonId || undefined,
+          milestone_id: milestoneId || undefined,
+          duration: duration ? Number(duration) : undefined
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'No se pudo abrir la carpeta local.', true);
+        return;
+      }
+      showToast(`📁 Abierto en Explorador: ${data.path}`);
+    } catch (err) {
+      console.error('Error al revelar archivo:', err);
+      showToast('Error de conexión al intentar abrir la carpeta.', true);
+    }
+  }
+
+  function renderMilestoneCardHtml(m) {
+    const isSelected = state.activeMilestone && !state.isOnDemand && state.activeMilestone.milestone_id === m.milestone_id;
+    const metaLine = m.source_ref ? `📘 ${m.source_ref} • Nivel ${m.cefr_level}` : (m.spiral_recycling || '');
+    const savedBucket = state.existingByMilestone[String(m.milestone_id || '').toUpperCase()] || {};
+    const rec60 = savedBucket['60'] || null;
+    const rec90 = savedBucket['90'] || null;
+    const has60 = !!rec60;
+    const has90 = !!rec90;
+    const isSavedInDb = has60 || has90;
+
+    let dbTagHtml = '';
+    if (has60 && has90) {
+      dbTagHtml = `
+        <span class="db-saved-group">
+          <span class="db-saved-prefix">✓ En BD:</span>
+          <button type="button" class="db-saved-tag btn-reveal-db" data-milestone-id="${escapeHtml(m.milestone_id)}" data-duration="60" data-local-path="${escapeHtml(rec60.library_local_path || '')}" data-lesson-id="${escapeHtml(rec60.id || '')}" title="Abrir ubicación del archivo de 60 min en el Explorador">📁 60m</button>
+          <button type="button" class="db-saved-tag btn-reveal-db" data-milestone-id="${escapeHtml(m.milestone_id)}" data-duration="90" data-local-path="${escapeHtml(rec90.library_local_path || '')}" data-lesson-id="${escapeHtml(rec90.id || '')}" title="Abrir ubicación del archivo de 90 min en el Explorador">📁 90m</button>
+        </span>
+      `;
+    } else if (has60) {
+      dbTagHtml = `<button type="button" class="db-saved-tag btn-reveal-db" data-milestone-id="${escapeHtml(m.milestone_id)}" data-duration="60" data-local-path="${escapeHtml(rec60.library_local_path || '')}" data-lesson-id="${escapeHtml(rec60.id || '')}" title="Abrir ubicación del archivo en el Explorador">✓ En BD · 60m 📁</button>`;
+    } else if (has90) {
+      dbTagHtml = `<button type="button" class="db-saved-tag btn-reveal-db" data-milestone-id="${escapeHtml(m.milestone_id)}" data-duration="90" data-local-path="${escapeHtml(rec90.library_local_path || '')}" data-lesson-id="${escapeHtml(rec90.id || '')}" title="Abrir ubicación del archivo en el Explorador">✓ En BD · 90m 📁</button>`;
+    }
+
+    return `
+      <div class="milestone-item-card status-${m.status} ${isSavedInDb ? 'is-saved-in-db' : ''} ${isSelected ? 'is-selected-for-prep' : ''}" data-milestone-id="${m.milestone_id}">
+        <div class="milestone-card-col-id">
+          <span class="m-id-badge">${m.milestone_id}</span>
+          <span class="m-cluster-badge" title="${m.book_code || m.functional_cluster}">${m.book_code || m.functional_cluster}</span>
+        </div>
+
+        <div class="milestone-card-col-details">
+          <div class="m-can-do-row">
+            <span class="m-can-do">${escapeHtml(m.communicative_goal || m.communicative_function)}</span>
+            ${dbTagHtml}
+          </div>
+          <div class="m-grammar-line"><strong>Foco:</strong> ${escapeHtml(m.core_focus || m.target_grammar)}</div>
+          <div class="m-spiral-line">${escapeHtml(metaLine)}</div>
+        </div>
+
+        <div class="milestone-card-col-status">
+          <select class="status-select" data-milestone-id="${m.milestone_id}">
+            <option value="pending" ${m.status === 'pending' ? 'selected' : ''}>⏳ Pendiente</option>
+            <option value="in_consolidation" ${m.status === 'in_consolidation' ? 'selected' : ''}>🔄 En consolidación</option>
+            <option value="completed" ${m.status === 'completed' ? 'selected' : ''}>✅ Completado</option>
+            <option value="skipped" ${m.status === 'skipped' ? 'selected' : ''}>🚫 Omitido</option>
+          </select>
+        </div>
+
+        <div class="milestone-card-col-action">
+          <button class="btn ${isSelected ? 'btn-accent' : 'btn-outline-primary'} btn-sm btn-select-milestone" data-milestone-id="${m.milestone_id}">
+            ${isSelected ? '✓ En Preparación' : 'Seleccionar'}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindMilestoneCardEvents(containerEl, sourceList) {
+    if (!containerEl) return;
+    containerEl.querySelectorAll('.status-select').forEach(sel => {
+      sel.addEventListener('change', async (e) => {
+        e.stopPropagation();
+        const mid = sel.dataset.milestoneId;
+        const newStatus = sel.value;
+        await changeMilestoneStatus(mid, newStatus);
+      });
+    });
+
+    containerEl.querySelectorAll('.btn-select-milestone').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const mid = btn.dataset.milestoneId;
+        const milestoneObj = sourceList.find(m => m.milestone_id === mid);
+        if (milestoneObj) {
+          setMilestoneForPrep(milestoneObj);
+        }
+      });
+    });
+
+    containerEl.querySelectorAll('.btn-reveal-db').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        revealSavedLessonInExplorer({
+          milestoneId: btn.dataset.milestoneId,
+          duration: btn.dataset.duration,
+          localPath: btn.dataset.localPath,
+          lessonId: btn.dataset.lessonId
+        });
+      });
+    });
+  }
+
+  const btnToggleCompletedAccordionEl = document.getElementById('btn-toggle-completed-accordion');
+  const completedAccordionLabelEl = document.getElementById('completed-accordion-label');
+  const completedMilestonesListEl = document.getElementById('completed-milestones-list');
+
+  if (btnToggleCompletedAccordionEl) {
+    btnToggleCompletedAccordionEl.addEventListener('click', () => {
+      state.completedAccordionOpen = !state.completedAccordionOpen;
+      renderCompletedAccordion();
+    });
+  }
+
+  function renderCompletedAccordion() {
+    if (!state.curriculumProgress || !completedAccordionLabelEl || !completedMilestonesListEl) return;
+    const allCompleted = Array.isArray(state.curriculumProgress.completed_milestones)
+      ? state.curriculumProgress.completed_milestones
+      : [];
+
+    const filteredCompleted = allCompleted.filter(m => {
+      if (state.activeFilter === 'all') return true;
+      return m.book_code === state.activeFilter;
+    });
+
+    const arrow = state.completedAccordionOpen ? '▾' : '▸';
+    const filterTag = state.activeFilter === 'all' ? '' : ` · ${state.activeFilter}`;
+    completedAccordionLabelEl.textContent = `${arrow} Hitos Completados (${filteredCompleted.length})${filterTag}`;
+    if (btnToggleCompletedAccordionEl) {
+      btnToggleCompletedAccordionEl.setAttribute('aria-expanded', state.completedAccordionOpen ? 'true' : 'false');
+    }
+
+    if (!state.completedAccordionOpen) {
+      completedMilestonesListEl.style.display = 'none';
+      return;
+    }
+
+    completedMilestonesListEl.style.display = 'flex';
+    if (filteredCompleted.length === 0) {
+      completedMilestonesListEl.innerHTML = `<div class="loading-placeholder" style="padding: 0.75rem;">Aún no hay hitos completados en esta vista.</div>`;
+      return;
+    }
+
+    completedMilestonesListEl.innerHTML = filteredCompleted.map(renderMilestoneCardHtml).join('');
+    bindMilestoneCardEvents(completedMilestonesListEl, filteredCompleted);
+  }
+
   function renderMilestonesTable() {
     if (!state.curriculumProgress) return;
     const milestones = state.curriculumProgress.milestones;
@@ -669,60 +864,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     milestonesCountLabelEl.textContent = `${filtered.length} pendientes de ${viewTotal} hitos`;
 
-    milestonesListEl.innerHTML = filtered.map(m => {
-      const isSelected = state.activeMilestone && !state.isOnDemand && state.activeMilestone.milestone_id === m.milestone_id;
-      const metaLine = m.source_ref ? `📘 ${m.source_ref} • Nivel ${m.cefr_level}` : (m.spiral_recycling || '');
+    milestonesListEl.innerHTML = filtered.map(renderMilestoneCardHtml).join('');
+    bindMilestoneCardEvents(milestonesListEl, milestones);
 
-      return `
-        <div class="milestone-item-card status-${m.status} ${isSelected ? 'is-selected-for-prep' : ''}" data-milestone-id="${m.milestone_id}">
-          <div class="milestone-card-col-id">
-            <span class="m-id-badge">${m.milestone_id}</span>
-            <span class="m-cluster-badge" title="${m.book_code || m.functional_cluster}">${m.book_code || m.functional_cluster}</span>
-          </div>
-
-          <div class="milestone-card-col-details">
-            <div class="m-can-do">${escapeHtml(m.communicative_goal || m.communicative_function)}</div>
-            <div class="m-grammar-line"><strong>Foco:</strong> ${escapeHtml(m.core_focus || m.target_grammar)}</div>
-            <div class="m-spiral-line">${escapeHtml(metaLine)}</div>
-          </div>
-
-          <div class="milestone-card-col-status">
-            <select class="status-select" data-milestone-id="${m.milestone_id}">
-              <option value="pending" ${m.status === 'pending' ? 'selected' : ''}>⏳ Pendiente</option>
-              <option value="in_consolidation" ${m.status === 'in_consolidation' ? 'selected' : ''}>🔄 En consolidación</option>
-              <option value="completed" ${m.status === 'completed' ? 'selected' : ''}>✅ Completado</option>
-              <option value="skipped" ${m.status === 'skipped' ? 'selected' : ''}>🚫 Omitido</option>
-            </select>
-          </div>
-
-          <div class="milestone-card-col-action">
-            <button class="btn ${isSelected ? 'btn-accent' : 'btn-outline-primary'} btn-sm btn-select-milestone" data-milestone-id="${m.milestone_id}">
-              ${isSelected ? '✓ En Preparación' : 'Seleccionar'}
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    milestonesListEl.querySelectorAll('.status-select').forEach(sel => {
-      sel.addEventListener('change', async (e) => {
-        e.stopPropagation();
-        const mid = sel.dataset.milestoneId;
-        const newStatus = sel.value;
-        await changeMilestoneStatus(mid, newStatus);
-      });
-    });
-
-    milestonesListEl.querySelectorAll('.btn-select-milestone').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const mid = btn.dataset.milestoneId;
-        const milestoneObj = state.curriculumProgress.milestones.find(m => m.milestone_id === mid);
-        if (milestoneObj) {
-          setMilestoneForPrep(milestoneObj);
-        }
-      });
-    });
+    // Sincronizar acordeón de Hitos Completados con el mismo filtro activo
+    renderCompletedAccordion();
   }
 
   function setMilestoneForPrep(milestone) {
@@ -742,9 +888,10 @@ document.addEventListener('DOMContentLoaded', () => {
     prepGrammarEl.textContent = milestone.target_grammar;
 
     btnGenerateLesson.disabled = false;
-    prepBtnHintEl.textContent = `Listo para generar lección de 4 etapas para ${state.activeStudent ? state.activeStudent.name : 'alumno'}.`;
+    prepBtnHintEl.textContent = `Listo para generar lección de 5 etapas para ${state.activeStudent ? state.activeStudent.name : 'alumno'}.`;
 
     renderMilestonesTable();
+    checkExistingLessonForPrep();
   }
 
   function setOnDemandForPrep(data) {
@@ -767,16 +914,163 @@ document.addEventListener('DOMContentLoaded', () => {
     prepBtnHintEl.textContent = `Listo para generar sesión personalizada fuera de la matriz fija.`;
 
     renderMilestonesTable();
+    checkExistingLessonForPrep();
   }
 
   function clearLessonPrepPanel() {
     state.activeMilestone = null;
     state.isOnDemand = false;
     state.onDemandData = null;
+    state.currentExistingMatch = null;
     selectionEmptyHintEl.style.display = 'block';
     selectionActiveInfoEl.style.display = 'none';
     btnGenerateLesson.disabled = true;
     prepBtnHintEl.textContent = 'Selecciona un hito para activar la generación.';
+    renderExistingLessonBanner(null);
+  }
+
+  // ==========================================
+  // AVISO PREVENTIVO DE LECCIÓN EXISTENTE
+  // ==========================================
+  const existingLessonBannerEl = document.getElementById('existing-lesson-banner');
+  const existingLessonMetaEl = document.getElementById('existing-lesson-meta');
+  const btnExistingOpenEl = document.getElementById('btn-existing-open');
+  const btnExistingCopyPathEl = document.getElementById('btn-existing-copy-path');
+  const btnExistingOpenDriveEl = document.getElementById('btn-existing-open-drive');
+  const btnExistingRegenerateEl = document.getElementById('btn-existing-regenerate');
+
+  function getSelectedDuration() {
+    const selectedDurationEl = document.querySelector('input[name="lesson-duration"]:checked');
+    return selectedDurationEl ? parseInt(selectedDurationEl.value, 10) : 60;
+  }
+
+  function formatShortDate(isoStr) {
+    if (!isoStr) return 'Fecha reciente';
+    try {
+      const d = new Date(isoStr.includes('T') ? isoStr : isoStr.replace(' ', 'T') + 'Z');
+      return isNaN(d.getTime()) ? isoStr : d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+    } catch (e) {
+      return isoStr;
+    }
+  }
+
+  function renderExistingLessonBanner(match) {
+    state.currentExistingMatch = match || null;
+    if (!existingLessonBannerEl) return;
+
+    if (!match) {
+      existingLessonBannerEl.style.display = 'none';
+      return;
+    }
+
+    const dateLabel = formatShortDate(match.created_at);
+    const localPathHtml = match.library_local_path
+      ? `<br>📁 <code>${escapeHtml(match.library_local_path)}</code>`
+      : '';
+    existingLessonMetaEl.innerHTML = `
+      <strong>${escapeHtml(match.lesson_title || match.milestone_id)}</strong> (${match.duration} min • ${escapeHtml(dateLabel)})${localPathHtml}
+    `;
+
+    if (btnExistingOpenEl) {
+      btnExistingOpenEl.href = match.preview_url || '#';
+    }
+    if (btnExistingCopyPathEl) {
+      if (match.library_local_path) {
+        btnExistingCopyPathEl.style.display = 'inline-flex';
+        btnExistingCopyPathEl.dataset.copyPath = match.library_local_path;
+        btnExistingCopyPathEl.textContent = '📋 Copiar ruta local';
+      } else {
+        btnExistingCopyPathEl.style.display = 'none';
+      }
+    }
+    if (btnExistingOpenDriveEl) {
+      if (match.drive_web_link) {
+        btnExistingOpenDriveEl.style.display = 'inline-flex';
+        btnExistingOpenDriveEl.href = match.drive_web_link;
+      } else {
+        btnExistingOpenDriveEl.style.display = 'none';
+      }
+    }
+
+    existingLessonBannerEl.style.display = 'block';
+  }
+
+  async function checkExistingLessonForPrep() {
+    if (!state.activeMilestone && !state.isOnDemand) {
+      renderExistingLessonBanner(null);
+      return;
+    }
+    const duration = getSelectedDuration();
+    const params = new URLSearchParams({ duration: String(duration) });
+    if (state.activeMilestone && !state.isOnDemand) {
+      params.set('milestone_id', state.activeMilestone.milestone_id);
+    } else if (state.isOnDemand && state.onDemandData?.topic) {
+      params.set('topic', state.onDemandData.topic);
+    }
+
+    try {
+      const res = await fetch(`/api/lessons/check?${params.toString()}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      renderExistingLessonBanner(data.exists ? data.match : null);
+    } catch (err) {
+      console.warn('Error verificando lección existente:', err);
+    }
+  }
+
+  if (btnExistingCopyPathEl) {
+    btnExistingCopyPathEl.addEventListener('click', async () => {
+      const p = btnExistingCopyPathEl.dataset.copyPath || '';
+      if (!p) return;
+      try {
+        await navigator.clipboard.writeText(p);
+        btnExistingCopyPathEl.textContent = '✓ Ruta copiada';
+        setTimeout(() => { btnExistingCopyPathEl.textContent = '📋 Copiar ruta local'; }, 1800);
+      } catch (e) {
+        alert('Ruta local: ' + p);
+      }
+    });
+  }
+
+  if (btnExistingRegenerateEl) {
+    btnExistingRegenerateEl.addEventListener('click', () => {
+      handleGenerateLesson(true);
+    });
+  }
+
+  document.querySelectorAll('input[name="lesson-duration"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      checkExistingLessonForPrep();
+    });
+  });
+
+  // Verificación en vivo al escribir tema similar en el modal Por Demanda
+  let odCheckTimer = null;
+  if (odTopicEl) {
+    odTopicEl.addEventListener('input', () => {
+      clearTimeout(odCheckTimer);
+      const hintEl = document.getElementById('od-existing-hint');
+      const val = odTopicEl.value.trim();
+      if (val.length < 3) {
+        if (hintEl) hintEl.style.display = 'none';
+        return;
+      }
+      odCheckTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`/api/lessons/check?topic=${encodeURIComponent(val)}&duration=${getSelectedDuration()}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (hintEl) {
+            if (data.exists && data.match) {
+              hintEl.innerHTML = `📚 Ya existe una clase similar guardada: <strong>${escapeHtml(data.match.lesson_title)}</strong> (${data.match.duration} min) — <a href="${escapeHtml(data.match.preview_url)}" target="_blank" rel="noopener" style="font-weight:700;">Abrir</a>`;
+              hintEl.style.display = 'block';
+            } else {
+              hintEl.style.display = 'none';
+            }
+          }
+        } catch (e) {}
+      }, 320);
+    });
   }
 
   async function changeMilestoneStatus(milestoneId, newStatus) {
@@ -838,7 +1132,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnCancelGenerate.addEventListener('click', handleCancelGenerateLesson);
   }
 
-  async function handleGenerateLesson() {
+  async function handleGenerateLesson(forceRegenerate = false) {
     if (!state.activeStudent) {
       alert('Por favor selecciona un estudiante primero.');
       return;
@@ -846,6 +1140,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!state.activeMilestone && !state.isOnDemand) {
       alert('Por favor selecciona un hito o configura una sesión por demanda.');
       return;
+    }
+
+    // Confirmación explícita si esta lección ya existe en la biblioteca
+    if (state.currentExistingMatch) {
+      const m = state.currentExistingMatch;
+      const ok = confirm(
+        `Esta lección (${m.lesson_title || m.milestone_id} • ${m.duration} min) ya está guardada en tu biblioteca.\n\n` +
+        `¿Seguro que deseas regenerarla de todos modos usando IA?`
+      );
+      if (!ok) return;
     }
 
     // Si hubiera una petición previa aún viva, abortarla antes de iniciar la nueva
@@ -1160,7 +1464,8 @@ document.addEventListener('DOMContentLoaded', () => {
       lessonReviewModalEl.style.display = 'none';
       openSuccessModal(result, d);
 
-      // Recargar progreso curricular y speaking bank
+      // Recargar catálogo de lecciones existentes (60m ✓ / 90m ✓), progreso curricular y speaking bank sin recargar página
+      await loadExistingLessons();
       if (state.activeStudent) {
         const progRes = await fetch(`/api/students/${state.activeStudent.id}/curriculum-progress`);
         state.curriculumProgress = await progRes.json();
@@ -1168,6 +1473,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderCurriculumView();
         await loadSpeakingBank(state.activeStudent.id);
       }
+      await checkExistingLessonForPrep();
     } catch (err) {
       console.error(err);
       alert('Error al aprobar: ' + err.message);
@@ -1394,7 +1700,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Generar Lección
-    btnGenerateLesson.addEventListener('click', handleGenerateLesson);
+    btnGenerateLesson.addEventListener('click', () => handleGenerateLesson(false));
 
     // Modal de Revisión
     btnCloseReviewModalEl.addEventListener('click', () => lessonReviewModalEl.style.display = 'none');

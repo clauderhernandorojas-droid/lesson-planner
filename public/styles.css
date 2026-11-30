@@ -700,6 +700,102 @@ body {
   border-left: 4px solid var(--primary);
 }
 
+.milestone-item-card.is-saved-in-db {
+  border-left: 4px solid #10b981;
+  border-color: rgba(16, 185, 129, 0.34);
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.1) 0%, var(--bg-surface) 42%);
+}
+
+.milestone-item-card.is-saved-in-db:hover {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.14) 0%, var(--bg-surface-elevated) 48%);
+}
+
+.milestone-item-card.is-saved-in-db.is-selected-for-prep {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.m-can-do-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.db-saved-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.db-saved-prefix {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #6ee7b7;
+}
+
+.db-saved-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: 0.14rem 0.54rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease, color 0.16s ease;
+}
+
+.db-saved-tag:hover {
+  background: rgba(16, 185, 129, 0.3);
+  border-color: #34d399;
+  color: #ecfdf5;
+  transform: translateY(-1px);
+}
+
+.db-saved-tag:active {
+  transform: translateY(0);
+}
+
+.elt-toast {
+  position: fixed;
+  right: 1.4rem;
+  bottom: 1.4rem;
+  z-index: 9999;
+  max-width: 440px;
+  padding: 0.75rem 1.05rem;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #ecfdf5;
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+  font-size: 0.84rem;
+  line-height: 1.4;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  pointer-events: none;
+}
+
+.elt-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.elt-toast.error {
+  border-color: rgba(239, 68, 68, 0.65);
+  color: #fecaca;
+}
+
 .milestone-card-col-id {
   display: flex;
   flex-direction: column;

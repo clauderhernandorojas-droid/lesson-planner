@@ -162,6 +162,17 @@
               <button class="filter-pill" data-filter="PSG2">PSG2</button>
             </div>
           </div>
+
+          <!-- ACORDEÓN DESPLEGABLE: HITOS COMPLETADOS (COLAPSADO POR DEFECTO) -->
+          <div id="completed-milestones-accordion" style="margin-bottom: 1rem; border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 10px; background: rgba(16, 185, 129, 0.05); overflow: hidden;">
+            <button type="button" id="btn-toggle-completed-accordion" aria-expanded="false" style="width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 1rem; background: transparent; border: none; color: inherit; cursor: pointer; font-weight: 700; font-size: 0.9rem; text-align: left;">
+              <span id="completed-accordion-label">▸ Hitos Completados (0)</span>
+              <span style="font-size: 0.76rem; font-weight: 600; opacity: 0.75;">Ver / seleccionar para abrir o regenerar</span>
+            </button>
+            <div id="completed-milestones-list" class="milestones-list" style="display: none; padding: 0.65rem 0.85rem 0.85rem; border-top: 1px solid rgba(16, 185, 129, 0.2);">
+              <!-- Renderizado dinámico -->
+            </div>
+          </div>
           
           <div class="milestones-list" id="milestones-list">
             <!-- Renderizado dinámico -->
@@ -311,6 +322,28 @@
           </ol>
         </div>
 
+        <!-- Aviso preventivo si la lección ya existe en SQLite o library/ -->
+        <div id="existing-lesson-banner" style="display: none; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 10px; padding: 0.9rem 1rem; margin-bottom: 0.85rem; font-size: 0.84rem; line-height: 1.45;">
+          <div style="font-weight: 700; color: #059669; margin-bottom: 0.35rem;">
+            📚 Esta lección ya está guardada en tu biblioteca
+          </div>
+          <div id="existing-lesson-meta" style="opacity: 0.9; margin-bottom: 0.65rem; word-break: break-word;"></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
+            <a id="btn-existing-open" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-decoration: none;">
+              👁️ Abrir / Previsualizar
+            </a>
+            <button type="button" id="btn-existing-copy-path" class="btn btn-outline btn-sm" style="display: none;">
+              📋 Copiar ruta local
+            </button>
+            <a id="btn-existing-open-drive" href="#" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="display: none; text-decoration: none;">
+              ☁️ Abrir en Drive
+            </a>
+            <button type="button" id="btn-existing-regenerate" class="btn btn-outline-danger btn-sm">
+              🔄 Regenerar de todos modos
+            </button>
+          </div>
+        </div>
+
         <!-- Botón de Generar Lección + Cancelar en tiempo real -->
         <div class="prep-action-area">
           <div style="display: flex; gap: 0.55rem; align-items: stretch;">
@@ -417,6 +450,7 @@
         <div class="form-group">
           <label for="od-topic">Tema o Situación de la Clase *</label>
           <input type="text" id="od-topic" class="form-input" placeholder="ej. Simulación de Negociación Salarial / Pitch para Inversores / Feedback difícil">
+          <div id="od-existing-hint" style="display: none; margin-top: 0.4rem; padding: 0.45rem 0.65rem; border-radius: 6px; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35); font-size: 0.8rem; color: #047857;"></div>
         </div>
         <div class="form-group">
           <label for="od-function">Objetivo Comunicativo (Can-Do)</label>

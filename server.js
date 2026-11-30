@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+const { spawn } = require('child_process');
 const { initDatabase, getDatabase } = require('./data/db');
 const { seedCurriculum111 } = require('./scripts/seed_curriculum_111');
 const { generateLessonWithAI } = require('./services/ai_generator');
@@ -313,6 +314,18 @@ app.post('/api/students/:id/milestone-status', (req, res) => {
       studentId
     );
 
+    // Mantener sincronizada la tabla student_curriculum_progress para que el acordeón y los pendientes reflejen el cambio al instante
+    const existsInCatalog = db.prepare('SELECT 1 FROM curriculum_milestones WHERE milestone_id = ?').get(milestone_id);
+    if (existsInCatalog) {
+      db.prepare(`
+        INSERT INTO student_curriculum_progress (student_id, milestone_id, status, completed_at)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(student_id, milestone_id) DO UPDATE SET
+          status = excluded.status,
+          completed_at = CASE WHEN excluded.status = 'completed' THEN COALESCE(completed_at, excluded.completed_at) ELSE NULL END
+      `).run(String(studentId), milestone_id, status, status === 'completed' ? new Date().toISOString() : null);
+    }
+
     res.json({
       success: true,
       milestone_id,
@@ -373,6 +386,7 @@ app.get('/api/students/:id/curriculum-progress', (req, res) => {
 
     const rows = db.prepare(sql).all(...params);
     const pendingMilestones = [];
+    const completedMilestones = [];
     const bookTotals = { INT0: 0, INT1: 0, INT2: 0, INT3: 0, PSG1: 0, PSG2: 0 };
     let completedCount = 0;
 
@@ -382,8 +396,9 @@ app.get('/api/students/:id/curriculum-progress', (req, res) => {
       }
       if (r.progress_status === 'completed') {
         completedCount++;
+        completedMilestones.push(hydrateMilestoneRow(r, 'completed'));
       } else {
-        pendingMilestones.push(hydrateMilestoneRow(r, 'pending'));
+        pendingMilestones.push(hydrateMilestoneRow(r, r.progress_status || 'pending'));
       }
     }
 
@@ -432,8 +447,9 @@ app.get('/api/students/:id/curriculum-progress', (req, res) => {
       book_totals: bookTotals,
       stats,
       next_recommended: nextRecommended,
-      // Solo los hitos pending disponibles para este estudiante
-      milestones: pendingMilestones
+      // Hitos pendientes y completados (en orden curricular, sin sesiones On-Demand)
+      milestones: pendingMilestones,
+      completed_milestones: completedMilestones
     });
   } catch (error) {
     console.error('Error al obtener progreso curricular:', error);
@@ -712,6 +728,294 @@ app.post('/api/lessons/approve', async (req, res) => {
     console.error('Error al aprobar y compilar lección:', error);
     res.status(500).json({ error: 'Error al compilar lección: ' + error.message });
   }
+});
+
+// ==========================================
+// DETECTOR DE LECCIONES EXISTENTES (SQLite + library/)
+// ==========================================
+function scanDiskLibraryLessons() {
+  const results = [];
+  const baseDir = path.join(__dirname, 'library', 'general_english');
+  for (const dur of [60, 90]) {
+    const folder = `${dur}min`;
+    const fullDir = path.join(baseDir, folder);
+    if (!fs.existsSync(fullDir)) continue;
+    const files = fs.readdirSync(fullDir).filter(f => f.toLowerCase().endsWith('.html'));
+    for (const file of files) {
+      const fullPath = path.join(fullDir, file);
+      const stat = fs.statSync(fullPath);
+      const codeMatch = file.match(/^((?:INT[0-3]|PSG[1-2])-U\d{2}[AB]-\d+)_(.+)\.html$/i);
+      const milestoneId = codeMatch ? codeMatch[1].toUpperCase() : 'ON-DEMAND';
+      const titleFromFile = (codeMatch ? codeMatch[2] : file.replace(/\.html$/i, '')).replace(/_/g, ' ').trim();
+      const relPath = path.posix.join('library', 'general_english', folder, file);
+      results.push({
+        id: `disk_${folder}_${file}`,
+        milestone_id: milestoneId,
+        lesson_focus: 'general',
+        duration: dur,
+        lesson_title: titleFromFile,
+        created_at: stat.mtime.toISOString(),
+        library_local_path: relPath,
+        drive_file_id: null,
+        drive_web_link: null,
+        preview_url: `/api/library/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`,
+        source: 'disk'
+      });
+    }
+  }
+  return results;
+}
+
+function collectExistingLessons(db) {
+  const rows = db.prepare(`
+    SELECT l.id, l.student_id, l.milestone_id, l.lesson_type, l.cefr_level,
+           l.functional_cluster, l.communicative_function, l.content_json,
+           l.presentation_path, l.library_local_path, l.drive_file_id, l.drive_web_link,
+           l.created_at, s.lesson_focus AS student_focus
+    FROM lessons l
+    LEFT JOIN students s ON s.id = l.student_id
+    ORDER BY l.created_at DESC
+  `).all();
+
+  const items = [];
+  const seenDiskRelPaths = new Set();
+
+  for (const r of rows) {
+    let parsedContent = {};
+    try {
+      parsedContent = JSON.parse(r.content_json || '{}');
+    } catch (e) {}
+
+    const duration = Number(parsedContent.duration) === 90 ? 90 : 60;
+    const title = parsedContent.lesson_title || r.communicative_function || r.milestone_id || 'Lesson';
+    const focus = r.student_focus === 'profession' ? 'profession' : 'general';
+    const hasPresentationFile = r.presentation_path && fs.existsSync(r.presentation_path);
+    const localRel = r.library_local_path || null;
+    const hasLocalLibraryFile = localRel && fs.existsSync(path.join(__dirname, localRel));
+
+    if (!hasPresentationFile && !hasLocalLibraryFile) continue;
+    if (localRel) seenDiskRelPaths.add(localRel.replace(/\\/g, '/'));
+
+    const previewUrl = hasPresentationFile
+      ? `/api/lessons/${encodeURIComponent(r.id)}/presentation`
+      : `/api/library/${duration}min/${encodeURIComponent(path.basename(localRel))}`;
+
+    items.push({
+      id: r.id,
+      milestone_id: r.milestone_id || 'ON-DEMAND',
+      lesson_focus: focus,
+      duration,
+      lesson_title: title,
+      cefr_level: r.cefr_level || '',
+      created_at: r.created_at,
+      library_local_path: hasLocalLibraryFile ? localRel : null,
+      drive_file_id: r.drive_file_id || null,
+      drive_web_link: r.drive_web_link || null,
+      preview_url: previewUrl,
+      source: hasLocalLibraryFile ? 'sqlite+disk' : 'sqlite'
+    });
+  }
+
+  // Añadir archivos en library/general_english/{60min,90min} que existan en disco aunque no estén ligados en SQLite
+  for (const diskItem of scanDiskLibraryLessons()) {
+    if (!seenDiskRelPaths.has(diskItem.library_local_path)) {
+      items.push(diskItem);
+    }
+  }
+
+  // Índice rápido por milestone_id y duración (priorizando registros más recientes / con respaldo local)
+  const byMilestone = {};
+  for (const it of items) {
+    const mid = String(it.milestone_id || '').toUpperCase();
+    if (!mid || mid === 'ON-DEMAND') continue;
+    if (!byMilestone[mid]) byMilestone[mid] = {};
+    const durKey = String(it.duration);
+    if (!byMilestone[mid][durKey] || (!byMilestone[mid][durKey].library_local_path && it.library_local_path)) {
+      byMilestone[mid][durKey] = it;
+    }
+  }
+
+  return { lessons: items, by_milestone: byMilestone };
+}
+
+app.get('/api/lessons/existing', (req, res) => {
+  try {
+    const db = getDatabase();
+    const data = collectExistingLessons(db);
+    res.json({
+      count: data.lessons.length,
+      lessons: data.lessons,
+      by_milestone: data.by_milestone
+    });
+  } catch (error) {
+    console.error('Error al consultar lecciones existentes:', error);
+    res.status(500).json({ error: 'Error al consultar lecciones existentes' });
+  }
+});
+
+app.get('/api/lessons/check', (req, res) => {
+  try {
+    const db = getDatabase();
+    const milestoneId = String(req.query.milestone_id || '').trim().toUpperCase();
+    const duration = Number(req.query.duration) === 90 ? 90 : (Number(req.query.duration) === 60 ? 60 : null);
+    const topic = String(req.query.topic || '').trim().toLowerCase();
+
+    const data = collectExistingLessons(db);
+    let match = null;
+    let availableDurations = [];
+
+    if (milestoneId && milestoneId !== 'ON-DEMAND') {
+      const bucket = data.by_milestone[milestoneId] || {};
+      availableDurations = Object.keys(bucket).map(k => Number(k)).sort((a, b) => a - b);
+      if (duration && bucket[String(duration)]) {
+        match = bucket[String(duration)];
+      } else if (!duration) {
+        match = bucket['60'] || bucket['90'] || null;
+      }
+    }
+
+    // Búsqueda por tema similar (para sesiones por demanda o títulos coincidentes)
+    if (!match && topic.length >= 3) {
+      const tokens = topic.split(/\s+/).filter(w => w.length >= 3);
+      const candidates = data.lessons.filter(l => {
+        if (duration && l.duration !== duration) return false;
+        const hay = `${l.lesson_title || ''} ${l.milestone_id || ''} ${l.library_local_path || ''}`.toLowerCase();
+        if (hay.includes(topic)) return true;
+        if (tokens.length >= 2) {
+          const hits = tokens.filter(t => hay.includes(t)).length;
+          return hits >= Math.ceil(tokens.length * 0.65);
+        }
+        return false;
+      });
+      if (candidates.length > 0) {
+        match = candidates[0];
+        availableDurations = Array.from(new Set(candidates.map(c => c.duration))).sort((a, b) => a - b);
+      }
+    }
+
+    res.json({
+      exists: !!match,
+      match,
+      available_durations: availableDurations
+    });
+  } catch (error) {
+    console.error('Error al verificar lección existente:', error);
+    res.status(500).json({ error: 'Error al verificar lección existente' });
+  }
+});
+
+app.post('/api/library/reveal', (req, res) => {
+  try {
+    const db = getDatabase();
+    const { library_local_path, lesson_id, milestone_id, duration } = req.body || {};
+
+    const allowedRoots = [
+      path.resolve(__dirname, 'library'),
+      path.resolve(__dirname, 'data', 'bundles')
+    ];
+
+    const isInsideAllowedRoots = (absPath) => {
+      const norm = path.resolve(absPath);
+      return allowedRoots.some(root => norm.startsWith(root + path.sep));
+    };
+
+    let targetAbsPath = null;
+    let driveLink = null;
+
+    // 1. Si vino library_local_path explícito, validarlo primero
+    if (library_local_path && typeof library_local_path === 'string') {
+      const candidate = path.isAbsolute(library_local_path)
+        ? path.resolve(library_local_path)
+        : path.resolve(__dirname, library_local_path);
+      if (isInsideAllowedRoots(candidate) && fs.existsSync(candidate)) {
+        targetAbsPath = candidate;
+      }
+    }
+
+    // 2. Si no se encontró por ruta directa, buscar en SQLite + library/ por milestone_id/duration o lesson_id
+    if (!targetAbsPath) {
+      const existing = collectExistingLessons(db);
+      let match = null;
+      if (lesson_id) {
+        match = existing.lessons.find(l => l.id === lesson_id) || null;
+      }
+      if (!match && milestone_id) {
+        const mid = String(milestone_id).trim().toUpperCase();
+        const bucket = existing.by_milestone[mid] || {};
+        const durKey = Number(duration) === 90 ? '90' : (Number(duration) === 60 ? '60' : null);
+        match = (durKey && bucket[durKey]) || bucket['60'] || bucket['90'] || null;
+      }
+
+      if (match) {
+        driveLink = match.drive_web_link || null;
+        if (match.library_local_path) {
+          const c = path.resolve(__dirname, match.library_local_path);
+          if (isInsideAllowedRoots(c) && fs.existsSync(c)) {
+            targetAbsPath = c;
+          }
+        }
+        if (!targetAbsPath && match.id && !String(match.id).startsWith('disk_')) {
+          const bundlePres = path.resolve(__dirname, 'data', 'bundles', String(match.id), 'presentation.html');
+          if (isInsideAllowedRoots(bundlePres) && fs.existsSync(bundlePres)) {
+            targetAbsPath = bundlePres;
+          }
+        }
+      }
+    }
+
+    if (!targetAbsPath) {
+      if (driveLink) {
+        return res.status(404).json({
+          success: false,
+          drive_only: true,
+          drive_web_link: driveLink,
+          error: 'Este archivo solo existe en Google Drive y no se encontró en disco local.'
+        });
+      }
+      return res.status(404).json({
+        success: false,
+        error: 'Archivo no encontrado en el disco local (library/ o data/bundles/).'
+      });
+    }
+
+    const normalizedAbs = process.platform === 'win32'
+      ? path.win32.resolve(targetAbsPath)
+      : path.normalize(targetAbsPath);
+    if (process.platform === 'win32') {
+      spawn('explorer.exe', [`/select,"${normalizedAbs}"`], {
+        windowsVerbatimArguments: true,
+        detached: true,
+        stdio: 'ignore'
+      }).unref();
+    } else if (process.platform === 'darwin') {
+      spawn('open', ['-R', normalizedAbs], { detached: true, stdio: 'ignore' }).unref();
+    } else {
+      spawn('xdg-open', [path.dirname(normalizedAbs)], { detached: true, stdio: 'ignore' }).unref();
+    }
+
+    const relDisplay = path.relative(__dirname, normalizedAbs).replace(/\\/g, '/');
+    res.json({
+      success: true,
+      path: relDisplay,
+      message: `Archivo revelado en el Explorador: ${relDisplay}`
+    });
+  } catch (error) {
+    console.error('Error al revelar archivo en el Explorador:', error);
+    res.status(500).json({ success: false, error: 'No se pudo abrir la carpeta en el Explorador.' });
+  }
+});
+
+app.get('/api/library/:duration/:filename', (req, res) => {
+  const dur = req.params.duration === '90min' ? '90min' : (req.params.duration === '60min' ? '60min' : null);
+  const safeName = path.basename(req.params.filename || '');
+  if (!dur || !safeName.toLowerCase().endsWith('.html')) {
+    return res.status(400).send('Ruta de biblioteca inválida');
+  }
+  const filePath = path.join(__dirname, 'library', 'general_english', dur, safeName);
+  if (fs.existsSync(filePath)) {
+    return res.sendFile(filePath);
+  }
+  return res.status(404).send('Archivo no encontrado en biblioteca local');
 });
 
 app.get('/api/lessons/:id/presentation', (req, res) => {
