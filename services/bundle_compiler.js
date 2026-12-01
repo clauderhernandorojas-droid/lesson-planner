@@ -156,30 +156,45 @@ function buildSvgFallbackDataUri(c1 = '#2563eb', c2 = '#7c3aed', label = 'ELT Li
 }
 
 /**
- * Resuelve una fotografía editorial real (Unsplash CDN con https:// explícito) acorde a las palabras clave
- * y genera su respaldo inline data:image/svg+xml para uso 100 % offline / file:// / ELT Live.
+ * Resuelve una fotografía editorial real (Unsplash CDN con https:// explícito) priorizando el escenario físico
+ * concreto de `queryText` y el título de la lectura antes que palabras secundarias del cuerpo.
  */
 function resolveEditorialPhoto(queryText, fallbackText = '', explicitUrl = '') {
-  const text = `${queryText || ''} ${fallbackText || ''}`.toLowerCase();
+  const primaryText = String(queryText || '').toLowerCase();
+  const secondaryText = String(fallbackText || '').toLowerCase();
 
   const catalog = [
-    { re: /coffee|cafe|café|friend|chat|hangout|social|conversation|small talk/, url: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=80', c1: '#2563eb', c2: '#7c3aed' },
-    { re: /campus|university|college|student|study|class|library|school|exam/, url: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80', c1: '#2563eb', c2: '#0d9488' },
-    { re: /travel|trip|road|vacation|airport|train|map|abroad|hotel|passport/, url: 'https://images.unsplash.com/photo-1501555088652-021faa106b9b?auto=format&fit=crop&w=1200&q=80', c1: '#0284c7', c2: '#059669' },
-    { re: /city|neighborhood|street|town|apartment|home|house|room|commute|traffic/, url: 'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&fit=crop&w=1200&q=80', c1: '#1d4ed8', c2: '#0891b2' },
-    { re: /police|patrol|officer|safety|law|emergency|community/, url: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1200&q=80', c1: '#1e40af', c2: '#0284c7' },
-    { re: /doctor|hospital|medical|health|clinic|nurse|sleep|rest|morning|fitness|sport/, url: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=1200&q=80', c1: '#0d9488', c2: '#2563eb' },
-    { re: /tech|laptop|phone|app|digital|internet|screen|online|science|innovation/, url: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80', c1: '#4f46e5', c2: '#06b6d4' },
-    { re: /music|concert|band|guitar|song|playlist|art|creative|studio/, url: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80', c1: '#7c3aed', c2: '#db2777' },
-    { re: /movie|cinema|film|tv|show|book|reading|story|news|anecdote/, url: 'https://images.unsplash.com/photo-1516534775068-ba3e7458af70?auto=format&fit=crop&w=1200&q=80', c1: '#4338ca', c2: '#d97706' },
-    { re: /shop|store|market|fashion|clothes|style|bargain|price|buy|consumer/, url: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80', c1: '#db2777', c2: '#7c3aed' },
-    { re: /nature|animal|wildlife|park|forest|environment|outdoor|trail|pet|dog/, url: 'https://images.unsplash.com/photo-1501554728187-ce583db33af7?auto=format&fit=crop&w=1200&q=80', c1: '#059669', c2: '#0284c7' },
-    { re: /food|restaurant|dinner|kitchen|cook|meal|lunch/, url: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=1200&q=80', c1: '#ea580c', c2: '#7c3aed' },
-    { re: /work|job|career|office|meeting|team|project|manager|interview/, url: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80', c1: '#2563eb', c2: '#4f46e5' },
-    { re: /family|parent|home|weekend|dinner|celebrat|memory|childhood/, url: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1200&q=80', c1: '#3b82f6', c2: '#8b5cf6' }
+    { re: /\b(mountain|mountains|trail|hike|hiking|hiker|trek|trekking|wilderness|summit|forest|woods|camping|backpacker|backpack|valley|ridge|nature|wildlife|outdoor|outdoors|park|lake)\b/g, url: 'https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1200&q=80', c1: '#059669', c2: '#0284c7' },
+    { re: /\b(beach|ocean|sea|coast|island|surf|sunset|tropical|resort)\b/g, url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80', c1: '#0284c7', c2: '#0d9488' },
+    { re: /\b(travel|trip|road trip|vacation|airport|flight|train|passport|hotel|abroad|luggage|tourist|destination)\b/g, url: 'https://images.unsplash.com/photo-1501555088652-021faa106b9b?auto=format&fit=crop&w=1200&q=80', c1: '#0284c7', c2: '#059669' },
+    { re: /\b(police|patrol|officer|safety|law|emergency|firefighter|security)\b/g, url: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1200&q=80', c1: '#1e40af', c2: '#0284c7' },
+    { re: /\b(doctor|hospital|medical|clinic|nurse|medicine|pharmacy|dentist)\b/g, url: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=1200&q=80', c1: '#0d9488', c2: '#2563eb' },
+    { re: /\b(gym|fitness|running|runner|marathon|yoga|workout|sport|sports|soccer|cycling|swim|sleep|morning run)\b/g, url: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1200&q=80', c1: '#059669', c2: '#2563eb' },
+    { re: /\b(music|concert|band|guitar|piano|song|playlist|festival|stage|singer|studio)\b/g, url: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80', c1: '#7c3aed', c2: '#db2777' },
+    { re: /\b(movie|cinema|film|theater|television|tv show|popcorn|documentary|book|bookstore|novel)\b/g, url: 'https://images.unsplash.com/photo-1516534775068-ba3e7458af70?auto=format&fit=crop&w=1200&q=80', c1: '#4338ca', c2: '#d97706' },
+    { re: /\b(shop|shopping|store|mall|market|fashion|clothes|clothing|boutique|bargain|retail)\b/g, url: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80', c1: '#db2777', c2: '#7c3aed' },
+    { re: /\b(food|restaurant|dinner|kitchen|cook|cooking|chef|meal|lunch|breakfast|bakery|dining)\b/g, url: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=1200&q=80', c1: '#ea580c', c2: '#7c3aed' },
+    { re: /\b(campus|university|college|student|students|classroom|library|lecture|school|graduation|exam)\b/g, url: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80', c1: '#2563eb', c2: '#0d9488' },
+    { re: /\b(city|neighborhood|street|downtown|apartment|commute|subway|traffic|urban|skyline)\b/g, url: 'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?auto=format&fit=crop&w=1200&q=80', c1: '#1d4ed8', c2: '#0891b2' },
+    { re: /\b(family|parent|parents|living room|home|house|roommate|weekend home|childhood|pet|dog|cat)\b/g, url: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1200&q=80', c1: '#3b82f6', c2: '#8b5cf6' },
+    { re: /\b(tech|laptop|smartphone|app|digital|internet|social media|coding|computer|software|online)\b/g, url: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80', c1: '#4f46e5', c2: '#06b6d4' },
+    { re: /\b(work|office|meeting|coworker|colleague|career|interview|job|teamwork|desk)\b/g, url: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80', c1: '#2563eb', c2: '#4f46e5' },
+    { re: /\b(coffee|cafe|café|friends|friend|chat|hangout|social|conversation|small talk)\b/g, url: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=80', c1: '#2563eb', c2: '#7c3aed' }
   ];
 
-  const matched = catalog.find(entry => entry.re.test(text)) || {
+  let bestEntry = null;
+  let bestScore = 0;
+  for (const entry of catalog) {
+    const primaryHits = (primaryText.match(entry.re) || []).length;
+    const secondaryHits = (secondaryText.match(entry.re) || []).length;
+    const score = primaryHits * 4 + secondaryHits;
+    if (score > bestScore) {
+      bestScore = score;
+      bestEntry = entry;
+    }
+  }
+
+  const matched = bestEntry || {
     url: 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=80',
     c1: '#1d4ed8',
     c2: '#7c3aed'
@@ -367,12 +382,32 @@ function renderContextReading(reading) {
     `;
   }
 
-  // 3. Texto corrido (pasaje corto / opinión / nota)
+  // 3. Texto corrido (pasaje corto / opinión / nota) con botón único 🔊 para escuchar el pasaje completo
+  const cleanPassage = stripHighlights(rawBody);
   return `
     <div class="reading-box">
-      ${formatHighlight(rawBody)}
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:0.75rem; padding-bottom:0.55rem; border-bottom:1px solid rgba(148,163,184,0.2);">
+        <span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted);">📖 Reading Passage</span>
+        <button type="button" class="btn-speak" style="width:auto; padding:0 0.65rem; gap:0.35rem; font-size:0.78rem; font-weight:700;" data-speak-text="${escape(cleanPassage)}" title="Listen to the full passage" aria-label="Listen to passage">🔊 Listen</button>
+      </div>
+      <div>${formatHighlight(rawBody)}</div>
     </div>
   `;
+}
+
+/**
+ * Determina si el bloque de lectura de Etapa 1 se renderiza realmente como diálogo por turnos o como pasaje narrativo
+ */
+function isReadingDialogue(reading) {
+  if (!reading) return false;
+  if (Array.isArray(reading.dialogue_turns) && reading.dialogue_turns.length > 0) return true;
+  const rawBody = String(reading.body || '').trim();
+  const speakerSplit = rawBody
+    .split(/\r?\n|(?=(?:[A-Z][a-zA-Z0-9 ]{0,18}):\s)/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  const parsedTurns = speakerSplit.filter(line => /^([A-Z][a-zA-Z0-9 ]{0,18}):\s*(.+)$/.test(line));
+  return parsedTurns.length >= 2;
 }
 
 /**
@@ -550,15 +585,19 @@ function generatePresentationHtml(data) {
   const durationLabel = `${Number(data.duration) === 90 ? 90 : 60} min`;
 
   const scenePhoto = resolveEditorialPhoto(
-    data.scene_photo_query,
-    `${data.lesson_title || ''} ${reading?.title || ''} ${reading?.body || ''}`,
+    `${data.scene_photo_query || ''} ${reading?.title || ''}`,
+    `${reading?.body || ''} ${data.lesson_title || ''}`,
     data.scene_photo_url || ''
   );
   const missionPhoto = resolveEditorialPhoto(
-    data.mission_photo_query,
-    `${openTalk.real_life_scenario || ''} ${guidedTurns[0]?.scenario_title || ''} ${data.lesson_title || ''}`,
+    `${data.mission_photo_query || ''} ${guidedTurns[0]?.scenario_title || ''}`,
+    `${openTalk.real_life_scenario || ''} ${reading?.title || ''}`,
     data.mission_photo_url || ''
   );
+  const stage1IsDialogue = isReadingDialogue(reading);
+  const stage1IntroInstruction = stage1IsDialogue
+    ? 'Read or act out the scene first and notice the highlighted expressions in action. Click 🔊 on any dialogue line to hear natural English pronunciation.'
+    : 'Read the short passage carefully and notice the highlighted expressions in context. Click 🔊 Listen if you want to hear the passage read aloud.';
   const heroFallbackSvg = renderContextHeroSvg(data, reading);
   const toolkitAccents = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b'];
 
@@ -1373,7 +1412,7 @@ function generatePresentationHtml(data) {
             <div class="split-hero-copy">
               <div><span class="format-badge">${escape(reading.format || reading.text_type || 'Context')}</span></div>
               <h2 class="stage-title">${escape(reading.title || 'In Context')}</h2>
-              <p>Read or act out the scene first and notice the highlighted expressions in action. Click 🔊 on any dialogue line to hear natural English pronunciation.</p>
+              <p>${escape(stage1IntroInstruction)}</p>
             </div>
             <div class="split-hero-media">
               <img class="photo-hero-img" src="${scenePhoto.url}" referrerpolicy="no-referrer" alt="${escape(reading.title || 'Lesson scene')}" data-fallback-svg="${scenePhoto.fallbackDataUri}" onerror="this.onerror=null;this.src=this.dataset.fallbackSvg;">

@@ -159,8 +159,8 @@ EXACT JSON SCHEMA:
   "functional_cluster": "${bookCode}",
   "target_grammar": "${coreFocus}",
   "vocab_set_id": "${vocabSetId}",
-  "scene_photo_query": "4-6 English photography keywords describing a BRIGHT, NATURAL, EXPRESSIVE HUMAN INTERACTION scene for Stage 1 (avoid dark or abstract objects; e.g. smiling friends talking sunlit coffee shop, happy university students chatting campus)",
-  "mission_photo_query": "4-6 English photography keywords describing a BRIGHT, EXPRESSIVE HUMAN CONVERSATION scene for Stage 4/5 (e.g. two friends laughing planning trip map, cheerful colleagues talking bright office)",
+  "scene_photo_query": "3-5 concrete physical-setting English photography keywords taken DIRECTLY from the Stage 1 reading/dialogue location (e.g. mountain trail hiking forest, sunlit coffee shop friends, city subway commute, kitchen cooking dinner). NEVER use abstract nouns like habits, goals, growth, or communication.",
+  "mission_photo_query": "3-5 concrete physical-setting English photography keywords taken DIRECTLY from the Stage 4/5 speaking scenario location (e.g. friends planning trip cafe map, hiking outdoors backpackers, bright living room family chat). NEVER use abstract nouns.",
 
   "stage2_context_toolkit": {
     "reading": {

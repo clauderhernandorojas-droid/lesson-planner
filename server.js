@@ -748,6 +748,7 @@ function scanDiskLibraryLessons() {
       const milestoneId = codeMatch ? codeMatch[1].toUpperCase() : 'ON-DEMAND';
       const titleFromFile = (codeMatch ? codeMatch[2] : file.replace(/\.html$/i, '')).replace(/_/g, ' ').trim();
       const relPath = path.posix.join('library', 'general_english', folder, file);
+      const absPath = process.platform === 'win32' ? path.win32.resolve(fullPath) : path.resolve(fullPath);
       results.push({
         id: `disk_${folder}_${file}`,
         milestone_id: milestoneId,
@@ -756,6 +757,7 @@ function scanDiskLibraryLessons() {
         lesson_title: titleFromFile,
         created_at: stat.mtime.toISOString(),
         library_local_path: relPath,
+        library_absolute_path: absPath,
         drive_file_id: null,
         drive_web_link: null,
         preview_url: `/api/library/${encodeURIComponent(folder)}/${encodeURIComponent(file)}`,
@@ -791,10 +793,17 @@ function collectExistingLessons(db) {
     const focus = r.student_focus === 'profession' ? 'profession' : 'general';
     const hasPresentationFile = r.presentation_path && fs.existsSync(r.presentation_path);
     const localRel = r.library_local_path || null;
-    const hasLocalLibraryFile = localRel && fs.existsSync(path.join(__dirname, localRel));
+    const localFullPath = localRel ? path.resolve(__dirname, localRel) : null;
+    const hasLocalLibraryFile = !!(localFullPath && fs.existsSync(localFullPath));
 
     if (!hasPresentationFile && !hasLocalLibraryFile) continue;
     if (localRel) seenDiskRelPaths.add(localRel.replace(/\\/g, '/'));
+
+    const resolvedAbsPath = hasLocalLibraryFile
+      ? (process.platform === 'win32' ? path.win32.resolve(localFullPath) : path.resolve(localFullPath))
+      : (hasPresentationFile
+          ? (process.platform === 'win32' ? path.win32.resolve(r.presentation_path) : path.resolve(r.presentation_path))
+          : null);
 
     const previewUrl = hasPresentationFile
       ? `/api/lessons/${encodeURIComponent(r.id)}/presentation`
@@ -809,6 +818,7 @@ function collectExistingLessons(db) {
       cefr_level: r.cefr_level || '',
       created_at: r.created_at,
       library_local_path: hasLocalLibraryFile ? localRel : null,
+      library_absolute_path: resolvedAbsPath,
       drive_file_id: r.drive_file_id || null,
       drive_web_link: r.drive_web_link || null,
       preview_url: previewUrl,
@@ -997,6 +1007,7 @@ app.post('/api/library/reveal', (req, res) => {
     res.json({
       success: true,
       path: relDisplay,
+      absolute_path: normalizedAbs,
       message: `Archivo revelado en el Explorador: ${relDisplay}`
     });
   } catch (error) {

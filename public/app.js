@@ -975,9 +975,11 @@ document.addEventListener('DOMContentLoaded', () => {
       btnExistingOpenEl.href = match.preview_url || '#';
     }
     if (btnExistingCopyPathEl) {
-      if (match.library_local_path) {
+      const copyTarget = match.library_absolute_path || match.library_local_path || '';
+      if (copyTarget) {
         btnExistingCopyPathEl.style.display = 'inline-flex';
-        btnExistingCopyPathEl.dataset.copyPath = match.library_local_path;
+        btnExistingCopyPathEl.dataset.copyPath = copyTarget;
+        btnExistingCopyPathEl.title = `Copiar ruta completa: ${copyTarget}`;
         btnExistingCopyPathEl.textContent = '📋 Copiar ruta local';
       } else {
         btnExistingCopyPathEl.style.display = 'none';
@@ -1025,9 +1027,10 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         await navigator.clipboard.writeText(p);
         btnExistingCopyPathEl.textContent = '✓ Ruta copiada';
+        showToast(`📋 Ruta completa copiada: ${p}`);
         setTimeout(() => { btnExistingCopyPathEl.textContent = '📋 Copiar ruta local'; }, 1800);
       } catch (e) {
-        alert('Ruta local: ' + p);
+        alert('Ruta local completa: ' + p);
       }
     });
   }
@@ -1501,15 +1504,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let backupHtml = '';
     if (result.backup && result.backup.enabled) {
-      const localPath = escapeHtml(result.backup.local?.relativePath || '');
+      const localRel = escapeHtml(result.backup.local?.relativePath || '');
+      const localAbs = result.backup.local?.absolutePath || '';
+      const copyBtn = localAbs
+        ? ` <button type="button" id="btn-copy-success-abs-path" class="btn btn-outline btn-sm" style="padding:0.15rem 0.45rem; font-size:0.74rem; margin-left:0.35rem;" data-copy-path="${escapeHtml(localAbs)}" title="Copiar ruta completa de Windows">📋 Copiar ruta</button>`
+        : '';
       const drive = result.backup.drive || {};
       const driveStatus = drive.synced
         ? `☁️ <strong>Google Drive:</strong> ${escapeHtml(drive.message || 'Sincronizado')}${drive.webViewLink ? ` (<a href="${escapeHtml(drive.webViewLink)}" target="_blank" rel="noopener">Abrir</a>)` : ''}`
         : `☁️ <strong>Google Drive:</strong> ${escapeHtml(drive.message || 'Pendiente de configurar')}`;
-      backupHtml = `<br>💾 <strong>Respaldo Local:</strong> <code>${localPath}</code><br>${driveStatus}`;
+      backupHtml = `<br>💾 <strong>Respaldo Local:</strong> <code>${localRel}</code>${copyBtn}<br>${driveStatus}`;
     }
 
     speakingSaveNoticeEl.innerHTML = `🎙️ Se guardaron <strong>${result.oral_prompts_saved} preguntas orales</strong> automáticamente en el Speaking Bank de <strong>${escapeHtml(state.activeStudent.name)}</strong>.${backupHtml}`;
+    const copySuccessBtn = document.getElementById('btn-copy-success-abs-path');
+    if (copySuccessBtn) {
+      copySuccessBtn.addEventListener('click', async () => {
+        const p = copySuccessBtn.dataset.copyPath || '';
+        if (!p) return;
+        try {
+          await navigator.clipboard.writeText(p);
+          copySuccessBtn.textContent = '✓ Copiada';
+          showToast(`📋 Ruta completa copiada: ${p}`);
+          setTimeout(() => { copySuccessBtn.textContent = '📋 Copiar ruta'; }, 1800);
+        } catch (e) {
+          alert('Ruta local completa: ' + p);
+        }
+      });
+    }
     lessonSuccessModalEl.style.display = 'flex';
   }
 
