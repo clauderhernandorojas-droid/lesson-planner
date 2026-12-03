@@ -78,13 +78,13 @@ async function generateLessonWithAI({
        - Keep the EXACT SAME core_focus, out_of_scope, and closed new_target_vocab pack (do NOT add extra grammar topics).
        - Stage 1 Context: richer detail (130-170 words or 8-10 dialogue turns) + Speaking Toolkit + ${toolkitCheckCount} Quick Toolkit Check items.
        - Stage 3 Controlled Practice: EXACTLY 12 tiered core_focus items (3 tiers × 4 items: 2 core + 2 optional per tier).
-       - Stage 4 Guided Turns: EXACTLY 6 turns (2 mini-scenarios: 3 turns in Scenario 1, 3 turns in Scenario 2) using Sentence Frames + Personal Choice with NO mandatory toolkit chips per turn ("suggested_toolkit": [] on every turn; Turns 1-5: 2 natural sentence starters; Turn 6 final bridge turn: NO full sentence starters, just a brief natural cue bridging to Open Talk).
+       - Stage 4 Guided Turns: EXACTLY 6 turns (2 mini-scenarios: 3 turns in Scenario 1, 3 turns in Scenario 2) with NO mandatory toolkit chips ("suggested_toolkit": [] on every turn; Turns 1-5: 2 natural sentence starters; Turn 6 final turn: oral fix + real question with 1 buggy question in "sentence_frames").
        - Stage 5 Open Talk: broader (${openTalkCount} triggers including contrast, debate/stance, or practical application).`
     : `60-MINUTE SESSION:
        - Keep the EXACT SAME core_focus, out_of_scope, and closed new_target_vocab pack.
        - Stage 1 Context: brief & agile (90-120 words or 6-8 dialogue turns) + Speaking Toolkit + ${toolkitCheckCount} Quick Toolkit Check items.
        - Stage 3 Controlled Practice: EXACTLY 12 tiered core_focus items (3 tiers × 4 items: 2 core + 2 optional per tier; 6 core shown by default + 6 optional toggleable).
-       - Stage 4 Guided Turns: EXACTLY 4 turns using Sentence Frames + Personal Choice with NO mandatory toolkit chips per turn ("suggested_toolkit": [] on every turn; Turns 1-3: 2 natural sentence starters; Turn 4 final bridge turn: NO full sentence starters, just a brief natural cue bridging to Open Talk).
+       - Stage 4 Guided Turns: EXACTLY 4 turns with NO mandatory toolkit chips ("suggested_toolkit": [] on every turn; Turns 1-3: 2 natural sentence starters; Turn 4 final turn: oral fix + real question with 1 buggy question in "sentence_frames").
        - Stage 5 Open Talk: direct (${openTalkCount} real-life conversation triggers).`;
 
   const focusRuleText = isProfessionFocus
@@ -111,8 +111,8 @@ ${focusRuleText}
 3. STRICT SCOPE & SUB-PIECES:
    - Stay 100% inside "core_focus" and "sub_pieces"; cover every sub-piece in Stage 2 and Stage 3; strictly obey "out_of_scope".
 4. CLOSED VOCABULARY PACK (100% COVERAGE) & KNOWN VOCAB POOL:
-   - Use ONLY "new_target_vocab" (6-28 items) as NEW items in "speaking_toolkit" (2-4 groups, concise meanings). Cover 100% of the pack across Stage 1 reading/dialogue, "toolkit_check", and "homework_vocab_exercises" (NEVER test "new_target_vocab" items or prepositions in Stage 3).
-   - STRICT MORPHOSYNTACTIC AGREEMENT: Whenever inserting a literal "new_target_vocab" chip into reading, dialogue, or exercises, the surrounding clause (subject, number, person, reflexive/possessive pronouns, articles) MUST agree 100% with the exact chip form (e.g. use a 2nd-person clause for "work for yourself" — NEVER pair a 3rd-person/plural subject with a mismatched chip or write an in-dialogue self-correction).
+   - Use ONLY "new_target_vocab" (6-28 items) as NEW items in "speaking_toolkit" (2-4 groups, concise meanings). In Stage 1 reading/dialogue, weave ONLY 4-6 representative expressions naturally (do NOT cram 12-16 items into one short text); cover 100% of the pack across "speaking_toolkit", "toolkit_check", and "homework_vocab_exercises" (NEVER test "new_target_vocab" items or prepositions in Stage 3).
+   - STRICT MORPHOSYNTACTIC AGREEMENT: Whenever inserting an expression from "new_target_vocab" into reading, dialogue, or exercises, the surrounding clause (subject, number, person, reflexive/possessive pronouns, articles) MUST agree 100% (e.g. inflect naturally to "work for himself" with "he", or use a 2nd-person clause "you" for exact **work for yourself** — NEVER pair a 3rd-person/plural subject with an uninflected chip).
    - LEXICAL PATTERNS & USAGE RULES: When "LEXICAL PATTERNS & USAGE RULES (FROM BOOK)" is non-empty, group "speaking_toolkit" by those categories, distribute "toolkit_check" evenly across distinct categories, and keep lexical/preposition rules ONLY in Stage 1 and "homework_vocab_exercises" (NEVER mix them into Stage 2, Stage 3, or Stage 4).
    - NEVER list "known_vocab_pool" items as new vocabulary in the Speaking Toolkit.
 5. EXACT 5-STAGE FLOW:
@@ -120,7 +120,7 @@ ${focusRuleText}
    - Stage 2: Inductive Guided Discovery in 3 compact steps — 100% STRICTLY ISOLATED TO "core_focus" (NEVER mention Stage 1 vocab/preposition/article rules like "work for/as/in/with" or "a/an + jobs" in contrasts, structure map, "what_unlocks_this", or table):
      1) Mini-situation + visible contrast: a 1-2 line everyday "mini_situation" plus 2-3 clear contrast/example cards ("contrasted_pairs" with adaptive labels — two contrasted structures, form/use in context, or a functional micro-exchange — bolding what changes or what info is missing).
      2) Stepped inductive questions ("observation_questions"): 2-3 short, progressive plain-English questions citing exact words from Step 1 so the learner deduces the pattern without heavy metalanguage.
-     3) Visual mini-summary (hidden until revealed): brief plain-English "how_it_works", "pattern_diagram" using generic formula blocks (e.g. "Wh- word + Verb (-s/-ed) + Object", "Wh- word + do/does/did + Subject + Base verb") with a direct concrete "example" on EVERY block, optional compact "table_summary" (headers + rows) when a visual table clarifies the comparison, "what_unlocks_this" (triggers / golden_rule / watch_out — 100% about "core_focus"), and 1-line "rule_formula".
+     3) Visual mini-summary (hidden until revealed): brief plain-English "how_it_works", "pattern_diagram" using generic formula blocks (e.g. "Wh- word + Verb (-s/-ed) + Object", "Wh- word + do/does/did + Subject + Base verb") with a direct concrete "example" on EVERY block, "what_unlocks_this" (triggers / golden_rule / watch_out — 100% about "core_focus"), and 1-line "rule_formula". Set "table_summary": null by default whenever "pattern_diagram" already contrasts the formulas + examples; use "table_summary" ONLY when "core_focus" requires a real person/conjugation/form matrix (e.g. I/you/we/they vs. he/she/it). NEVER invent extra subcategories not requested by "core_focus" (e.g. no 3rd "Detail question" row for Subject vs. Object questions).
    - Stage 3: Controlled Practice (EXACTLY 12 items — when the milestone has a grammar/functional "core_focus", 100% of all 12 items MUST test EXCLUSIVELY "core_focus" & "sub_pieces". Words from "new_target_vocab" may appear ONLY as background context in the sentence; STRICTLY FORBIDDEN to put the blank "___", "options", "word_bank", or "fix_sentence" error on any "new_target_vocab" preposition, article, or lexical expression!). Organize into 3 progressive tiers of 4 items each (first 2 "tier_role": "core", next 2 "tier_role": "optional"):
      * Tier 1 ("tier": 1, "multiple_choice"): recognize & choose the correct "core_focus" form (no absurd distractors).
      * Tier 2 ("tier": 2, "fill_gap" with "word_bank"): complete the "core_focus" form/structure with support.
@@ -129,7 +129,7 @@ ${focusRuleText}
      * 100% "core_focus" practice; set "suggested_toolkit": [] on EVERY turn (toolkit is shown once above Stage 4 as free optional reference).
      * ZERO grammar metalanguage in "teacher_cue" (sound like a real teacher chatting naturally).
      * If "core_focus" involves asking questions, AT LEAST HALF of the turns (${is90 ? '3+ of 6' : '2+ of 4'}) MUST invite the student to ask REAL questions to the teacher with direct question "sentence_frames" (e.g. "Who in your family works...?", "Where do your friends...?") and real questions in "sample_response" (no guessing fictional facts). On personal-answer turns, use the student's real life (family, friends, routine, city) without artificial chained clauses.
-     * Turns 1 to ${guidedTurnsCount - 1}: natural "teacher_cue", 2 "sentence_frames", "suggested_toolkit": []. Final Turn (${guidedTurnsCount}): "is_bridge_turn": true, "sentence_frames": [], "suggested_toolkit": [], and a brief natural cue in "bridge_cue". Each turn's "sample_response" (1-2 natural sentences) MUST directly follow one of that turn's "sentence_frames" (or the "bridge_cue" on the final turn).
+     * Turns 1 to ${guidedTurnsCount - 1}: natural "teacher_cue", 2 "sentence_frames", "suggested_toolkit": []. Final Turn (Turn ${guidedTurnsCount} — Oral Fix & Real Question): "is_bridge_turn": true, "suggested_toolkit": [], non-empty "teacher_cue" asking the student to fix aloud a short question/sentence containing ONE typical "core_focus" error (linked to today's topic) and ask it to the teacher, "sentence_frames": [EXACTLY 1 item showing that buggy question/sentence clearly in quotes], and "sample_response" showing the corrected question/sentence ready to use. On Turns 1..${guidedTurnsCount - 1}, each "sample_response" (1-2 natural sentences) MUST directly follow one of that turn's "sentence_frames".
    - Stage 5: Open Talk (${openTalkCount} genuine conversation questions, dilemmas, or decisions — NEVER mechanical textbook commands like "Ask your partner who..." or "Use [structure] to...") + 1-2 brief "trigger_sample_responses" per trigger + Live Speaking Checklist.
 6. ${durationSpec}
 7. STUDENT MODE: ${studentModeDesc}
@@ -179,7 +179,7 @@ EXACT JSON SCHEMA:
       "format": "${chosenFormat}",
       "is_dialogue": ${isDialogueFormat},
       "title": "Engaging title for the ${chosenFormat}",
-      "body": "If passage: 90-170 words with ONLY exact new_target_vocab expressions wrapped in **double asterisks**. If dialogue: short 1-line scene setter.",
+      "body": "If passage: 90-170 words weaving ONLY 4-6 representative exact new_target_vocab expressions wrapped in **double asterisks** (never cram all items). If dialogue: short 1-line scene setter.",
       "dialogue_turns": ${isDialogueFormat ? `[
         { "speaker": "Alex", "text": "Turn 1 using **highlighted target language** naturally." },
         { "speaker": "Jordan", "text": "Turn 2 responding naturally with **highlighted toolkit expression**." }
@@ -234,11 +234,7 @@ EXACT JSON SCHEMA:
       { "label": "Generic pattern label 1", "text": "Generic formula 1", "example": "Concrete example matching formula 1." },
       { "label": "Generic pattern label 2", "text": "Generic formula 2", "example": "Concrete example matching formula 2." }
     ],
-    "table_summary": {
-      // Optional compact visual comparison table for core_focus (set to null if not helpful)
-      "headers": ["Type / Use", "Pattern", "Example"],
-      "rows": [["Row 1 type", "Generic formula", "Concrete example"]]
-    },
+    "table_summary": null, // Default null when pattern_diagram already contrasts formulas+examples; use { "headers": [...], "rows": [[...]] } ONLY for person/conjugation matrices (NO invented subcategories)
     "what_unlocks_this": {
       "triggers": "When you need core_focus (NO Stage 1 vocab rules).",
       "golden_rule": "1 short core_focus rule.",
@@ -286,7 +282,8 @@ EXACT JSON SCHEMA:
 
   "stage3_semi_controlled": [
     // EXACTLY ${guidedTurnsCount} guided turns (${is90 ? '6 turns: 3 in Scenario 1, 3 in Scenario 2' : '4 turns in 1 block'})
-    // Always set "suggested_toolkit": [] on EVERY turn. Final turn: "is_bridge_turn": true, "sentence_frames": [], brief "bridge_cue".
+    // Always set "suggested_toolkit": [] on EVERY turn.
+    // Final turn (Turn ${guidedTurnsCount}): "is_bridge_turn": true, non-empty "teacher_cue" (ask student to fix aloud & ask), "sentence_frames": ["\"Buggy core_focus question/sentence\""] (1 item), "sample_response": "Corrected question/sentence."
     {
       "turn_number": 1,
       "scenario_group": "${is90 ? (isProfessionFocus && rawProfession ? 'Scenario 1: Real-World Role Situation' : 'Scenario 1: Everyday Situation') : 'Live Guided Exchange'}",
@@ -691,7 +688,11 @@ function normalizeLessonDraft(parsed, ctx) {
     const slicedTurns = parsed.stage3_semi_controlled.slice(0, turnsCap);
     parsed.stage3_semi_controlled = slicedTurns.map((t, idx) => {
       const isLastTurn = idx === slicedTurns.length - 1;
-      const cue = t.teacher_cue || t.context || '';
+      const cue = String(t.teacher_cue || t.context || '').trim() || (
+        isLastTurn
+          ? 'Spot the mistake in this question, fix it out loud, and ask me!'
+          : 'Tell me about your own experience with this topic.'
+      );
       // Stage 4 no asigna chips obligatorios por turno; el toolkit aparece como referencia libre arriba.
       const keywords = [];
 
@@ -699,15 +700,15 @@ function normalizeLessonDraft(parsed, ctx) {
         ? t.sentence_frames.map(f => String(f || '').trim()).filter(Boolean)
         : [];
       const sentenceFrames = isLastTurn
-        ? []
+        ? (rawFrames.length ? rawFrames.slice(0, 1) : (String(t.bridge_cue || '').trim() ? [String(t.bridge_cue).trim()] : []))
         : (rawFrames.length ? rawFrames.slice(0, 2) : [`In my family, ...`, `In my daily life, ...`]);
 
       const bridgeCue = isLastTurn
-        ? (String(t.bridge_cue || '').trim() || 'Your turn — speak freely with your own idea!')
+        ? (String(t.bridge_cue || '').trim() || (sentenceFrames[0] || 'Fix the question aloud and ask your teacher!'))
         : '';
 
       const goal = isLastTurn
-        ? 'Bridge to Open Talk: speak freely with your own real idea or question.'
+        ? 'Fix the question or sentence out loud and ask your teacher.'
         : (t.student_goal || 'Pick a sentence starter and finish it with your own real idea.');
 
       const sampleResp = t.sample_response || t.model_answer || 'One natural possible answer using today\'s target structure.';

@@ -1916,7 +1916,9 @@ function generatePresentationHtml(data) {
             <div id="s4-cards-container">
           ${guidedTurns.map((turn, idx) => {
             const isBridge = turn.is_bridge_turn === true || idx === guidedTurns.length - 1;
-            const cue = turn.teacher_cue || turn.context || '';
+            const cue = String(turn.teacher_cue || turn.context || '').trim() || (
+              isBridge ? 'Spot the mistake in this question, fix it out loud, and ask me!' : ''
+            );
             const rawChips = (Array.isArray(turn.target_toolkit) && turn.target_toolkit.length)
               ? turn.target_toolkit
               : ((Array.isArray(turn.suggested_toolkit) && turn.suggested_toolkit.length)
@@ -1924,7 +1926,9 @@ function generatePresentationHtml(data) {
                   : (Array.isArray(turn.mandatory_keywords) ? turn.mandatory_keywords : []));
             const chips = isBridge ? rawChips.slice(0, 1) : rawChips.slice(0, 2);
             const sentenceFrames = isBridge
-              ? []
+              ? (Array.isArray(turn.sentence_frames) && turn.sentence_frames.length
+                  ? turn.sentence_frames.slice(0, 1)
+                  : [])
               : (Array.isArray(turn.sentence_frames) && turn.sentence_frames.length
                   ? turn.sentence_frames.slice(0, 2)
                   : ['In my own experience, ...', 'When it comes to this, I usually...']);
@@ -1952,10 +1956,19 @@ function generatePresentationHtml(data) {
                 ${escape(cue)}
               </div>
               ${isBridge ? `
-                <div class="s4-bridge-box">
-                  <div class="s4-bridge-title">🌉 Bridge to Open Talk — Speak Freely</div>
-                  <div>${escape(bridgeCue)}</div>
-                </div>
+                ${sentenceFrames.length ? `
+                  <div class="raw-cues-box">
+                    <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #fbbf24; margin-bottom: 0.45rem;">🔧 Fix Aloud &amp; Ask Your Teacher</div>
+                    <ul class="raw-cues-list" style="list-style: none; padding-left: 0; display: flex; flex-direction: column; gap: 0.45rem;">
+                      ${sentenceFrames.map(sf => `<li style="padding: 0.45rem 0.7rem; border-radius: 7px; background: rgba(245, 158, 11, 0.1); border-left: 3px solid #f59e0b;">${escape(sf)}</li>`).join('')}
+                    </ul>
+                  </div>
+                ` : `
+                  <div class="s4-bridge-box">
+                    <div class="s4-bridge-title">🌉 Bridge to Open Talk — Speak Freely</div>
+                    <div>${escape(bridgeCue)}</div>
+                  </div>
+                `}
                 ${chips.length ? `
                   <div class="s4-toolkit-box" style="margin-top:0.75rem;">
                     <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #d8b4fe;">🧰 Target Toolkit</div>
