@@ -43,6 +43,11 @@ async function generateLessonWithAI({
   const closedNewVocab = Array.isArray(newTargetVocab) && newTargetVocab.length
     ? newTargetVocab
     : (Array.isArray(milestone?.target_vocab) ? milestone.target_vocab : []);
+  const vocabRules = isCurriculum
+    ? (Array.isArray(milestone.vocab_rules)
+        ? milestone.vocab_rules
+        : (() => { try { return JSON.parse(milestone.vocab_rules_json || '[]'); } catch { return []; } })())
+    : [];
 
   const isPair = student.student_type === 'pair';
   const studentModeDesc = isPair
@@ -66,7 +71,7 @@ async function generateLessonWithAI({
   const toolkitCheckCount = is90 ? 5 : 4;
   const guidedTurnsCount = is90 ? 6 : 4;
   const openTalkCount = is90 ? 4 : 3;
-  const hwCount = is90 ? 6 : 4;
+  const hwPartCount = is90 ? 6 : 5;
 
   const durationSpec = is90
     ? `90-MINUTE SESSION:
@@ -87,9 +92,9 @@ async function generateLessonWithAI({
    - Keep the milestone's communicative_goal, core_focus, out_of_scope, and closed new_target_vocab pack 100% INTACT (never alter the curriculum or replace the closed vocab pack with technical jargon).
    - Actively use the student's real profession/role ("${rawProfession || 'not specified'}") and interests ("${rawInterests || 'everyday life'}") to theme ALL 5 stages (Stage 1 context, Stage 2 discovery, Stage 3 practice, Stage 4 Guided Turns, and Stage 5 Open Talk) realistically inside their actual work or academic environment (e.g., police officer, doctor, teacher, university student, executive, etc.).
    - If profession is not specified, rely on their interests and everyday life — NEVER force generic corporate office scenarios.`
-    : `2. PROGRAM FOCUS — GENERAL ENGLISH (STRICTLY EVERYDAY & CROSS-DOMAIN):
-   - Follow the milestone, its grammar, and its closed 6-expression pack strictly using ONLY everyday, social, university, family, city, or travel contexts suitable for anyone.
-   - Do NOT use the student's profession to theme the class.
+    : `2. PROGRAM FOCUS — GENERAL ENGLISH (STRICTLY BOOK TOPIC & VARIED EVERYDAY CONTEXTS):
+   - Build ALL 5 stages (Stage 1 context, Stage 2 discovery, Stage 3 practice, Stage 4 Guided Turns, and Stage 5 Open Talk) strictly around the milestone's natural book topic ("${communicativeGoal}" / "${sourceRef}") using varied, realistic everyday contexts (social life, travel, shopping, news, family, city life, technology, and daily decisions).
+   - Do NOT use the student's interests, hobbies, or profession to theme any stage, reading passage, exercise, or discussion prompt.
    - NEVER use corporate/office scenarios, "Workplace Sync", "stakeholders", "KPIs", "executive presence", or business jargon.`;
 
   const systemPrompt = `You are a senior ELT curriculum architect and materials designer for young adults and adult learners (CEFR A1 to C1).
@@ -101,24 +106,30 @@ MANDATORY PEDAGOGICAL RULES:
    - Write all explanations, rules, prompts, and feedback notes in CLEAR, NATURAL, FRIENDLY English (B1 conversational style for B1-C1 lessons; even simpler A1/A2 wording for A1-A2 lessons).
    - STRICTLY FORBIDDEN on student-facing views: academic/linguistic jargon (no "informational distribution", "thematic position", "rhetorical gravity", "syntactic mastery", etc.). Explain from real communicative intent and natural spoken effect.
 ${focusRuleText}
-3. STRICT SCOPE & OUT-OF-SCOPE GUARDRAILS:
+3. STRICT SCOPE, 100% SUB-PIECES COVERAGE & OUT-OF-SCOPE GUARDRAILS:
    - Stay 100% inside "core_focus" and "sub_pieces".
+   - 100% Sub-pieces Coverage: Every single item in "sub_pieces" MUST be addressed in "stage1_discovery" and practiced in "stage2_controlled_practice" (agilely in 60-minute sessions, deeper in 90-minute sessions).
    - STRICTLY OBEY "out_of_scope" — NEVER introduce or test excluded structures.
-4. CLOSED VOCABULARY PACK & KNOWN VOCAB POOL:
-   - Use ONLY the expressions in "new_target_vocab" as the NEW expressions in the Speaking Toolkit.
+4. CLOSED VOCABULARY PACK (100% COVERAGE) & KNOWN VOCAB POOL:
+   - Use ONLY the expressions in "new_target_vocab" (variable full pack of 6-28 expressions depending on the milestone) as the NEW expressions in the Speaking Toolkit, organized into 2-4 clear functional/meaning groups with concise meanings.
+   - 100% Closed Vocabulary Pack Coverage: Every single expression in "new_target_vocab" MUST appear in "speaking_toolkit", and 100% of the pack MUST be actively covered across the lesson — distributed cleanly across **double asterisks** in "stage2_context_toolkit.reading", "toolkit_check", "stage2_controlled_practice", and "homework_exercises" so no book expression is left unpracticed (even in 60-minute sessions).
+   - LEXICAL PATTERNS & USAGE RULES: Whenever "LEXICAL PATTERNS & USAGE RULES (FROM BOOK)" is non-empty, present those categories and TIP rules explicitly to the learner in Stage 1 (group "speaking_toolkit" using those categories and surface key TIP warnings in "what_unlocks_this") and practice isolated lexical/collocation choices in Stage 1 ("toolkit_check") and in "homework_exercises" — NEVER consume Stage 3 or Stage 4 slots with isolated vocabulary-only drills. In "toolkit_check", ALWAYS make sure the gap sentence's subject and grammar agree seamlessly with the exact expression chip (e.g. never pair a 3rd-person subject with "work for yourself").
    - NEVER present expressions from "known_vocab_pool" as new vocabulary in the Speaking Toolkit (they may appear naturally in context or as optional support in Stage 5 Open Talk).
 5. EXACT 5-STAGE FLOW:
    - Stage 1: Initial Context (short reading or turn-by-turn dialogue) + Speaking Toolkit (+ Quick Toolkit Check).
      * When the format is a dialogue, you MUST populate "dialogue_turns" as an array of { "speaker": "Alex", "text": "..." } so every speaker turn renders on its own line!
    - Stage 2: Target Structure Analysis (Guided Discovery) — pull examples directly from Stage 1's text/dialogue into 3 contrasted pairs, plus 2-3 observation questions, then hidden Pattern Reveal (how_it_works + pattern_diagram + What Unlocks This?).
      * CRITICAL COHERENCE & ACCURACY RULE FOR STAGE 2: Every question in "observation_questions" MUST cite LITERALLY the exact words and the exact pair number ("first pair", "second pair", "third pair") that appear in "contrasted_pairs" of THIS SAME lesson. NEVER invent words or mix expressions from another pair! Furthermore, the introductory explanation ("context_situation" / "how_it_works") and observation questions MUST accurately describe the REAL grammatical mechanism and communicative function shown in the generated pairs — NEVER invent rigid positional rules that are not true across every pair.
-   - Stage 3: Controlled Practice (${practiceCount} mixed items: multiple_choice with repertoire distractors, fill_gap with word_bank, fix_sentence with buggy_sentence). NEVER use absurd distractors!
+   - Stage 3: Controlled Practice (${practiceCount} mixed items: multiple_choice with repertoire distractors, fill_gap with word_bank, fix_sentence with buggy_sentence).
+     * 100% CORE_FOCUS RULE: EVERY SINGLE item in "stage2_controlled_practice" MUST directly test and practice today's central grammar/functional structure ("core_focus" & "sub_pieces"), weaving "new_target_vocab" naturally into the carrier sentences — NEVER spend Stage 3 items on isolated vocabulary-only drills. NEVER use absurd distractors!
    - Stage 4: Guided Turns (EXACTLY ${guidedTurnsCount} turns — Sentence Frames + Personal Choice with Gradual Release):
+     * 100% CORE_FOCUS RULE: EVERY SINGLE guided turn MUST require the student to produce today's central grammar/functional structure ("core_focus") while integrating "new_target_vocab" naturally — NEVER turn guided turns into isolated vocabulary-only drills.
      * NEVER use unconjugated word lists or "raw cues" to reconstruct a hidden sentence!
      * Turns 1 to ${guidedTurnsCount - 1}: Provide a natural conversational "teacher_cue", EXACTLY 2 natural "sentence_frames" (sentence starters incorporating today's target grammar, e.g. "Even if...", "As long as...", "When I look at the big picture...") that the student completes with their OWN real ideas, and AT MOST 2 expressions in "suggested_toolkit".
      * Final Turn (Turn ${guidedTurnsCount} — Bridge to Open Talk): Set "is_bridge_turn": true, "sentence_frames": [] (NO full sentence starter), and provide ONLY 1 single key connector/expression in "bridge_cue" (and 1 item in "suggested_toolkit") so the student speaks freely using today's target grammar.
      * Each turn includes "sample_response": 1-2 natural sentences framed explicitly as ONE of many valid personal answers (hidden until the teacher reveals it).
    - Stage 5: Open Talk (${openTalkCount} triggers) + "trigger_sample_responses" (1-2 brief, natural model responses per trigger, hidden until teacher reveals) + Live Speaking Checklist.
+     * GENUINELY COMMUNICATIVE OPEN TALK: STRICTLY FORBIDDEN to write mechanical textbook/drill commands in "real_life_scenario" or "discussion_tasks" (NEVER write "Ask your partner who...", "Use [structure] to...", or oral-drill prompts). Write genuine conversation questions, real dilemmas, practical decisions, or personal experience exchanges where "core_focus" and "new_target_vocab" emerge naturally to carry the conversation; keep explicit form reminders ONLY in "speaking_checklist".
 6. ${durationSpec}
 7. STUDENT MODE: ${studentModeDesc}
 8. FOSSILIZED ERRORS TO WATCH FOR: "${fossilizedErrors}".
@@ -136,14 +147,14 @@ ATOMIC MILESTONE SPEC:
 - Sub-pieces: ${subPieces.length ? JSON.stringify(subPieces) : 'Focus tightly on core_focus'}
 - Out of Scope (STRICT EXCLUSIONS): ${outOfScope}
 - Vocab Set ID: ${vocabSetId}
-- new_target_vocab (CLOSED PACK OF NEW EXPRESSIONS): ${closedNewVocab.length ? JSON.stringify(closedNewVocab) : 'Generate 6-8 high-value B1-C1 expressions fitting this topic'}
+- new_target_vocab (CLOSED PACK OF NEW EXPRESSIONS — variable full pack, 100% MUST be covered across toolkit + reading + practice/homework): ${closedNewVocab.length ? JSON.stringify(closedNewVocab) : 'Generate 6-12 high-value expressions fitting this topic'}
+- LEXICAL PATTERNS & USAGE RULES (FROM BOOK): ${vocabRules.length ? JSON.stringify(vocabRules) : '[]'}
 - known_vocab_pool (ALREADY LEARNED — DO NOT REPEAT AS NEW IN TOOLKIT): ${knownVocabPool.length ? JSON.stringify(knownVocabPool.slice(0, 40)) : '[]'}
 
 STUDENT PROFILE:
 - Name: ${student.name}
 - Mode: ${student.student_type || 'individual'}
-- Program Focus: ${isProfessionFocus ? 'According to Profession' : 'General English (everyday, social, university, or travel contexts — do NOT theme around a job/office)'}
-${isProfessionFocus ? `- Profession / Role: ${rawProfession || 'Not specified (use Interests and everyday life without forcing office contexts)'}\n` : ''}- Interests: ${rawInterests || 'Everyday life, friends, travel, and personal interests'}
+- Program Focus: ${isProfessionFocus ? 'According to Profession' : 'General English — base the entire lesson strictly on the milestone\'s book topic and varied everyday contexts; ignore student hobbies/interests'}${isProfessionFocus ? `\n- Profession / Role: ${rawProfession || 'Not specified (use Interests and everyday life without forcing office contexts)'}\n- Interests: ${rawInterests || 'Everyday life, friends, travel, and personal interests'}` : ''}
 
 STAGE 1 CONTEXT FORMAT: "${chosenFormat}" (${isDialogueFormat ? 'MUST provide turn-by-turn dialogue_turns array separated by speaker!' : 'Short cohesive passage with **highlighted** target pieces.'})
 OPTIONAL LISTENING TAB: ${includeListening ? 'YES' : 'NO'}
@@ -178,7 +189,7 @@ EXACT JSON SCHEMA:
       ]
     },
     "speaking_toolkit": [
-      // Use ONLY the closed new_target_vocab expressions (6-8 items, grouped into 2-3 function groups)
+      // Use ALL expressions from the closed new_target_vocab pack (variable full pack depending on the milestone, grouped into 2-4 clear categories with concise meanings)
       {
         "group": "Function / Nuance group",
         "register": "Conversational / Everyday / Polite",
@@ -292,12 +303,12 @@ EXACT JSON SCHEMA:
   ],
 
   "stage4_free_production": {
-    "real_life_scenario": "1-2 lines setting up a realistic ${sessionDuration}-minute open conversation ${isProfessionFocus && rawProfession ? `connected to the student's real role (${rawProfession}) and interests` : 'in an everyday, relatable real-life situation'}.",
+    "real_life_scenario": "1-2 lines setting up a genuine ${sessionDuration}-minute conversation, dilemma, or decision ${isProfessionFocus && rawProfession ? `connected to the student's real role (${rawProfession}) and interests` : 'in an everyday, relatable real-life situation'} (NO mechanical textbook drill instructions).",
     "discussion_tasks": [
-      // EXACTLY ${openTalkCount} open triggers (${is90 ? 'include contrast, stance/debate, or practical application' : 'direct real-life prompts'})
-      "Open trigger 1",
-      "Open trigger 2",
-      "Open trigger 3"
+      // EXACTLY ${openTalkCount} genuine conversation questions, dilemmas, or real-life decisions (NEVER write "Ask your partner who..." or "Use [structure] to...")
+      "Genuine conversation trigger 1",
+      "Genuine conversation trigger 2",
+      "Genuine conversation trigger 3"
     ],
     "trigger_sample_responses": [
       // EXACTLY ${openTalkCount} arrays (1-to-1 with discussion_tasks), each containing 1-2 brief, natural sample responses using today's target pattern & toolkit
@@ -339,18 +350,29 @@ EXACT JSON SCHEMA:
     ]
   },
 
-  "homework_exercises": [
-    // EXACTLY ${hwCount} mixed items (multiple_choice, fill_gap, fix_sentence)
+  "homework_vocab_exercises": [
+    // EXACTLY ${hwPartCount} items (100% focused on consolidating new_target_vocab & LEXICAL PATTERNS & USAGE RULES: preposition/particle contrast, collocations, usage fixes; mix multiple_choice, fill_gap with word_bank, fix_sentence; ALWAYS ensure strict grammatical agreement between sentence subject and expression chip!)
     {
       "id": 1,
       "type": "multiple_choice",
-      "prompt": "Prompt",
+      "prompt": "Vocabulary / lexical-pattern prompt with ___",
       "options": ["Option A", "Option B", "Option C"],
       "correct_answer": "Option A",
-      "explanation": "1-line B1 explanation."
+      "explanation": "1-line B1 explanation citing the lexical rule."
     }
   ],
-  "homework_production_prompt": "Brief oral or written application challenge in B1 English.",
+  "homework_grammar_exercises": [
+    // EXACTLY ${hwPartCount} items (100% focused on mastering core_focus & sub_pieces, weaving new_target_vocab naturally; mix multiple_choice, fill_gap with word_bank, fix_sentence)
+    {
+      "id": 1,
+      "type": "multiple_choice",
+      "prompt": "Core grammar prompt with ___",
+      "options": ["Option A", "Option B", "Option C"],
+      "correct_answer": "Option A",
+      "explanation": "1-line B1 grammar explanation."
+    }
+  ],
+  "homework_production_prompt": "Guided 5-6 sentence written challenge combining today's core_focus and at least 3-4 expressions from new_target_vocab.",
 
   "oral_prompts": [
     "Speaking Bank Question 1",
@@ -390,6 +412,7 @@ EXACT JSON SCHEMA:
     coreFocus,
     outOfScope,
     vocabSetId,
+    vocabRules,
     chosenFormat,
     isDialogueFormat
   };
@@ -472,7 +495,7 @@ function normalizeLessonDraft(parsed, ctx) {
   const practiceCap = is90 ? 10 : 6;
   const turnsCap = is90 ? 6 : 4;
   const toolkitCheckCap = is90 ? 5 : 4;
-  const hwCap = is90 ? 6 : 4;
+  const hwPartCap = is90 ? 6 : 5;
 
   parsed.lesson_id = `lesson_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
   parsed.student_id = student.id;
@@ -535,7 +558,8 @@ function normalizeLessonDraft(parsed, ctx) {
       example: `Try using "${expr}" naturally in today's conversation.`
     }));
   }
-  parsed.stage2_context_toolkit.speaking_toolkit = toolkit.slice(0, 8).map(item => ({
+  const toolkitCap = Math.max(18, newTargetVocab.length || 0, 30);
+  parsed.stage2_context_toolkit.speaking_toolkit = toolkit.slice(0, toolkitCap).map(item => ({
     group: item.group || 'Core Speaking Expressions',
     term: item.term || '',
     meaning: item.meaning || '',
@@ -713,8 +737,29 @@ function normalizeLessonDraft(parsed, ctx) {
   parsed.summary.what_unlocks_this = parsed.summary.what_unlocks_this || parsed.stage1_discovery.what_unlocks_this;
   parsed.summary.vocabulary_list = parsed.stage2_context_toolkit.speaking_toolkit;
 
-  if (Array.isArray(parsed.homework_exercises)) {
-    parsed.homework_exercises = parsed.homework_exercises.slice(0, hwCap);
+  const normalizeHwList = (list, cap) => (Array.isArray(list) ? list.slice(0, cap) : []).map((item, idx) => {
+    let normType = (item.type || 'multiple_choice').toLowerCase();
+    if (['choose_pattern', 'best_choice', 'choice'].includes(normType)) normType = 'multiple_choice';
+    if (['fix_order', 'error_spotting', 'rephrase', 'transformation'].includes(normType) && !item.options?.length) normType = 'fix_sentence';
+    return {
+      ...item,
+      id: item.id || (idx + 1),
+      type: normType,
+      word_bank: Array.isArray(item.word_bank) && item.word_bank.length ? item.word_bank : (item.options || [])
+    };
+  });
+
+  parsed.vocab_rules = Array.isArray(ctx.vocabRules) ? ctx.vocabRules : (Array.isArray(parsed.vocab_rules) ? parsed.vocab_rules : []);
+  parsed.homework_vocab_exercises = normalizeHwList(parsed.homework_vocab_exercises, hwPartCap);
+  parsed.homework_grammar_exercises = normalizeHwList(parsed.homework_grammar_exercises, hwPartCap);
+
+  if (parsed.homework_vocab_exercises.length || parsed.homework_grammar_exercises.length) {
+    parsed.homework_exercises = [
+      ...parsed.homework_vocab_exercises,
+      ...parsed.homework_grammar_exercises
+    ];
+  } else if (Array.isArray(parsed.homework_exercises)) {
+    parsed.homework_exercises = normalizeHwList(parsed.homework_exercises, hwPartCap * 2);
   } else {
     parsed.homework_exercises = [];
   }
@@ -748,7 +793,7 @@ function generateLocalFallbackLesson(ctx) {
   ];
 
   const speakingToolkit = (Array.isArray(newTargetVocab) && newTargetVocab.length >= 4)
-    ? newTargetVocab.slice(0, 8).map((expr, idx) => ({
+    ? newTargetVocab.map((expr, idx) => ({
         group: idx < Math.ceil(newTargetVocab.length / 2) ? 'Core Action Expressions' : 'Nuance & Response Phrases',
         term: expr,
         meaning: `Natural expression for "${communicativeGoal || 'everyday communication'}"`,
@@ -1142,8 +1187,30 @@ function generateLocalFallbackLesson(ctx) {
       vocabulary_list: speakingToolkit
     },
 
-    homework_exercises: allPracticeItems.slice(0, is90 ? 6 : 4),
-    homework_production_prompt: `Record a 60-second voice note (or write 4–5 sentences) about a real decision at work using at least two of today's verb patterns and two expressions from the Speaking Toolkit.`,
+    vocab_rules: Array.isArray(ctx.vocabRules) ? ctx.vocabRules : [],
+    homework_vocab_exercises: speakingToolkit.slice(0, is90 ? 6 : 5).map((item, idx) => ({
+      id: idx + 1,
+      type: 'fill_gap',
+      prompt: `Complete the sentence naturally using today's toolkit: "In this situation, it helps to ___."`,
+      word_bank: speakingToolkit.slice(0, 4).map(t => t.term),
+      options: speakingToolkit.slice(0, 4).map(t => t.term),
+      correct_answer: item.term,
+      explanation: `"${item.term}" fits this communicative meaning.`
+    })),
+    homework_grammar_exercises: allPracticeItems.slice(0, is90 ? 6 : 5),
+    homework_exercises: [
+      ...speakingToolkit.slice(0, is90 ? 6 : 5).map((item, idx) => ({
+        id: idx + 1,
+        type: 'fill_gap',
+        prompt: `Complete the sentence naturally using today's toolkit: "In this situation, it helps to ___."`,
+        word_bank: speakingToolkit.slice(0, 4).map(t => t.term),
+        options: speakingToolkit.slice(0, 4).map(t => t.term),
+        correct_answer: item.term,
+        explanation: `"${item.term}" fits this communicative meaning.`
+      })),
+      ...allPracticeItems.slice(0, is90 ? 6 : 5)
+    ],
+    homework_production_prompt: `Write 5–6 sentences about a real everyday situation using today's core grammar structure and at least 3–4 expressions from the Speaking Toolkit.`,
 
     oral_prompts: [
       `What small details do teams in your field tend to overlook when deadlines get tight?`,

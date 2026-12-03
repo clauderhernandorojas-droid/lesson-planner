@@ -154,6 +154,12 @@
             <h3>Hitos Pendientes (<span id="milestones-count-label">0 hitos</span>)</h3>
             <div class="filter-pills">
               <button class="filter-pill active" data-filter="all">Todos</button>
+              <button class="filter-pill" data-filter="F2F_STR">F2F_STR</button>
+              <button class="filter-pill" data-filter="F2F_ELEM">F2F_ELEM</button>
+              <button class="filter-pill" data-filter="F2F_PRE">F2F_PRE</button>
+              <button class="filter-pill" data-filter="F2F_INT">F2F_INT</button>
+              <button class="filter-pill" data-filter="F2F_UPP">F2F_UPP</button>
+              <button class="filter-pill" data-filter="F2F_ADV">F2F_ADV</button>
               <button class="filter-pill" data-filter="INT0">INT0</button>
               <button class="filter-pill" data-filter="INT1">INT1</button>
               <button class="filter-pill" data-filter="INT2">INT2</button>
@@ -402,12 +408,13 @@
           <div class="form-group flex-1">
             <label for="form-student-level">Nivel MCER Objetivo *</label>
             <select id="form-student-level" class="form-select">
-              <option value="A1">A1 — Interchange Intro (INT0 • 32 hitos)</option>
-              <option value="A2">A2 — Interchange Level 1 [A1+ → A2] (INT1 • 32 hitos)</option>
-              <option value="B1">B1 — Interchange Level 2 [A2+ → B1] (INT2 • 32 hitos)</option>
-              <option value="B1+">B1+ — Interchange Level 3 [B1+] (INT3 • 42 hitos)</option>
-              <option value="B2">B2 — Passages Level 1 [B1+ → B2] (PSG1 • 34 hitos)</option>
-              <option value="C1">C1 — Passages Level 2 [B2+ → C1] (PSG2 • 35 hitos)</option>
+              <option value="A0-A1" data-book="F2F_STR" data-base-label="A0–A1 — face2face Starter (F2F_STR)">A0–A1 — face2face Starter (F2F_STR)</option>
+              <option value="A1" data-book="F2F_ELEM" data-base-label="A1 — face2face Elementary (F2F_ELEM)">A1 — face2face Elementary (F2F_ELEM)</option>
+              <option value="A2" data-book="F2F_PRE" data-base-label="A2 — face2face Pre-intermediate (F2F_PRE)">A2 — face2face Pre-intermediate (F2F_PRE)</option>
+              <option value="B1" data-book="F2F_INT" data-base-label="B1 — face2face Intermediate (F2F_INT)">B1 — face2face Intermediate (F2F_INT)</option>
+              <option value="B1+" data-book="F2F_INT" data-base-label="B1+ — face2face Intermediate+ (F2F_INT)">B1+ — face2face Intermediate+ (F2F_INT)</option>
+              <option value="B2" data-book="F2F_UPP" data-base-label="B2 — face2face Upper Intermediate (F2F_UPP)">B2 — face2face Upper Intermediate (F2F_UPP)</option>
+              <option value="C1" data-book="F2F_ADV" data-base-label="C1 — face2face Advanced (F2F_ADV)">C1 — face2face Advanced (F2F_ADV)</option>
             </select>
           </div>
         </div>
@@ -665,7 +672,7 @@
         <div class="success-icon">🚀</div>
         <h4 id="success-lesson-title">Lección compilada con éxito</h4>
         <p class="success-desc">
-          El paquete <strong>lesson_bundle</strong> se ha generado y guardado en el servidor local. Se crearon los 3 archivos estándar y se actualizaron los registros en SQLite.
+          El paquete <strong>lesson_bundle</strong> se ha generado y guardado en el servidor local. Se crearon la presentación y la tarea interactiva, y se actualizaron los registros en SQLite.
         </p>
 
         <div class="bundle-links-grid">
@@ -690,14 +697,6 @@
             </a>
             <a href="#" id="link-download-homework" download="homework.html" class="btn btn-outline btn-sm" title="Descargar homework.html limpio">⬇️ Descargar</a>
           </div>
-
-          <a href="#" target="_blank" id="link-view-metadata" class="bundle-link-card">
-            <span class="bundle-icon">📋</span>
-            <div>
-              <strong>metadata.json</strong>
-              <small>Contrato técnico de interoperabilidad con el ecosistema</small>
-            </div>
-          </a>
         </div>
 
         <div class="speaking-save-notice" id="speaking-save-notice">

@@ -8,3 +8,5 @@ data/*.db-shm
 
 library/
 data/bundles/
+
+data/ocr_sources/

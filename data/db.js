@@ -100,7 +100,8 @@ function initDatabase() {
       sub_pieces_json TEXT NOT NULL,
       out_of_scope TEXT NOT NULL,
       vocab_set_id TEXT NOT NULL,
-      target_vocab_json TEXT NOT NULL
+      target_vocab_json TEXT NOT NULL,
+      vocab_rules_json TEXT DEFAULT '[]'
     );
 
     -- Tabla de Progreso Curricular Individual por Estudiante
@@ -165,6 +166,13 @@ function initDatabase() {
     }
     if (!lessonCols.some(c => c.name === 'drive_web_link')) {
       db.exec("ALTER TABLE lessons ADD COLUMN drive_web_link TEXT");
+    }
+  } catch (e) {}
+
+  try {
+    const milestoneCols = db.prepare("PRAGMA table_info(curriculum_milestones)").all();
+    if (!milestoneCols.some(c => c.name === 'vocab_rules_json')) {
+      db.exec("ALTER TABLE curriculum_milestones ADD COLUMN vocab_rules_json TEXT DEFAULT '[]'");
     }
   } catch (e) {}
 

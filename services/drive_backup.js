@@ -27,6 +27,12 @@ function buildLibraryFilename(milestoneId, lessonTitle) {
   return `${code}_${title}.html`;
 }
 
+function buildHomeworkLibraryFilename(milestoneId, lessonTitle) {
+  const code = sanitizeFilenamePart(milestoneId || 'ELT', 'ELT');
+  const title = sanitizeFilenamePart(lessonTitle || 'Lesson', 'Lesson').slice(0, 70);
+  return `${code}_${title}_homework.html`;
+}
+
 /**
  * Asegura la existencia de las carpetas locales library/general_english/60min y 90min.
  */
@@ -43,7 +49,7 @@ function ensureLocalLibraryFolders() {
  * library/general_english/60min/<CODIGO>_<TITULO>.html  o  .../90min/<CODIGO>_<TITULO>.html
  * Conserva el HTML original byte-a-byte (incluyendo todas las URLs https://... intactas).
  */
-function saveGeneralEnglishLocalBackup({ milestoneId, lessonTitle, duration, presentationPath }) {
+function saveGeneralEnglishLocalBackup({ milestoneId, lessonTitle, duration, presentationPath, homeworkPath = null }) {
   ensureLocalLibraryFolders();
   const durationFolder = Number(duration) === 90 ? '90min' : '60min';
   const filename = buildLibraryFilename(milestoneId, lessonTitle);
@@ -54,12 +60,29 @@ function saveGeneralEnglishLocalBackup({ milestoneId, lessonTitle, duration, pre
   const rawHtml = fs.readFileSync(presentationPath, 'utf-8');
   fs.writeFileSync(absolutePath, rawHtml, 'utf-8');
 
+  let homework = null;
+  if (homeworkPath && fs.existsSync(homeworkPath)) {
+    const hwFilename = buildHomeworkLibraryFilename(milestoneId, lessonTitle);
+    const hwAbsolutePath = path.join(targetDir, hwFilename);
+    const hwRelativePath = path.posix.join('library', 'general_english', durationFolder, hwFilename);
+    const rawHwHtml = fs.readFileSync(homeworkPath, 'utf-8');
+    fs.writeFileSync(hwAbsolutePath, rawHwHtml, 'utf-8');
+    homework = {
+      saved: true,
+      filename: hwFilename,
+      durationFolder,
+      absolutePath: hwAbsolutePath,
+      relativePath: hwRelativePath
+    };
+  }
+
   return {
     saved: true,
     filename,
     durationFolder,
     absolutePath,
-    relativePath
+    relativePath,
+    homework
   };
 }
 
@@ -319,12 +342,13 @@ async function syncGeneralEnglishToDrive({ filename, durationFolder, absolutePat
 /**
  * Orquestador dual (Local + Google Drive) para lecciones de General English (lesson_focus === 'general').
  */
-async function backupGeneralEnglishLesson({ milestoneId, lessonTitle, duration, presentationPath }) {
+async function backupGeneralEnglishLesson({ milestoneId, lessonTitle, duration, presentationPath, homeworkPath = null }) {
   const local = saveGeneralEnglishLocalBackup({
     milestoneId,
     lessonTitle,
     duration,
-    presentationPath
+    presentationPath,
+    homeworkPath
   });
 
   const drive = await syncGeneralEnglishToDrive({
@@ -333,13 +357,23 @@ async function backupGeneralEnglishLesson({ milestoneId, lessonTitle, duration, 
     absolutePath: local.absolutePath
   });
 
-  return { local, drive };
+  let homeworkDrive = null;
+  if (local.homework && local.homework.saved) {
+    homeworkDrive = await syncGeneralEnglishToDrive({
+      filename: local.homework.filename,
+      durationFolder: local.homework.durationFolder,
+      absolutePath: local.homework.absolutePath
+    });
+  }
+
+  return { local, drive, homeworkDrive };
 }
 
 module.exports = {
   localLibraryRoot,
   ensureLocalLibraryFolders,
   buildLibraryFilename,
+  buildHomeworkLibraryFilename,
   saveGeneralEnglishLocalBackup,
   syncGeneralEnglishToDrive,
   backupGeneralEnglishLesson

@@ -163,8 +163,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function init() {
     setupEventListeners();
+    await loadCurriculumMeta();
     await loadExistingLessons();
     await loadStudents();
+  }
+
+  async function loadCurriculumMeta() {
+    try {
+      const res = await fetch('/api/curriculum');
+      if (!res.ok) return;
+      const data = await res.json();
+      const counts = data.counts || {};
+      state.curriculumCounts = counts;
+      if (formStudentLevelEl) {
+        Array.from(formStudentLevelEl.options).forEach(opt => {
+          const book = opt.dataset.book;
+          const baseLabel = opt.dataset.baseLabel || opt.textContent;
+          if (book && typeof counts[book] === 'number' && counts[book] > 0) {
+            opt.textContent = baseLabel.replace(/\)$/, ` • ${counts[book]} hitos)`);
+          } else {
+            opt.textContent = baseLabel;
+          }
+        });
+      }
+    } catch (err) {
+      console.warn('No se pudo cargar conteo dinámico del currículo:', err);
+    }
   }
 
   async function loadExistingLessons() {
@@ -217,7 +241,9 @@ document.addEventListener('DOMContentLoaded', () => {
       state.curriculumProgress = await res.json();
 
       // Activar automáticamente la píldora del libro correspondiente al nivel del estudiante
-      const autoBookFilter = state.curriculumProgress.recommended_book || 'all';
+      const rawAutoBook = state.curriculumProgress.recommended_book || 'all';
+      const hasMatchingPill = Boolean(document.querySelector(`.filter-pill[data-filter="${rawAutoBook}"]`));
+      const autoBookFilter = hasMatchingPill ? rawAutoBook : 'all';
       state.activeFilter = autoBookFilter;
       document.querySelectorAll('.filter-pill').forEach(pill => {
         pill.classList.toggle('active', pill.dataset.filter === autoBookFilter);
@@ -545,13 +571,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function formatLevelBadge(level) {
     const norm = String(level || '').trim().toUpperCase();
-    if (norm === 'A1') return 'A1 · INT0';
-    if (norm === 'A2' || norm === 'A1-A2') return 'A2 · INT1';
-    if (norm === 'B1' || norm === 'A2-B1') return 'B1 · INT2';
-    if (norm === 'B1+') return 'B1+ · INT3';
-    if (norm === 'B2' || norm === 'B1-B2') return 'B2 · PSG1';
-    if (norm === 'C1' || norm === 'B2-C1' || norm === 'C1-C2') return 'C1 · PSG2';
-    return 'B1 · INT2';
+    if (norm === 'A0' || norm === 'A0-A1' || norm === 'STARTER' || norm === 'F2F_STR') return 'A0–A1 · F2F_STR';
+    if (norm === 'A1' || norm === 'F2F_ELEM') return 'A1 · F2F_ELEM';
+    if (norm === 'A2' || norm === 'A1-A2' || norm === 'A2+' || norm === 'F2F_PRE') return 'A2 · F2F_PRE';
+    if (norm === 'B1' || norm === 'A2-B1' || norm === 'B1+' || norm === 'F2F_INT') return 'B1 · F2F_INT';
+    if (norm === 'B2' || norm === 'B1-B2' || norm === 'F2F_UPP') return 'B2 · F2F_UPP';
+    if (norm === 'C1' || norm === 'B2-C1' || norm === 'C1-C2' || norm === 'F2F_ADV') return 'C1 · F2F_ADV';
+    return 'B1 · F2F_INT';
   }
 
   function renderStudentsList() {
@@ -1490,7 +1516,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('success-lesson-title').textContent = lessonData.lesson_title || 'Lección aprobada';
     linkViewPresentationEl.href = result.urls.presentation;
     linkViewHomeworkEl.href = result.urls.homework;
-    linkViewMetadataEl.href = result.urls.metadata;
+    if (linkViewMetadataEl) linkViewMetadataEl.href = result.urls.metadata;
 
     const safePrefix = (lessonData.milestone_id || 'lesson').replace(/[^a-zA-Z0-9_-]/g, '_');
     if (linkDownloadPresentationEl) {
@@ -1747,7 +1773,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function normalizeCefrOption(level) {
     const norm = String(level || '').trim().toUpperCase();
-    if (norm === 'A1') return 'A1';
+    if (norm === 'A0' || norm === 'A0-A1' || norm === 'STARTER' || norm === 'F2F_STR') return 'A0-A1';
+    if (norm === 'A1' || norm === 'F2F_ELEM') return 'A1';
     if (norm === 'A2' || norm === 'A1-A2') return 'A2';
     if (norm === 'B1' || norm === 'A2-B1') return 'B1';
     if (norm === 'B1+') return 'B1+';

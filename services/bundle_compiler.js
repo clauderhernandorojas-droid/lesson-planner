@@ -2249,7 +2249,7 @@ function generatePresentationHtml(data) {
         .trim()
         .toLowerCase()
         .replace(/[“”"'.,!?;:]/g, '')
-        .replace(/\s+/g, ' ');
+        .replace(/\\s+/g, ' ');
     }
 
     document.querySelectorAll('.btn-check-inline').forEach(btn => {
@@ -2406,14 +2406,104 @@ function generatePresentationHtml(data) {
 function generateHomeworkHtml(data) {
   const sum = data.summary || {};
   const sDiscovery = data.stage1_discovery || {};
-  const hwExercises = (data.homework_exercises || []).slice(0, 6);
+  const hwVocab = Array.isArray(data.homework_vocab_exercises) ? data.homework_vocab_exercises : [];
+  const hwGrammar = Array.isArray(data.homework_grammar_exercises) ? data.homework_grammar_exercises : [];
+  const hasSplitHw = hwVocab.length > 0 || hwGrammar.length > 0;
+  const legacyHwExercises = Array.isArray(data.homework_exercises) ? data.homework_exercises : [];
   const oralPrompts = data.oral_prompts || [];
   const toolkit = (data.stage2_context_toolkit?.speaking_toolkit && data.stage2_context_toolkit.speaking_toolkit.length)
     ? data.stage2_context_toolkit.speaking_toolkit
     : (sum.vocabulary_list || []);
-  const groupedToolkit = groupToolkit(toolkit.slice(0, 8));
+  const groupedToolkit = groupToolkit(toolkit);
+  const vocabRules = Array.isArray(data.vocab_rules) ? data.vocab_rules : [];
   const resolvedMilestoneCode = String(data.milestone_id || 'ELT').trim();
   const durationLabel = `${Number(data.duration) === 90 ? 90 : 60} min`;
+
+  const renderHwItem = (ex, globalIdx, displayNum) => {
+    const itemType = resolveItemType(ex);
+    const typeLabel = itemType === 'fix_sentence' ? 'Fix the Sentence' : (itemType === 'fill_gap' ? 'Fill the Gap' : 'Multiple Choice');
+    const shuffledOptions = shuffleArray(ex.options || []);
+    const shuffledBank = shuffleArray((ex.word_bank && ex.word_bank.length) ? ex.word_bank : (ex.options || []));
+
+    return `
+      <div class="quiz-item" data-id="${globalIdx}" data-type="${itemType}" data-correct="${escape(ex.correct_answer)}" data-explanation="${escape(ex.explanation || '')}">
+        <div class="quiz-header-row">
+          <span style="font-size: 0.8rem; font-weight: 700; color: #93c5fd;">Item ${displayNum}</span>
+          <span class="type-badge">${typeLabel}</span>
+        </div>
+        <div class="quiz-prompt">${escape(ex.prompt)}</div>
+
+        ${itemType === 'multiple_choice' ? `
+          <div class="quiz-options">
+            ${shuffledOptions.map(opt => `
+              <label class="quiz-label">
+                <input type="radio" name="q_${globalIdx}" value="${escape(opt)}">
+                <span>${escape(opt)}</span>
+              </label>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        ${itemType === 'fill_gap' ? `
+          ${shuffledBank.length ? `
+            <div class="word-bank">
+              ${shuffledBank.map(w => `
+                <button type="button" class="bank-chip" data-hw-target="hw_input_${globalIdx}" data-insert-text="${escape(w)}">${escape(w)}</button>
+              `).join('')}
+            </div>
+          ` : ''}
+          <input type="text" class="hw-text-input" id="hw_input_${globalIdx}" placeholder="Type or click a form from the bank...">
+        ` : ''}
+
+        ${itemType === 'fix_sentence' ? `
+          ${ex.buggy_sentence ? `<div class="buggy-box">✏️ <strong>Fix this sentence:</strong> "${escape(ex.buggy_sentence)}"</div>` : ''}
+          <input type="text" class="hw-text-input" id="hw_input_${globalIdx}" value="${escape(ex.buggy_sentence || '')}" placeholder="Edit the sentence to fix the mistake...">
+        ` : ''}
+
+        <div class="feedback-note" id="feedback_${globalIdx}"></div>
+      </div>
+    `;
+  };
+
+  let runningIdx = 0;
+  const hwFormItemsHtml = hasSplitHw
+    ? `
+      ${hwVocab.length ? `
+        <div class="hw-part-block">
+          <div class="hw-part-header part-a">🧩 Part A — Vocabulary &amp; Lexical Patterns (${hwVocab.length} items)</div>
+          ${hwVocab.map((ex, i) => renderHwItem(ex, runningIdx++, i + 1)).join('')}
+        </div>
+      ` : ''}
+      ${hwGrammar.length ? `
+        <div class="hw-part-block">
+          <div class="hw-part-header part-b">⚙️ Part B — Grammar &amp; Core Structure Mastery (${hwGrammar.length} items)</div>
+          ${hwGrammar.map((ex, i) => renderHwItem(ex, runningIdx++, i + 1)).join('')}
+        </div>
+      ` : ''}
+    `
+    : legacyHwExercises.map((ex, i) => renderHwItem(ex, runningIdx++, i + 1)).join('');
+
+  const vocabRulesHtml = vocabRules.length
+    ? `
+      <div class="vocab-rules-wrap">
+        ${vocabRules.map(rule => `
+          <div class="vocab-rule-card">
+            <div class="vocab-rule-title">📌 ${escape(rule.title || 'Usage & Lexical Patterns')}</div>
+            ${Array.isArray(rule.categories) && rule.categories.length ? `
+              <ul class="vocab-rule-list">
+                ${rule.categories.map(cat => `<li>${escape(cat)}</li>`).join('')}
+              </ul>
+            ` : ''}
+            ${Array.isArray(rule.tips) && rule.tips.length ? `
+              <div class="vocab-rule-tips">
+                ${rule.tips.map(tip => `<div class="vocab-rule-tip">💡 ${escape(tip)}</div>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `
+    : '';
 
   const unlocks = sum.what_unlocks_this || sDiscovery.what_unlocks_this || {
     triggers: 'Use when you need this exact nuance in everyday or workplace speech.',
@@ -2468,6 +2558,16 @@ function generateHomeworkHtml(data) {
 
     .toolkit-group { margin-top: 1.15rem; }
     .toolkit-group-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #93c5fd; margin-bottom: 0.65rem; }
+    .vocab-rules-wrap { display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1.35rem; }
+    .vocab-rule-card { background: rgba(15, 23, 42, 0.82); border: 1px solid rgba(59, 130, 246, 0.35); border-left: 4px solid #38bdf8; border-radius: 10px; padding: 1rem 1.2rem; }
+    .vocab-rule-title { font-size: 0.94rem; font-weight: 700; color: #7dd3fc; margin-bottom: 0.45rem; }
+    .vocab-rule-list { padding-left: 1.25rem; color: #e2e8f0; font-size: 0.9rem; line-height: 1.55; margin-bottom: 0.5rem; }
+    .vocab-rule-tips { display: flex; flex-direction: column; gap: 0.35rem; border-top: 1px dashed rgba(148, 163, 184, 0.25); padding-top: 0.5rem; margin-top: 0.35rem; }
+    .vocab-rule-tip { font-size: 0.86rem; color: #fde68a; line-height: 1.45; }
+    .hw-part-block { margin-bottom: 1.65rem; }
+    .hw-part-header { font-size: 1rem; font-weight: 800; padding: 0.65rem 1rem; border-radius: 9px; margin-bottom: 1rem; letter-spacing: 0.01em; }
+    .hw-part-header.part-a { background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.38); color: #6ee7b7; }
+    .hw-part-header.part-b { background: rgba(99, 102, 241, 0.16); border: 1px solid rgba(129, 140, 248, 0.42); color: #c7d2fe; }
     .vocab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 1rem; }
     .vocab-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.38rem; }
     .vocab-term { font-size: 1.04rem; font-weight: 700; color: #bfdbfe; }
@@ -2552,6 +2652,7 @@ function generateHomeworkHtml(data) {
       <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 0.75rem;">
         High-value expressions grouped by function so you can reuse them naturally:
       </p>
+      ${vocabRulesHtml}
       ${groupedToolkit.map(([groupName, items]) => `
         <div class="toolkit-group">
           <div class="toolkit-group-title">${escape(groupName)}</div>
@@ -2575,51 +2676,7 @@ function generateHomeworkHtml(data) {
       </p>
 
       <form id="hw-form">
-        ${hwExercises.map((ex, idx) => {
-          const itemType = resolveItemType(ex);
-          const typeLabel = itemType === 'fix_sentence' ? 'Fix the Sentence' : (itemType === 'fill_gap' ? 'Fill the Gap' : 'Multiple Choice');
-          const shuffledOptions = shuffleArray(ex.options || []);
-          const shuffledBank = shuffleArray((ex.word_bank && ex.word_bank.length) ? ex.word_bank : (ex.options || []));
-
-          return `
-          <div class="quiz-item" data-id="${idx}" data-type="${itemType}" data-correct="${escape(ex.correct_answer)}" data-explanation="${escape(ex.explanation || '')}">
-            <div class="quiz-header-row">
-              <span style="font-size: 0.8rem; font-weight: 700; color: #93c5fd;">Item ${idx + 1}</span>
-              <span class="type-badge">${typeLabel}</span>
-            </div>
-            <div class="quiz-prompt">${escape(ex.prompt)}</div>
-
-            ${itemType === 'multiple_choice' ? `
-              <div class="quiz-options">
-                ${shuffledOptions.map(opt => `
-                  <label class="quiz-label">
-                    <input type="radio" name="q_${idx}" value="${escape(opt)}">
-                    <span>${escape(opt)}</span>
-                  </label>
-                `).join('')}
-              </div>
-            ` : ''}
-
-            ${itemType === 'fill_gap' ? `
-              ${shuffledBank.length ? `
-                <div class="word-bank">
-                  ${shuffledBank.map(w => `
-                    <button type="button" class="bank-chip" data-hw-target="hw_input_${idx}" data-insert-text="${escape(w)}">${escape(w)}</button>
-                  `).join('')}
-                </div>
-              ` : ''}
-              <input type="text" class="hw-text-input" id="hw_input_${idx}" placeholder="Type or click a form from the bank...">
-            ` : ''}
-
-            ${itemType === 'fix_sentence' ? `
-              ${ex.buggy_sentence ? `<div class="buggy-box">✏️ <strong>Fix this sentence:</strong> "${escape(ex.buggy_sentence)}"</div>` : ''}
-              <input type="text" class="hw-text-input" id="hw_input_${idx}" value="${escape(ex.buggy_sentence || '')}" placeholder="Edit the sentence to fix the mistake...">
-            ` : ''}
-
-            <div class="feedback-note" id="feedback_${idx}"></div>
-          </div>
-        `;
-        }).join('')}
+        ${hwFormItemsHtml}
 
         <button type="button" class="btn-check-all" id="btn-grade">Check My Answers</button>
       </form>
@@ -2661,7 +2718,7 @@ function generateHomeworkHtml(data) {
         .trim()
         .toLowerCase()
         .replace(/[“”"'.,!?;:]/g, '')
-        .replace(/\s+/g, ' ');
+        .replace(/\\s+/g, ' ');
     }
 
     document.getElementById('btn-grade').addEventListener('click', () => {

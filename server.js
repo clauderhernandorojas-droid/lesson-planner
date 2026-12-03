@@ -5,7 +5,12 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const { initDatabase, getDatabase } = require('./data/db');
-const { seedCurriculum111 } = require('./scripts/seed_curriculum_111');
+const { seedCurriculumF2FAdv } = require('./scripts/seed_curriculum_f2f_adv');
+const { seedCurriculumF2FUpp } = require('./scripts/seed_curriculum_f2f_upp');
+const { seedCurriculumF2FInt } = require('./scripts/seed_curriculum_f2f_int');
+const { seedCurriculumF2FPre } = require('./scripts/seed_curriculum_f2f_pre');
+const { seedCurriculumF2FElem } = require('./scripts/seed_curriculum_f2f_elem');
+const { seedCurriculumF2FStr } = require('./scripts/seed_curriculum_f2f_str');
 const { generateLessonWithAI } = require('./services/ai_generator');
 const { compileLessonBundle } = require('./services/bundle_compiler');
 const { backupGeneralEnglishLesson, ensureLocalLibraryFolders } = require('./services/drive_backup');
@@ -19,8 +24,13 @@ ensureLocalLibraryFolders();
 try {
   const countRow = initDb.prepare('SELECT COUNT(*) as cnt FROM curriculum_milestones').get();
   if (!countRow || countRow.cnt === 0) {
-    const seeded = seedCurriculum111(initDb);
-    console.log(`[Curriculum] Sembrados ${seeded.total} hitos atómicos (INT3: ${seeded.INT3}, PSG1: ${seeded.PSG1}, PSG2: ${seeded.PSG2}).`);
+    const seededAdv = seedCurriculumF2FAdv(initDb);
+    const seededUpp = seedCurriculumF2FUpp(initDb);
+    const seededInt = seedCurriculumF2FInt(initDb);
+    const seededPre = seedCurriculumF2FPre(initDb);
+    const seededElem = seedCurriculumF2FElem(initDb);
+    const seededStr = seedCurriculumF2FStr(initDb);
+    console.log(`[Curriculum] Sembrados ${seededStr.total + seededElem.total + seededPre.total + seededInt.total + seededUpp.total + seededAdv.total} hitos atómicos (F2F_STR: ${seededStr.F2F_STR}, F2F_ELEM: ${seededElem.F2F_ELEM}, F2F_PRE: ${seededPre.F2F_PRE}, F2F_INT: ${seededInt.F2F_INT}, F2F_UPP: ${seededUpp.F2F_UPP}, F2F_ADV: ${seededAdv.F2F_ADV}).`);
   }
 } catch (seedErr) {
   console.error('Error verificando/sembrando curriculum_milestones:', seedErr);
@@ -30,6 +40,12 @@ try {
 function hydrateMilestoneRow(row, status = 'pending') {
   const subPieces = JSON.parse(row.sub_pieces_json || '[]');
   const targetVocab = JSON.parse(row.target_vocab_json || '[]');
+  let vocabRules = [];
+  try {
+    vocabRules = JSON.parse(row.vocab_rules_json || '[]');
+  } catch {
+    vocabRules = [];
+  }
   return {
     milestone_id: row.milestone_id,
     book_code: row.book_code,
@@ -42,6 +58,8 @@ function hydrateMilestoneRow(row, status = 'pending') {
     out_of_scope: row.out_of_scope,
     vocab_set_id: row.vocab_set_id,
     target_vocab: targetVocab,
+    vocab_rules: vocabRules,
+    vocab_rules_json: row.vocab_rules_json || '[]',
     // Alias de compatibilidad con UI y scripts previos
     functional_cluster: row.book_code,
     communicative_function: row.communicative_goal,
@@ -58,30 +76,40 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ==========================================
-// RUTAS DE CURRÍCULO MAESTRO (111 HITOS ATÓMICOS)
+// RUTAS DE CURRÍCULO MAESTRO
 // ==========================================
 app.get('/api/curriculum', (req, res) => {
   try {
     const db = getDatabase();
     const book = req.query.book;
-    if (book && ['INT0', 'INT1', 'INT2', 'INT3', 'PSG1', 'PSG2'].includes(book.toUpperCase())) {
+    if (book && BOOK_ORDER.includes(book.toUpperCase())) {
       const code = book.toUpperCase();
       const rows = db.prepare('SELECT * FROM curriculum_milestones WHERE book_code = ? ORDER BY sequence_order ASC').all(code);
       const milestones = rows.map(r => hydrateMilestoneRow(r, 'pending'));
       return res.json({ book_code: code, count: milestones.length, milestones });
     }
 
-    const rows = db.prepare('SELECT * FROM curriculum_milestones ORDER BY sequence_order ASC').all();
-    const grouped = { INT0: [], INT1: [], INT2: [], INT3: [], PSG1: [], PSG2: [] };
+    const rows = db.prepare(`
+      SELECT * FROM curriculum_milestones
+      ORDER BY CASE book_code
+        WHEN 'F2F_STR' THEN 1 WHEN 'F2F_ELEM' THEN 2 WHEN 'F2F_PRE' THEN 3 WHEN 'F2F_INT' THEN 4 WHEN 'F2F_UPP' THEN 5 WHEN 'F2F_ADV' THEN 6
+        WHEN 'INT0' THEN 7 WHEN 'INT1' THEN 8 WHEN 'INT2' THEN 9 WHEN 'INT3' THEN 10 WHEN 'PSG1' THEN 11 WHEN 'PSG2' THEN 12 ELSE 13
+      END, sequence_order ASC
+    `).all();
+    const grouped = {};
     for (const r of rows) {
       const hydrated = hydrateMilestoneRow(r, 'pending');
       if (!grouped[r.book_code]) grouped[r.book_code] = [];
       grouped[r.book_code].push(hydrated);
     }
+    const counts = {};
+    for (const [code, list] of Object.entries(grouped)) {
+      counts[code] = list.length;
+    }
 
     res.json({
       totalMilestones: rows.length,
-      counts: { INT0: grouped.INT0.length, INT1: grouped.INT1.length, INT2: grouped.INT2.length, INT3: grouped.INT3.length, PSG1: grouped.PSG1.length, PSG2: grouped.PSG2.length },
+      counts,
       curriculum: grouped
     });
   } catch (error) {
@@ -340,17 +368,38 @@ app.post('/api/students/:id/milestone-status', (req, res) => {
   }
 });
 
-const BOOK_ORDER = ['INT0', 'INT1', 'INT2', 'INT3', 'PSG1', 'PSG2'];
+const BOOK_ORDER = ['F2F_STR', 'F2F_ELEM', 'F2F_PRE', 'F2F_INT', 'F2F_UPP', 'F2F_ADV', 'INT0', 'INT1', 'INT2', 'INT3', 'PSG1', 'PSG2'];
 
-function mapCefrToBook(level) {
+function mapCefrToBook(level, availableBooks = null) {
   const norm = String(level || '').trim().toUpperCase();
-  if (norm === 'A1') return 'INT0';
-  if (norm === 'A2' || norm === 'A1-A2') return 'INT1';
-  if (norm === 'B1' || norm === 'A2-B1') return 'INT2';
-  if (norm === 'B1+') return 'INT3';
-  if (norm === 'B2' || norm === 'B1-B2') return 'PSG1';
-  if (norm === 'C1' || norm === 'B2-C1' || norm === 'C1-C2') return 'PSG2';
-  return 'INT2';
+  let mapped = 'F2F_STR';
+  if (norm === 'F2F_STR' || norm === 'A0' || norm === 'A0-A1' || norm === 'STARTER') mapped = 'F2F_STR';
+  else if (norm === 'F2F_ELEM') mapped = 'F2F_ELEM';
+  else if (norm === 'F2F_PRE') mapped = 'F2F_PRE';
+  else if (norm === 'F2F_INT') mapped = 'F2F_INT';
+  else if (norm === 'F2F_UPP') mapped = 'F2F_UPP';
+  else if (norm === 'F2F_ADV') mapped = 'F2F_ADV';
+  else if (norm === 'A1') {
+    mapped = (availableBooks && availableBooks.has('F2F_ELEM')) ? 'F2F_ELEM' : 'INT0';
+  }
+  else if (norm === 'A2' || norm === 'A1-A2' || norm === 'A2+') {
+    mapped = (availableBooks && availableBooks.has('F2F_PRE')) ? 'F2F_PRE' : 'INT1';
+  }
+  else if (norm === 'B1' || norm === 'A2-B1' || norm === 'B1+') {
+    mapped = (availableBooks && availableBooks.has('F2F_INT')) ? 'F2F_INT' : (norm === 'B1+' ? 'INT3' : 'INT2');
+  }
+  else if (norm === 'B2' || norm === 'B1-B2') {
+    mapped = (availableBooks && availableBooks.has('F2F_UPP')) ? 'F2F_UPP' : 'PSG1';
+  }
+  else if (norm === 'C1' || norm === 'B2-C1' || norm === 'C1-C2') {
+    mapped = (availableBooks && availableBooks.has('F2F_ADV')) ? 'F2F_ADV' : 'PSG2';
+  }
+
+  if (availableBooks && availableBooks.size > 0 && !availableBooks.has(mapped)) {
+    const orderedMatch = BOOK_ORDER.find(code => availableBooks.has(code));
+    return orderedMatch || Array.from(availableBooks)[0];
+  }
+  return mapped;
 }
 
 app.get('/api/students/:id/curriculum-progress', (req, res) => {
@@ -363,7 +412,9 @@ app.get('/api/students/:id/curriculum-progress', (req, res) => {
 
     const studentKey = String(student.id);
     const requestedBook = (req.query.book || '').toUpperCase();
-    const recommendedBook = mapCefrToBook(student.target_cefr_level);
+    const availableBookRows = db.prepare('SELECT book_code FROM curriculum_milestones GROUP BY book_code ORDER BY MIN(sequence_order) ASC').all();
+    const availableBooks = new Set(availableBookRows.map(r => r.book_code));
+    const recommendedBook = mapCefrToBook(student.target_cefr_level, availableBooks);
 
     // Asegurar cola inicializada en student_curriculum_progress sin alterar curriculum_milestones
     db.prepare(`
@@ -382,18 +433,19 @@ app.get('/api/students/:id/curriculum-progress', (req, res) => {
       sql += ' WHERE m.book_code = ?';
       params.push(requestedBook);
     }
-    sql += ' ORDER BY m.sequence_order ASC';
+    sql += ` ORDER BY CASE m.book_code
+      WHEN 'F2F_STR' THEN 1 WHEN 'F2F_ELEM' THEN 2 WHEN 'F2F_PRE' THEN 3 WHEN 'F2F_INT' THEN 4 WHEN 'F2F_UPP' THEN 5 WHEN 'F2F_ADV' THEN 6
+      WHEN 'INT0' THEN 7 WHEN 'INT1' THEN 8 WHEN 'INT2' THEN 9 WHEN 'INT3' THEN 10 WHEN 'PSG1' THEN 11 WHEN 'PSG2' THEN 12 ELSE 13
+    END, m.sequence_order ASC`;
 
     const rows = db.prepare(sql).all(...params);
     const pendingMilestones = [];
     const completedMilestones = [];
-    const bookTotals = { INT0: 0, INT1: 0, INT2: 0, INT3: 0, PSG1: 0, PSG2: 0 };
+    const bookTotals = {};
     let completedCount = 0;
 
     for (const r of rows) {
-      if (bookTotals[r.book_code] !== undefined) {
-        bookTotals[r.book_code]++;
-      }
+      bookTotals[r.book_code] = (bookTotals[r.book_code] || 0) + 1;
       if (r.progress_status === 'completed') {
         completedCount++;
         completedMilestones.push(hydrateMilestoneRow(r, 'completed'));
@@ -600,12 +652,14 @@ app.post('/api/lessons/approve', async (req, res) => {
         milestoneId: lessonData.milestone_id || 'ELT',
         lessonTitle: lessonData.lesson_title || 'Lesson',
         duration: lessonData.duration || 60,
-        presentationPath: bundleResult.presentation_path
+        presentationPath: bundleResult.presentation_path,
+        homeworkPath: bundleResult.homework_path
       });
       backupResult = {
         enabled: true,
         local: dual.local,
-        drive: dual.drive
+        drive: dual.drive,
+        homeworkDrive: dual.homeworkDrive
       };
     }
 
@@ -740,11 +794,14 @@ function scanDiskLibraryLessons() {
     const folder = `${dur}min`;
     const fullDir = path.join(baseDir, folder);
     if (!fs.existsSync(fullDir)) continue;
-    const files = fs.readdirSync(fullDir).filter(f => f.toLowerCase().endsWith('.html'));
+    const files = fs.readdirSync(fullDir).filter(f => {
+      const lower = f.toLowerCase();
+      return lower.endsWith('.html') && !lower.endsWith('_homework.html');
+    });
     for (const file of files) {
       const fullPath = path.join(fullDir, file);
       const stat = fs.statSync(fullPath);
-      const codeMatch = file.match(/^((?:INT[0-3]|PSG[1-2])-U\d{2}[AB]-\d+)_(.+)\.html$/i);
+      const codeMatch = file.match(/^((?:INT[0-3]|PSG[1-2]|F2F_STR|F2F_ELEM|F2F_PRE|F2F_INT|F2F_UPP|F2F_ADV)-U\d{2}[A-D]-\d+)_(.+)\.html$/i);
       const milestoneId = codeMatch ? codeMatch[1].toUpperCase() : 'ON-DEMAND';
       const titleFromFile = (codeMatch ? codeMatch[2] : file.replace(/\.html$/i, '')).replace(/_/g, ' ').trim();
       const relPath = path.posix.join('library', 'general_english', folder, file);
