@@ -67,7 +67,7 @@ async function generateLessonWithAI({
   const isDialogueFormat = ['short dialogue', 'everyday scene', 'realistic role exchange'].includes(chosenFormat);
 
   // Dimensionamiento explícito según 60 min vs 90 min
-  const practiceCount = is90 ? 10 : 6;
+  const practiceCount = 12; // 3 escalones × 4 ítems (2 core + 2 optional por escalón)
   const toolkitCheckCount = is90 ? 5 : 4;
   const guidedTurnsCount = is90 ? 6 : 4;
   const openTalkCount = is90 ? 4 : 3;
@@ -77,13 +77,13 @@ async function generateLessonWithAI({
     ? `90-MINUTE SESSION:
        - Keep the EXACT SAME core_focus, out_of_scope, and closed new_target_vocab pack (do NOT add extra grammar topics).
        - Stage 1 Context: richer detail (130-170 words or 8-10 dialogue turns) + Speaking Toolkit + ${toolkitCheckCount} Quick Toolkit Check items.
-       - Stage 3 Controlled Practice: EXACTLY ${practiceCount} mixed items (4 multiple_choice, 3 fill_gap, 3 fix_sentence).
+       - Stage 3 Controlled Practice: EXACTLY 12 tiered core_focus items (3 tiers × 4 items: 2 core + 2 optional per tier).
        - Stage 4 Guided Turns: EXACTLY 6 turns (2 mini-scenarios: 3 turns in Scenario 1, 3 turns in Scenario 2) using Sentence Frames + Personal Choice with NO mandatory toolkit chips per turn ("suggested_toolkit": [] on every turn; Turns 1-5: 2 natural sentence starters; Turn 6 final bridge turn: NO full sentence starters, just a brief natural cue bridging to Open Talk).
        - Stage 5 Open Talk: broader (${openTalkCount} triggers including contrast, debate/stance, or practical application).`
     : `60-MINUTE SESSION:
        - Keep the EXACT SAME core_focus, out_of_scope, and closed new_target_vocab pack.
        - Stage 1 Context: brief & agile (90-120 words or 6-8 dialogue turns) + Speaking Toolkit + ${toolkitCheckCount} Quick Toolkit Check items.
-       - Stage 3 Controlled Practice: compact, EXACTLY ${practiceCount} mixed items (2 multiple_choice, 2 fill_gap, 2 fix_sentence).
+       - Stage 3 Controlled Practice: EXACTLY 12 tiered core_focus items (3 tiers × 4 items: 2 core + 2 optional per tier; 6 core shown by default + 6 optional toggleable).
        - Stage 4 Guided Turns: EXACTLY 4 turns using Sentence Frames + Personal Choice with NO mandatory toolkit chips per turn ("suggested_toolkit": [] on every turn; Turns 1-3: 2 natural sentence starters; Turn 4 final bridge turn: NO full sentence starters, just a brief natural cue bridging to Open Talk).
        - Stage 5 Open Talk: direct (${openTalkCount} real-life conversation triggers).`;
 
@@ -104,7 +104,7 @@ MANDATORY PEDAGOGICAL RULES:
 1. CEFR LEXICAL GRADING (OXFORD 3000/5000) & PLAIN ENGLISH:
    - ALL student-facing content MUST be 100% English. NEVER alter "new_target_vocab", but grade ALL surrounding language (reading/dialogue, prompts, meanings, explanations, tips, teacher_cue, sentence_frames, sample_response) strictly to CEFR ${level}:
      * A0-A2: basic concrete A1-A2 Oxford 3000 words, short sentences, zero idioms or abstract nouns.
-     * A2+-B1+: high-frequency A1-B1 Oxford 3000 words; avoid B2-C1 idioms or abstract phrasing (e.g. no "career path", "suits your personality").
+     * A2+-B1+: high-frequency A1-B1 Oxford 3000 words; avoid B2-C1 idioms or abstract/technical phrasing (e.g. no "career path", "work setup", "suits your personality").
      * B2-C1: level-appropriate Oxford 3000/5000 range, keeping explanations clear and natural.
    - Plain English: write short definitions and explanations using simpler words than the target item; ZERO academic/linguistic jargon or grammar metalanguage on student slides.
 ${focusRuleText}
@@ -116,17 +116,20 @@ ${focusRuleText}
    - LEXICAL PATTERNS & USAGE RULES: When "LEXICAL PATTERNS & USAGE RULES (FROM BOOK)" is non-empty, group "speaking_toolkit" by those categories, surface key TIP warnings in "what_unlocks_this", distribute "toolkit_check" evenly across distinct categories, and keep isolated vocab drills ONLY in Stage 1 ("toolkit_check") and "homework_vocab_exercises" (NEVER in Stage 3 or Stage 4).
    - NEVER list "known_vocab_pool" items as new vocabulary in the Speaking Toolkit.
 5. EXACT 5-STAGE FLOW:
-   - Stage 1: Initial Context (reading or turn-by-turn "dialogue_turns" array of {speaker, text}) + Speaking Toolkit + Quick Toolkit Check.
+   - Stage 1: Initial Context (reading or turn-by-turn "dialogue_turns" array of {speaker, text}; wrap ONLY exact "new_target_vocab" expressions in **double asterisks**) + Speaking Toolkit + Quick Toolkit Check.
    - Stage 2: Inductive Guided Discovery in 3 compact steps adapted to "core_focus":
      1) Mini-situation + visible contrast: a 1-2 line everyday "mini_situation" plus 2-3 clear contrast/example cards ("contrasted_pairs" with adaptive labels — two contrasted structures, form/use in context, or a functional micro-exchange — bolding what changes or what info is missing).
      2) Stepped inductive questions ("observation_questions"): 2-3 short, progressive plain-English questions citing exact words from Step 1 so the learner deduces the pattern without heavy metalanguage.
      3) Visual mini-summary (hidden until revealed): brief plain-English "how_it_works", visual "pattern_diagram", "what_unlocks_this" (triggers / golden_rule / watch_out), and 1-line "rule_formula".
-   - Stage 3: Controlled Practice (${practiceCount} mixed items: multiple_choice, fill_gap with word_bank, fix_sentence with buggy_sentence). 100% of items MUST practice "core_focus" & "sub_pieces" (weaving "new_target_vocab" naturally; no isolated vocab drills, no absurd distractors).
+   - Stage 3: Controlled Practice (EXACTLY 12 items, 100% "core_focus" & "sub_pieces" — ZERO isolated vocab or preposition-only drills; weave "new_target_vocab" naturally into carrier sentences). Organize into 3 progressive tiers of 4 items each (first 2 "tier_role": "core", next 2 "tier_role": "optional"):
+     * Tier 1 ("tier": 1, "multiple_choice"): recognize & choose the correct "core_focus" form (no absurd distractors).
+     * Tier 2 ("tier": 2, "fill_gap" with "word_bank"): complete the "core_focus" form/structure with support.
+     * Tier 3 ("tier": 3, "fix_sentence" with "buggy_sentence"): detect & fix a typical "core_focus" error.
    - Stage 4: Guided Turns (EXACTLY ${guidedTurnsCount} turns — Natural Conversation, NO Mandatory Chips):
      * 100% "core_focus" practice; set "suggested_toolkit": [] on EVERY turn (toolkit is shown once above Stage 4 as free optional reference).
      * ZERO grammar metalanguage in "teacher_cue" (sound like a real teacher chatting naturally).
      * If "core_focus" involves asking questions, AT LEAST HALF of the turns (${is90 ? '3+ of 6' : '2+ of 4'}) MUST invite the student to ask REAL questions to the teacher with direct question "sentence_frames" (e.g. "Who in your family works...?", "Where do your friends...?") and real questions in "sample_response" (no guessing fictional facts). On personal-answer turns, use the student's real life (family, friends, routine, city) without artificial chained clauses.
-     * Turns 1 to ${guidedTurnsCount - 1}: natural "teacher_cue", 2 "sentence_frames", "suggested_toolkit": []. Final Turn (${guidedTurnsCount}): "is_bridge_turn": true, "sentence_frames": [], "suggested_toolkit": [], and a brief natural cue in "bridge_cue". Include a 1-2 sentence "sample_response" per turn.
+     * Turns 1 to ${guidedTurnsCount - 1}: natural "teacher_cue", 2 "sentence_frames", "suggested_toolkit": []. Final Turn (${guidedTurnsCount}): "is_bridge_turn": true, "sentence_frames": [], "suggested_toolkit": [], and a brief natural cue in "bridge_cue". Each turn's "sample_response" (1-2 natural sentences) MUST directly follow one of that turn's "sentence_frames" (or the "bridge_cue" on the final turn).
    - Stage 5: Open Talk (${openTalkCount} genuine conversation questions, dilemmas, or decisions — NEVER mechanical textbook commands like "Ask your partner who..." or "Use [structure] to...") + 1-2 brief "trigger_sample_responses" per trigger + Live Speaking Checklist.
 6. ${durationSpec}
 7. STUDENT MODE: ${studentModeDesc}
@@ -241,29 +244,36 @@ EXACT JSON SCHEMA:
   },
 
   "stage2_controlled_practice": [
-    // EXACTLY ${practiceCount} mixed items: multiple_choice, fill_gap (with word_bank), fix_sentence (with buggy_sentence)
+    // EXACTLY 12 core_focus items in 3 tiers × 4 items (2 "core" + 2 "optional" per tier):
+    // Tier 1 (id 1-4): multiple_choice | Tier 2 (id 5-8): fill_gap | Tier 3 (id 9-12): fix_sentence
     {
       "id": 1,
+      "tier": 1,
+      "tier_role": "core",
       "type": "multiple_choice",
-      "prompt": "Contextual prompt with ___",
+      "prompt": "Core-focus prompt with ___",
       "options": ["Option A", "Option B", "Option C"],
       "correct_answer": "Option B",
       "explanation": "1-line plain explanation."
     },
     {
-      "id": 2,
+      "id": 5,
+      "tier": 2,
+      "tier_role": "core",
       "type": "fill_gap",
-      "prompt": "Sentence with ___",
+      "prompt": "Core-focus sentence with ___",
       "word_bank": ["Form 1", "Form 2", "Form 3"],
       "options": ["Form 1", "Form 2", "Form 3"],
       "correct_answer": "Form 1",
       "explanation": "1-line plain explanation."
     },
     {
-      "id": 3,
+      "id": 9,
+      "tier": 3,
+      "tier_role": "core",
       "type": "fix_sentence",
       "prompt": "Fix the mistake in this sentence:",
-      "buggy_sentence": "Realistic sentence with ONE milestone error.",
+      "buggy_sentence": "Realistic sentence with ONE core_focus error.",
       "correct_answer": "Clean corrected sentence.",
       "explanation": "1-line plain explanation."
     }
@@ -476,7 +486,7 @@ function normalizeLessonDraft(parsed, ctx) {
     level, targetId, bookCode, communicativeGoal, coreFocus, vocabSetId, chosenFormat
   } = ctx;
   const is90 = duration === 90;
-  const practiceCap = is90 ? 10 : 6;
+  const practiceCap = 12;
   const turnsCap = is90 ? 6 : 4;
   const toolkitCheckCap = is90 ? 5 : 4;
   const hwPartCap = is90 ? 6 : 5;
@@ -622,17 +632,32 @@ function normalizeLessonDraft(parsed, ctx) {
   parsed.stage1_discovery.rule_formula = parsed.stage1_discovery.rule_formula || coreFocus;
   parsed.stage1_discovery.key_usage_rule = parsed.stage1_discovery.key_usage_rule || parsed.stage1_discovery.what_unlocks_this.golden_rule;
 
-  // Etapa 3 (Práctica controlada mixta)
+  // Etapa 3 (Práctica controlada graduada en 3 escalones × 4 ítems: 2 core + 2 optional)
   if (Array.isArray(parsed.stage2_controlled_practice)) {
-    parsed.stage2_controlled_practice = parsed.stage2_controlled_practice.slice(0, practiceCap).map((item, idx) => {
+    const normalizedPractice = parsed.stage2_controlled_practice.slice(0, practiceCap).map((item, idx) => {
       let normType = (item.type || 'multiple_choice').toLowerCase();
       if (['choose_pattern', 'best_choice', 'choice'].includes(normType)) normType = 'multiple_choice';
       if (['fix_order', 'error_spotting', 'rephrase', 'transformation'].includes(normType) && !item.options?.length) normType = 'fix_sentence';
+      const tier = normType === 'fix_sentence' ? 3 : (normType === 'fill_gap' ? 2 : 1);
       return {
         ...item,
         id: item.id || (idx + 1),
+        tier,
+        tier_role: item.tier_role === 'optional' ? 'optional' : 'core',
         type: normType,
         word_bank: Array.isArray(item.word_bank) && item.word_bank.length ? item.word_bank : (item.options || [])
+      };
+    });
+    // Ordenar por escalón (1 -> 2 -> 3) y garantizar 2 "core" + resto "optional" en cada escalón
+    normalizedPractice.sort((a, b) => a.tier - b.tier);
+    const tierCounts = { 1: 0, 2: 0, 3: 0 };
+    parsed.stage2_controlled_practice = normalizedPractice.map((item, idx) => {
+      tierCounts[item.tier] = (tierCounts[item.tier] || 0) + 1;
+      const role = tierCounts[item.tier] <= 2 ? 'core' : 'optional';
+      return {
+        ...item,
+        id: idx + 1,
+        tier_role: role
       };
     });
   } else {
