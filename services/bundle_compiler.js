@@ -451,6 +451,7 @@ function renderPatternDiagram(diagramSteps) {
         <div class="diagram-node">
           <span class="diagram-step-label">${escape(st.label || `Step ${idx + 1}`)}</span>
           <span class="diagram-step-text">${escape(st.text || '')}</span>
+          ${st.example ? `<span class="diagram-step-example">${formatHighlight(st.example)}</span>` : ''}
         </div>
         ${idx < steps.length - 1 ? `
           <span class="diagram-arrow" aria-hidden="true">
@@ -458,6 +459,33 @@ function renderPatternDiagram(diagramSteps) {
           </span>
         ` : ''}
       `).join('')}
+    </div>
+  `;
+}
+
+/**
+ * Renderiza la tabla visual compacta opcional de Etapa 2 (table_summary: { headers, rows })
+ */
+function renderStage2TableSummary(tableSummary) {
+  if (!tableSummary || !Array.isArray(tableSummary.headers) || !tableSummary.headers.length || !Array.isArray(tableSummary.rows) || !tableSummary.rows.length) {
+    return '';
+  }
+  return `
+    <div class="s2-summary-table-wrap">
+      <table class="s2-summary-table">
+        <thead>
+          <tr>
+            ${tableSummary.headers.map(h => `<th>${escape(h)}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          ${tableSummary.rows.map(row => `
+            <tr>
+              ${(Array.isArray(row) ? row : []).map(cell => `<td>${formatHighlight(cell)}</td>`).join('')}
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
     </div>
   `;
 }
@@ -1068,6 +1096,10 @@ function generatePresentationHtml(data) {
     body.day-mode .diagram-flow { background: #f8fafc; border-color: #a78bfa; }
     body.day-mode .diagram-node { background: #ffffff; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06); }
     body.day-mode .diagram-step-label { color: #1d4ed8; }
+    body.day-mode .diagram-step-example { color: #334155; border-top-color: #e2e8f0; }
+    body.day-mode .s2-summary-table-wrap { border-color: #cbd5e1; background: #ffffff; }
+    body.day-mode .s2-summary-table th { background: #eff6ff; color: #1d4ed8; border-bottom-color: #bfdbfe; }
+    body.day-mode .s2-summary-table td { color: #1e293b; border-bottom-color: #e2e8f0; }
     body.day-mode .contrast-card.good { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
     body.day-mode .contrast-card.good .contrast-label { color: #047857; }
     body.day-mode .contrast-card.warn { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
@@ -1290,6 +1322,12 @@ function generatePresentationHtml(data) {
     .diagram-node { background: var(--card-bg); border: 1px solid var(--primary); border-radius: 9px; padding: 0.65rem 1rem; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 145px; }
     .diagram-step-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; margin-bottom: 0.2rem; }
     .diagram-step-text { font-size: 0.95rem; font-weight: 700; color: #f8fafc; }
+    .diagram-step-example { font-size: 0.84rem; font-style: italic; color: #cbd5e1; margin-top: 0.4rem; padding-top: 0.35rem; border-top: 1px dashed rgba(148, 163, 184, 0.32); line-height: 1.4; }
+    .s2-summary-table-wrap { margin: 1rem 0 0.25rem; overflow-x: auto; border-radius: 10px; border: 1px solid rgba(99, 102, 241, 0.35); background: rgba(15, 23, 42, 0.72); }
+    .s2-summary-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+    .s2-summary-table th { padding: 0.65rem 0.9rem; font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #93c5fd; background: rgba(59, 130, 246, 0.14); border-bottom: 1px solid rgba(99, 102, 241, 0.32); }
+    .s2-summary-table td { padding: 0.65rem 0.9rem; color: #e2e8f0; border-bottom: 1px solid rgba(51, 65, 85, 0.65); line-height: 1.48; vertical-align: top; }
+    .s2-summary-table tbody tr:last-child td { border-bottom: none; }
     .diagram-arrow { display: inline-flex; align-items: center; justify-content: center; }
 
     .unlocks-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.95rem; margin-top: 1.15rem; }
@@ -1687,6 +1725,7 @@ function generatePresentationHtml(data) {
             </p>
 
             ${renderSmartGrammarVisual(data, sDiscovery, pairs)}
+            ${renderStage2TableSummary(sDiscovery.table_summary)}
 
             <h3 style="font-size: 1.05rem; color: #c4b5fd; margin-top: 1.25rem; margin-bottom: 0.6rem;">🔓 What Unlocks This?</h3>
             <div class="unlocks-grid">

@@ -111,17 +111,17 @@ ${focusRuleText}
 3. STRICT SCOPE & SUB-PIECES:
    - Stay 100% inside "core_focus" and "sub_pieces"; cover every sub-piece in Stage 2 and Stage 3; strictly obey "out_of_scope".
 4. CLOSED VOCABULARY PACK (100% COVERAGE) & KNOWN VOCAB POOL:
-   - Use ONLY "new_target_vocab" (6-28 items) as NEW items in "speaking_toolkit" (2-4 groups, concise meanings). Cover 100% of the pack across **bold** in Stage 1 reading/dialogue, "toolkit_check", Stage 3, and homework.
+   - Use ONLY "new_target_vocab" (6-28 items) as NEW items in "speaking_toolkit" (2-4 groups, concise meanings). Cover 100% of the pack across Stage 1 reading/dialogue, "toolkit_check", and "homework_vocab_exercises" (NEVER test "new_target_vocab" items or prepositions in Stage 3).
    - STRICT MORPHOSYNTACTIC AGREEMENT: Whenever inserting a literal "new_target_vocab" chip into reading, dialogue, or exercises, the surrounding clause (subject, number, person, reflexive/possessive pronouns, articles) MUST agree 100% with the exact chip form (e.g. use a 2nd-person clause for "work for yourself" — NEVER pair a 3rd-person/plural subject with a mismatched chip or write an in-dialogue self-correction).
-   - LEXICAL PATTERNS & USAGE RULES: When "LEXICAL PATTERNS & USAGE RULES (FROM BOOK)" is non-empty, group "speaking_toolkit" by those categories, surface key TIP warnings in "what_unlocks_this", distribute "toolkit_check" evenly across distinct categories, and keep isolated vocab drills ONLY in Stage 1 ("toolkit_check") and "homework_vocab_exercises" (NEVER in Stage 3 or Stage 4).
+   - LEXICAL PATTERNS & USAGE RULES: When "LEXICAL PATTERNS & USAGE RULES (FROM BOOK)" is non-empty, group "speaking_toolkit" by those categories, distribute "toolkit_check" evenly across distinct categories, and keep lexical/preposition rules ONLY in Stage 1 and "homework_vocab_exercises" (NEVER mix them into Stage 2, Stage 3, or Stage 4).
    - NEVER list "known_vocab_pool" items as new vocabulary in the Speaking Toolkit.
 5. EXACT 5-STAGE FLOW:
    - Stage 1: Initial Context (reading or turn-by-turn "dialogue_turns" array of {speaker, text}; wrap ONLY exact "new_target_vocab" expressions in **double asterisks**) + Speaking Toolkit + Quick Toolkit Check.
-   - Stage 2: Inductive Guided Discovery in 3 compact steps adapted to "core_focus":
+   - Stage 2: Inductive Guided Discovery in 3 compact steps — 100% STRICTLY ISOLATED TO "core_focus" (NEVER mention Stage 1 vocab/preposition/article rules like "work for/as/in/with" or "a/an + jobs" in contrasts, structure map, "what_unlocks_this", or table):
      1) Mini-situation + visible contrast: a 1-2 line everyday "mini_situation" plus 2-3 clear contrast/example cards ("contrasted_pairs" with adaptive labels — two contrasted structures, form/use in context, or a functional micro-exchange — bolding what changes or what info is missing).
      2) Stepped inductive questions ("observation_questions"): 2-3 short, progressive plain-English questions citing exact words from Step 1 so the learner deduces the pattern without heavy metalanguage.
-     3) Visual mini-summary (hidden until revealed): brief plain-English "how_it_works", visual "pattern_diagram", "what_unlocks_this" (triggers / golden_rule / watch_out), and 1-line "rule_formula".
-   - Stage 3: Controlled Practice (EXACTLY 12 items, 100% "core_focus" & "sub_pieces" — ZERO isolated vocab or preposition-only drills; weave "new_target_vocab" naturally into carrier sentences). Organize into 3 progressive tiers of 4 items each (first 2 "tier_role": "core", next 2 "tier_role": "optional"):
+     3) Visual mini-summary (hidden until revealed): brief plain-English "how_it_works", "pattern_diagram" using generic formula blocks (e.g. "Wh- word + Verb (-s/-ed) + Object", "Wh- word + do/does/did + Subject + Base verb") with a direct concrete "example" on EVERY block, optional compact "table_summary" (headers + rows) when a visual table clarifies the comparison, "what_unlocks_this" (triggers / golden_rule / watch_out — 100% about "core_focus"), and 1-line "rule_formula".
+   - Stage 3: Controlled Practice (EXACTLY 12 items — when the milestone has a grammar/functional "core_focus", 100% of all 12 items MUST test EXCLUSIVELY "core_focus" & "sub_pieces". Words from "new_target_vocab" may appear ONLY as background context in the sentence; STRICTLY FORBIDDEN to put the blank "___", "options", "word_bank", or "fix_sentence" error on any "new_target_vocab" preposition, article, or lexical expression!). Organize into 3 progressive tiers of 4 items each (first 2 "tier_role": "core", next 2 "tier_role": "optional"):
      * Tier 1 ("tier": 1, "multiple_choice"): recognize & choose the correct "core_focus" form (no absurd distractors).
      * Tier 2 ("tier": 2, "fill_gap" with "word_bank"): complete the "core_focus" form/structure with support.
      * Tier 3 ("tier": 3, "fix_sentence" with "buggy_sentence"): detect & fix a typical "core_focus" error.
@@ -148,7 +148,7 @@ ATOMIC MILESTONE SPEC:
 - Sub-pieces: ${subPieces.length ? JSON.stringify(subPieces) : 'Focus tightly on core_focus'}
 - Out of Scope (STRICT EXCLUSIONS): ${outOfScope}
 - Vocab Set ID: ${vocabSetId}
-- new_target_vocab (CLOSED PACK OF NEW EXPRESSIONS — variable full pack, 100% MUST be covered across toolkit + reading + practice/homework): ${closedNewVocab.length ? JSON.stringify(closedNewVocab) : 'Generate 6-12 high-value expressions fitting this topic'}
+- new_target_vocab (CLOSED PACK OF NEW EXPRESSIONS — variable full pack, 100% covered across toolkit + Stage 1 reading/toolkit_check + homework_vocab_exercises; NEVER tested in Stage 3): ${closedNewVocab.length ? JSON.stringify(closedNewVocab) : 'Generate 6-12 high-value expressions fitting this topic'}
 - LEXICAL PATTERNS & USAGE RULES (FROM BOOK): ${vocabRules.length ? JSON.stringify(vocabRules) : '[]'}
 - known_vocab_pool (ALREADY LEARNED — DO NOT REPEAT AS NEW IN TOOLKIT): ${knownVocabPool.length ? JSON.stringify(knownVocabPool.slice(0, 40)) : '[]'}
 
@@ -179,7 +179,7 @@ EXACT JSON SCHEMA:
       "format": "${chosenFormat}",
       "is_dialogue": ${isDialogueFormat},
       "title": "Engaging title for the ${chosenFormat}",
-      "body": "If passage: 90-170 words with key target structures and new_target_vocab wrapped in **double asterisks**. If dialogue: short 1-line scene setter.",
+      "body": "If passage: 90-170 words with ONLY exact new_target_vocab expressions wrapped in **double asterisks**. If dialogue: short 1-line scene setter.",
       "dialogue_turns": ${isDialogueFormat ? `[
         { "speaker": "Alex", "text": "Turn 1 using **highlighted target language** naturally." },
         { "speaker": "Jordan", "text": "Turn 2 responding naturally with **highlighted toolkit expression**." }
@@ -229,22 +229,27 @@ EXACT JSON SCHEMA:
       "Step 2 question: what pattern do you notice?",
       "Step 3 question: when do we use each form?"
     ],
-    "how_it_works": "2-3 short plain-English lines summarizing the deduced pattern.",
+    "how_it_works": "2-3 short plain-English lines summarizing ONLY core_focus.",
     "pattern_diagram": [
-      { "label": "Step 1", "text": "Part 1" },
-      { "label": "Step 2", "text": "Part 2" },
-      { "label": "Step 3", "text": "Part 3" }
+      { "label": "Generic pattern label 1", "text": "Generic formula 1", "example": "Concrete example matching formula 1." },
+      { "label": "Generic pattern label 2", "text": "Generic formula 2", "example": "Concrete example matching formula 2." }
     ],
-    "what_unlocks_this": {
-      "triggers": "When you need this.",
-      "golden_rule": "1 short rule.",
-      "watch_out": "1 common mistake."
+    "table_summary": {
+      // Optional compact visual comparison table for core_focus (set to null if not helpful)
+      "headers": ["Type / Use", "Pattern", "Example"],
+      "rows": [["Row 1 type", "Generic formula", "Concrete example"]]
     },
-    "rule_formula": "Clean 1-line visual formula."
+    "what_unlocks_this": {
+      "triggers": "When you need core_focus (NO Stage 1 vocab rules).",
+      "golden_rule": "1 short core_focus rule.",
+      "watch_out": "1 common core_focus mistake."
+    },
+    "rule_formula": "Clean 1-line generic formula for core_focus."
   },
 
   "stage2_controlled_practice": [
     // EXACTLY 12 core_focus items in 3 tiers × 4 items (2 "core" + 2 "optional" per tier):
+    // STRICT: 100% of blanks, options, and fix_sentence errors MUST test core_focus ONLY (NEVER a target_vocab preposition/expression).
     // Tier 1 (id 1-4): multiple_choice | Tier 2 (id 5-8): fill_gap | Tier 3 (id 9-12): fix_sentence
     {
       "id": 1,
@@ -619,10 +624,27 @@ function normalizeLessonDraft(parsed, ctx) {
   parsed.stage1_discovery.how_it_works = parsed.stage1_discovery.how_it_works || `Use this pattern directly to express ${communicativeGoal.toLowerCase()}.`;
   if (!Array.isArray(parsed.stage1_discovery.pattern_diagram) || !parsed.stage1_discovery.pattern_diagram.length) {
     parsed.stage1_discovery.pattern_diagram = [
-      { label: '1. Setup', text: 'Context / Trigger' },
-      { label: '2. Pattern', text: 'Target Structure' },
-      { label: '3. Message', text: 'Clear Idea' }
+      { label: '1. Setup', text: 'Context / Trigger', example: '' },
+      { label: '2. Pattern', text: 'Target Structure', example: '' },
+      { label: '3. Message', text: 'Clear Idea', example: '' }
     ];
+  } else {
+    parsed.stage1_discovery.pattern_diagram = parsed.stage1_discovery.pattern_diagram.map((node, idx) => ({
+      label: String(node?.label || `Step ${idx + 1}`).trim(),
+      text: String(node?.text || '').trim(),
+      example: String(node?.example || '').trim()
+    }));
+  }
+  const rawTable = parsed.stage1_discovery.table_summary;
+  if (rawTable && Array.isArray(rawTable.headers) && rawTable.headers.length && Array.isArray(rawTable.rows) && rawTable.rows.length) {
+    parsed.stage1_discovery.table_summary = {
+      headers: rawTable.headers.map(h => String(h || '').trim()),
+      rows: rawTable.rows
+        .filter(r => Array.isArray(r) && r.length)
+        .map(r => r.map(cell => String(cell || '').trim()))
+    };
+  } else {
+    parsed.stage1_discovery.table_summary = null;
   }
   parsed.stage1_discovery.what_unlocks_this = parsed.stage1_discovery.what_unlocks_this || {
     triggers: 'Situations where you need this exact nuance in everyday or workplace speech.',
