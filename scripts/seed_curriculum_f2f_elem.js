@@ -113,7 +113,7 @@ const F2F_ELEM_RAW = [
     'Frequency adverbs (always, usually, often, sometimes, hardly ever, never) and subject/object pronouns (I/me, he/him, she/her, we/us, they/them)',
     [['Placing frequency adverbs before main verbs and after be accurately', 'introduce'], ['Using subject pronouns before verbs and object pronouns after verbs/prepositions', 'introduce'], ['Discussing whether you are an early bird or a night owl', 'reinforce']],
     'Present Simple he/she/it positive and negative (Unit 4A)',
-    ['always', 'usually', 'often', 'sometimes', 'hardly ever', 'never', 'I / me', 'you / you', 'he / him', 'she / her', 'it / it', 'we / us', 'they / them', 'early bird', 'night owl']],
+    ['always', 'usually', 'often', 'sometimes', 'hardly ever', 'never', 'I / me', 'you / you', 'he / him', 'she / her', 'it / it', 'we / us', 'they / them']],
 
   // ============================================================
   // UNIT 4: Time off (pp. 30–37)
@@ -268,7 +268,7 @@ const F2F_ELEM_RAW = [
     'Verb collocations for travel and events: book (a flight/hotel room/table), rent (a car/apartment), get (to your place), stay (in a hotel/with friends)',
     [['Pairing book, rent, get, and stay with the right travel nouns accurately', 'introduce'], ['Planning logistics for visiting a friend or attending a wedding away from home', 'introduce'], ['Combining travel collocations with can and comparatives in practical planning', 'reinforce']],
     'Present Continuous for actions happening now (Unit 9A)',
-    ['book a flight', 'book a hotel room', 'book a table (at a restaurant)', 'rent a motorbike', 'rent a car', 'rent an apartment', 'get to your / our place', 'stay in a hotel', 'stay with friends', 'fly by plane', 'a wedding', 'an invitation']],
+    ['book a flight', 'book a hotel room', 'book a table (at a restaurant)', 'rent a motorbike', 'rent a car', 'rent an apartment', 'get to your / our place', 'stay in a hotel', 'stay with friends', 'fly by plane']],
 
   // ============================================================
   // UNIT 9: All in a day's work (pp. 70–77)
@@ -361,7 +361,7 @@ const F2F_ELEM_RAW = [
     'Verb patterns: want / need / would like / would love + to-infinitive vs. love / hate / enjoy / like + verb+ing',
     [['Pairing want, need, would like, and would love with to-infinitive accurately', 'introduce'], ['Pairing love, hate, enjoy, and like with verb+ing (or noun/pronoun)', 'introduce'], ['Discussing lifestyle changes and dreams clearly without mixing patterns', 'reinforce']],
     'Superlatives and big/small numbers (Unit 12A)',
-    ['want to + infinitive', 'need to + infinitive', 'would like to + infinitive', 'would love to + infinitive', 'love + verb+ing', 'hate + verb+ing', 'enjoy + verb+ing', 'like + verb+ing', 'spend more time with my family', 'live in the city', 'live in the country', 'the grass is always greener']],
+    ['want to + infinitive', 'need to + infinitive', 'would like to + infinitive', 'would love to + infinitive', 'love + verb+ing', 'hate + verb+ing', 'enjoy + verb+ing', 'like + verb+ing', 'spend more time with my family']],
 
   // ============================================================
   // UNIT 12: Life experiences (pp. 94–101)

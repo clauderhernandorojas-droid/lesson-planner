@@ -574,6 +574,32 @@ function generatePresentationHtml(data) {
   const groupedToolkit = groupToolkit(toolkit);
   const toolkitCheck = Array.isArray(ctxToolkit.toolkit_check) ? ctxToolkit.toolkit_check.slice(0, 5) : [];
   const shuffledToolkitBank = shuffleArray(toolkit.map(t => t.term).filter(Boolean));
+  const vocabRules = Array.isArray(data.vocab_rules) ? data.vocab_rules : [];
+  const vocabRulesHtml = vocabRules.length
+    ? `
+      <div class="vocab-rules-wrap">
+        ${vocabRules.map(rule => `
+          <div class="vocab-rule-card">
+            <div class="vocab-rule-title">📌 ${escape(rule.title || 'Usage & Lexical Patterns')}</div>
+            ${Array.isArray(rule.categories) && rule.categories.length ? `
+              <ul class="vocab-rule-list">
+                ${rule.categories.map(cat => `<li>${escape(cat)}</li>`).join('')}
+              </ul>
+            ` : ''}
+            ${Array.isArray(rule.tips) && rule.tips.length ? `
+              <div class="vocab-rule-tips">
+                ${rule.tips.map(tip => {
+                  const cleanTip = String(tip || '').trim();
+                  const hasTipPrefix = /^tip\s*[!:—-]/i.test(cleanTip);
+                  return `<div class="vocab-rule-tip">💡 ${hasTipPrefix ? escape(cleanTip) : `<strong>TIP!</strong> ${escape(cleanTip)}`}</div>`;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `
+    : '';
 
   const sDiscovery = data.stage1_discovery || {};
   const practiceItems = data.stage2_controlled_practice || [];
@@ -963,6 +989,11 @@ function generatePresentationHtml(data) {
     body.day-mode .toolkit-section-title,
     body.day-mode .toolkit-term { color: #0f172a; }
     body.day-mode .toolkit-group-title { color: #1d4ed8; }
+    body.day-mode .vocab-rule-card { background: #f8fafc; border-color: #93c5fd; border-left-color: #0284c7; }
+    body.day-mode .vocab-rule-title { color: #0369a1; }
+    body.day-mode .vocab-rule-list { color: #1e293b; }
+    body.day-mode .vocab-rule-tips { border-top-color: #cbd5e1; }
+    body.day-mode .vocab-rule-tip { color: #92400e; }
     body.day-mode .toolkit-card { background: #ffffff; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05); }
     body.day-mode .toolkit-meaning { color: #334155; }
     body.day-mode .toolkit-example { background: #f1f5f9; color: #1e40af; }
@@ -1099,6 +1130,13 @@ function generatePresentationHtml(data) {
     .questions-box { background: rgba(59, 130, 246, 0.07); border: 1px solid rgba(59, 130, 246, 0.25); padding: 1.15rem 1.4rem; border-radius: 10px; margin-bottom: 2rem; }
 
     .toolkit-section-title { font-size: 1.25rem; font-weight: 800; color: #f8fafc; margin-bottom: 0.35rem; }
+    .vocab-rules-wrap { display: flex; flex-direction: column; gap: 0.85rem; margin: 1rem 0 1.35rem; }
+    .vocab-rule-card { background: rgba(15, 23, 42, 0.86); border: 1px solid rgba(59, 130, 246, 0.35); border-left: 4px solid #38bdf8; border-radius: 11px; padding: 1rem 1.25rem; }
+    .vocab-rule-title { font-size: 0.96rem; font-weight: 800; color: #7dd3fc; margin-bottom: 0.45rem; }
+    .vocab-rule-list { padding-left: 1.25rem; color: #e2e8f0; font-size: 0.92rem; line-height: 1.58; margin-bottom: 0.45rem; }
+    .vocab-rule-list li { margin-bottom: 0.2rem; }
+    .vocab-rule-tips { display: flex; flex-direction: column; gap: 0.35rem; border-top: 1px dashed rgba(148, 163, 184, 0.28); padding-top: 0.55rem; margin-top: 0.35rem; }
+    .vocab-rule-tip { font-size: 0.88rem; color: #fde68a; line-height: 1.48; }
     .toolkit-group { margin-top: 1.25rem; }
     .toolkit-group-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #93c5fd; margin-bottom: 0.7rem; }
     .toolkit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
@@ -1438,6 +1476,8 @@ function generatePresentationHtml(data) {
           <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 0.75rem;">
             Key expressions for this lesson, seen in context before we unpack the pattern:
           </p>
+
+          ${vocabRulesHtml}
 
           ${groupedToolkit.map(([groupName, items], gIdx) => `
             <div class="toolkit-group">
@@ -2496,7 +2536,11 @@ function generateHomeworkHtml(data) {
             ` : ''}
             ${Array.isArray(rule.tips) && rule.tips.length ? `
               <div class="vocab-rule-tips">
-                ${rule.tips.map(tip => `<div class="vocab-rule-tip">💡 ${escape(tip)}</div>`).join('')}
+                ${rule.tips.map(tip => {
+                  const cleanTip = String(tip || '').trim();
+                  const hasTipPrefix = /^tip\s*[!:—-]/i.test(cleanTip);
+                  return `<div class="vocab-rule-tip">💡 ${hasTipPrefix ? escape(cleanTip) : `<strong>TIP!</strong> ${escape(cleanTip)}`}</div>`;
+                }).join('')}
               </div>
             ` : ''}
           </div>

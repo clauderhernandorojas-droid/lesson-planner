@@ -30,14 +30,14 @@ const F2F_PRE_RAW = [
     'Review of verb forms and questions (Present Simple, Past Simple, Present Continuous, be going to, can, have got, be)',
     [['Question word + auxiliary + subject + verb order for Present/Past Simple and Present Continuous', 'review'], ['Choosing accurate question words (How often, How long, How far, What kind of, Whose)', 'introduce'], ['Forming questions with be, have got, and be going to without do/does/did', 'reinforce']],
     'Subject questions without auxiliaries (1B)',
-    ['Who...?', 'When...?', 'Where...?', 'Why...?', 'Which...?', 'What...?', 'How...?', 'How many...?', 'How much...?', 'How long...?', 'How old...?', 'How often...?', 'Whose...?', 'What kind of...?', 'How far...?', 'get married']],
+    ['Who...?', 'When...?', 'Where...?', 'Why...?', 'Which...?', 'What...?', 'How...?', 'How many...?', 'How much...?', 'How long...?', 'How old...?', 'How often...?', 'Whose...?', 'What kind of...?', 'How far...?']],
 
   ['F2F_PRE-U01B-1', 'A2', 'face2face Pre-intermediate • Unit 1B (pp. 6-7)',
     'Talk about jobs, commuting routines, and ask subject vs. object questions naturally',
     'Subject questions (Who/What/Which + verb without do/does/did) vs. non-subject questions and work prepositions',
     [['Subject questions using positive word order (Who lives in Paris?, Who made the programme?)', 'introduce'], ['Contrasting subject questions with object questions (Where does she live?, What did he make?)', 'introduce'], ['Using work prepositions accurately (work for a company, as a journalist, in an office, with people)', 'reinforce']],
     'Free time collocations and frequency adverbs (1C)',
-    ['work for a newspaper', 'work for a multinational company', 'work for a charity', 'work for yourself', 'work as a journalist', 'work as a receptionist', 'work as an accountant', 'work as an editor', 'work in a restaurant', 'work in a department store', 'work in an office', 'work at home', 'work with children', 'work with old people', 'work with teenagers', 'work with unemployed people', 'commute', 'traffic jam']],
+    ['work for a newspaper', 'work for a multinational company', 'work for a charity', 'work for yourself', 'work as a journalist', 'work as a receptionist', 'work as an accountant', 'work as an editor', 'work in a restaurant', 'work in a department store', 'work in an office', 'work at home', 'work with children', 'work with old people', 'work with teenagers', 'work with unemployed people']],
 
   ['F2F_PRE-U01C-1', 'A2', 'face2face Pre-intermediate • Unit 1C (pp. 8-9)',
     'Describe free-time habits and how often you do leisure activities using natural verb collocations',
@@ -61,7 +61,7 @@ const F2F_PRE_RAW = [
     'Past Simple (regular/irregular positive, negative, questions, and was/were) + ago, last, in, on, yesterday',
     [['Past Simple positive, negative (didn\'t + inf), and question forms across regular/irregular verbs and be', 'review'], ['Using ago, last (no preposition), in (years/months/decades), and on (days) accurately', 'introduce'], ['Sequencing key milestones in a short biography or startup story', 'reinforce']],
     'Past Continuous for background actions in stories (2B)',
-    ['six months ago', 'last night', 'last Friday', 'last weekend', 'last week', 'last month', 'last summer', 'last year', 'last century', 'yesterday morning', 'yesterday afternoon', 'yesterday evening', 'in 1955', 'in July', 'in the sixties', 'in the nineteenth century', 'start a business', 'open a restaurant']],
+    ['six months ago', 'last night', 'last Friday', 'last weekend', 'last week', 'last month', 'last summer', 'last year', 'last century', 'yesterday morning', 'yesterday afternoon', 'yesterday evening', 'in 1955', 'in July', 'in the sixties', 'in the nineteenth century']],
 
   ['F2F_PRE-U02B-1', 'A2', 'face2face Pre-intermediate • Unit 2B (pp. 14-15)',
     'Describe how people first met and what was happening in the background of past events',
@@ -75,7 +75,7 @@ const F2F_PRE_RAW = [
     'Connecting words (1): because (reason), so (consequence), until (time limit), when and while (simultaneous/interrupted actions)',
     [['Contrasting because (cause) with so (result) clearly in narrative sentences', 'introduce'], ['Using until to mark when an action stops and while/when for overlapping past actions', 'introduce'], ['Retelling a classic or personal anecdote with clear cause-and-time links', 'reinforce']],
     'Starting and ending everyday conversations (2D)',
-    ['because', 'so', 'until', 'while', 'when', 'at the same time', 'the next evening', 'get ready for bed']],
+    ['because', 'so', 'until', 'while', 'when', 'at the same time']],
 
   ['F2F_PRE-U02D-1', 'A2', 'face2face Pre-intermediate • Unit 2D Real World (pp. 18-19)',
     'Start small talk with people you do not know well and end conversations politely',
@@ -247,7 +247,7 @@ const F2F_PRE_RAW = [
     'Present Perfect for unfinished past with for, since, and How long...? contrasted with Past Simple',
     [['Using for (period of time) vs. since (starting point) with Present Perfect for ongoing states', 'introduce'], ['Asking How long have you...? (still true) vs. How long did you...? (finished past)', 'introduce'], ['Describing homes and neighbourhoods (spacious, unusual, close to, fashionable, ground/top floor)', 'reinforce']],
     'should/shouldn\'t/must for advice and infinitive of purpose (8B)',
-    ['unusual', 'spacious', 'air conditioning', 'central heating', 'close to the shops', 'fashionable', 'ground floor', 'first floor', 'second floor', 'top floor', 'underground house', 'for / since', 'How long...?']],
+    ['unusual', 'spacious', 'air conditioning', 'central heating', 'close to the shops', 'fashionable', 'ground floor', 'first floor', 'second floor', 'top floor', 'for / since', 'How long...?']],
 
   ['F2F_PRE-U08B-1', 'A2', 'face2face Pre-intermediate • Unit 8B (pp. 62-63)',
     'Give cultural etiquette advice for going to dinner and explain reasons using the infinitive of purpose',
@@ -309,7 +309,7 @@ const F2F_PRE_RAW = [
     'Present Simple passive (am/is/are + pp) and Past Simple passive (was/were + pp) + passive verbs (manufacture, publish, invent, grow, direct)',
     [['Choosing active vs. passive to spotlight the object/product and adding by + agent only when needed', 'introduce'], ['Forming Present and Past Simple passive statements and questions (Where is rice grown?, How much was it sold for?)', 'introduce'], ['Pairing passive verbs with natural nouns (manufacture cars, publish books, grow crops, direct films)', 'reinforce']],
     'used to and indefinite pronouns (10B)',
-    ['manufacture cars', 'publish newspapers', 'invent machines', 'paint pictures', 'write books', 'grow crops', 'direct films', 'build houses', 'make products', 'auction house', 'memorabilia', 'was sold for']],
+    ['manufacture cars', 'publish newspapers', 'invent machines', 'paint pictures', 'write books', 'grow crops', 'direct films', 'build houses', 'make products']],
 
   ['F2F_PRE-U10B-1', 'A2', 'face2face Pre-intermediate • Unit 10B (pp. 78-79)',
     'Compare past and present shopping trends using used to and indefinite pronouns accurately',
@@ -323,7 +323,7 @@ const F2F_PRE_RAW = [
     'Use of articles: a/an (jobs, first mention), the (second mention, unique, superlatives, fixed phrases), and no article (general plurals/uncountables, countries)',
     [['Using a/an for jobs and first mention vs. the for second mention, unique items, and superlatives', 'review'], ['Omitting articles for general statements (people love buying clothes) and most countries/cities', 'introduce'], ['Using fixed expressions with the (go to the shops/cinema, at the weekend, in the morning)', 'reinforce']],
     'Shopping dialogues in clothes shops (10D)',
-    ['a designer', 'a small shop', 'family business', 'fashion house', 'in the world', 'the most famous', 'go to the shops', 'go to the cinema', 'in the morning', 'in the afternoon', 'at the weekend', 'the news']],
+    ['a designer', 'a small shop', 'in the world', 'the most famous', 'go to the shops', 'go to the cinema', 'in the morning', 'in the afternoon', 'at the weekend', 'the news']],
 
   ['F2F_PRE-U10D-1', 'A2', 'face2face Pre-intermediate • Unit 10D Real World (pp. 82-83)',
     'Handle clothes shopping smoothly: ask for sizes, try items on, pay, and ask about refunds',
@@ -340,7 +340,7 @@ const F2F_PRE_RAW = [
     'Present Perfect for giving news with just, yet, and already (word order, been vs. gone) + verb-noun collocations',
     [['Placing just and already between have/has and past participle in positive news statements', 'introduce'], ['Placing yet at the end of negatives and questions (Have you heard yet?, I haven\'t done it yet)', 'introduce'], ['Distinguishing been (went and returned) vs. gone (still there) and sharing life updates', 'reinforce']],
     'Relative clauses and crime vocabulary (11B)',
-    ['get sacked', 'get promoted', 'have an operation', 'pass a driving test', 'get a driving licence', 'lose your job', 'have a car accident', 'be in hospital', 'send a cheque', 'just', 'already', 'yet', 'been / gone']],
+    ['get sacked', 'get promoted', 'have an operation', 'pass a driving test', 'get a driving licence', 'lose your job', 'just', 'already', 'yet', 'been / gone']],
 
   ['F2F_PRE-U11B-1', 'A2', 'face2face Pre-intermediate • Unit 11B (pp. 86-87)',
     'Discuss crime mysteries and identify people, objects, and places clearly with relative clauses',

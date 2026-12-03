@@ -261,7 +261,7 @@ const F2F_UPP_RAW = [
     'Synonyms and register variation (neutral/informal vs. formal financial and everyday equivalents)',
     [['Replacing repetitive everyday words with precise synonyms in speaking and writing', 'introduce'], ['Distinguishing formal vs. everyday financial pairs (withdraw/take out, deposit/put in)', 'introduce'], ['Explaining tipping customs and service expectations clearly across cultures', 'reinforce']],
     'Apologising and responding to apologies (8D)',
-    ['work out / figure out', 'exact / precise', 'follow / pursue', 'discover / find out', 'only / just', 'simple / straightforward', 'particularly / especially', 'withdraw / take out', 'deposit / put in', 'tipping etiquette', 'service charge']],
+    ['work out / figure out', 'exact / precise', 'follow / pursue', 'discover / find out', 'only / just', 'simple / straightforward', 'particularly / especially', 'withdraw / take out', 'deposit / put in']],
 
   ['F2F_UPP-U08D-1', 'B2', 'face2face Upper Intermediate • Unit 8D Real World (pp. 68-69)',
     'Apologise sincerely, take responsibility for a slip, and respond graciously to an apology',

@@ -268,7 +268,7 @@ const F2F_STR_RAW = [
     'Big numbers (hundreds, thousands, millions) and talking about public festivals and celebrations',
     [['Reading and saying hundreds, thousands, and millions cleanly without plural -s', 'introduce'], ['Using and accurately in British-style big numbers (two hundred and fifty)', 'introduce'], ['Describing a local or world festival using dates, numbers, and there is/was', 'reinforce']],
     'Past Simple positive regular and irregular verbs (Unit 9A)',
-    ['a hundred', 'two hundred and fifty', 'five hundred', 'a thousand', 'two thousand', 'ten thousand', 'a hundred thousand', 'a million', 'two million', 'thousands of people', 'a festival', 'fireworks']],
+    ['a hundred', 'two hundred and fifty', 'five hundred', 'a thousand', 'two thousand', 'ten thousand', 'a hundred thousand', 'a million', 'two million', 'thousands of people']],
 
   // ============================================================
   // UNIT 9: Going away (pp. 70–77)

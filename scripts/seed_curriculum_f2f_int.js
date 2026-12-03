@@ -199,7 +199,7 @@ const F2F_INT_RAW = [
     'Synonyms (matching everyday and descriptive equivalents in reading and speaking)',
     [['Identifying and swapping near-synonyms to make explanations richer and less repetitive', 'introduce'], ['Distinguishing subtle meaning and register differences between common synonyms', 'introduce'], ['Discussing superstitions and what makes people feel lucky', 'reinforce']],
     'Discussion language for inviting opinions and interrupting (6D)',
-    ['touch wood', 'superstition', 'lucky / fortunate', 'worried / anxious', 'sure / certain', 'huge / enormous', 'frightened / terrified', 'choose / pick', 'concerned / worried', 'satisfied / content', 'chance / opportunity', 'behave / act']],
+    ['lucky / fortunate', 'worried / anxious', 'sure / certain', 'huge / enormous', 'frightened / terrified', 'choose / pick', 'concerned / worried', 'satisfied / content', 'chance / opportunity', 'behave / act']],
 
   ['F2F_INT-U06D-1', 'B1', 'face2face Intermediate • Unit 6D Real World (pp. 50-51)',
     'Participate actively in group discussions by inviting others to speak, interrupting politely, and agreeing/disagreeing',

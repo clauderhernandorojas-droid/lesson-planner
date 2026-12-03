@@ -67,7 +67,7 @@ const F2F_ADV_RAW = [
     'Participle clauses (present -ing and past -ed participles) and adjective word order (opinion → size → age → colour → origin → material)',
     [['Present and past participle clauses to link actions/reasons concisely', 'introduce'], ['Natural adjective word order without overloading a noun phrase', 'introduce'], ['Using with/in phrases or relative clauses to keep descriptions fluent', 'reinforce']],
     'Making recommendations (2C) and introductory it (Unit 3A)',
-    ['beautiful white sandy beaches', 'stark modern log cabins', 'massive 160-year-old tortoises', 'charming rustic stone cottages', 'breathtaking high snow-capped peaks', 'delicious Thai fish and coconut curries', 'extravagant white marble buildings', 'picture-book medieval Italian villages', 'original watercolour painting', 'lose your heart to']],
+    ['beautiful white sandy beaches', 'stark modern log cabins', 'massive 160-year-old tortoises', 'charming rustic stone cottages', 'breathtaking high snow-capped peaks', 'delicious Thai fish and coconut curries', 'extravagant white marble buildings', 'picture-book medieval Italian villages', 'original watercolour painting']],
 
   ['F2F_ADV-U02C-1', 'C1', 'face2face Advanced • Unit 2C Real World (pp. 22-23)',
     'Recommend places to visit and warn listeners about downsides tactfully',
