@@ -1044,6 +1044,12 @@ function generatePresentationHtml(data) {
     body.day-mode .teacher-cue-box { background: #eff6ff; border-color: #bfdbfe; border-left-color: #2563eb; }
     body.day-mode .raw-cues-box { background: #fffbeb; border-color: #f59e0b; }
     body.day-mode .raw-cues-list { color: #78350f; }
+    body.day-mode .s4-optional-vocab-ref { background: #f8fafc; border-color: #cbd5e1; }
+    body.day-mode .s4-optional-vocab-title { color: #0369a1; }
+    body.day-mode .s4-optional-vocab-title span { color: #475569; }
+    body.day-mode .s4-ref-chip { background: #ffffff; color: #1e293b; border-color: #cbd5e1; }
+    body.day-mode .s4-bridge-box { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+    body.day-mode .s4-bridge-title { color: #047857; }
     body.day-mode .s4-toolkit-box { background: #f5f3ff; border-color: #c4b5fd; }
     body.day-mode .kw-tag { background: #ede9fe; color: #5b21b6; border-color: #c4b5fd; }
     body.day-mode .scenario-group-pill { color: #047857; background: #d1fae5; }
@@ -1303,6 +1309,13 @@ function generatePresentationHtml(data) {
     .teacher-cue-box { background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.28); border-left: 4px solid var(--primary); padding: 1.05rem 1.25rem; border-radius: 10px; margin-bottom: 0.95rem; font-size: 1.04rem; color: #f8fafc; }
     .raw-cues-box { background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.45); padding: 1rem 1.2rem; border-radius: 10px; margin-bottom: 0.95rem; }
     .raw-cues-list { padding-left: 1.25rem; color: #fde68a; font-size: 0.96rem; line-height: 1.65; }
+    .s4-optional-vocab-ref { background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 11px; padding: 0.8rem 1.05rem; margin-bottom: 1.15rem; }
+    .s4-optional-vocab-title { font-size: 0.78rem; font-weight: 800; color: #7dd3fc; letter-spacing: 0.02em; margin-bottom: 0.55rem; }
+    .s4-optional-vocab-title span { font-weight: 500; color: var(--muted); }
+    .s4-optional-vocab-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .s4-ref-chip { background: rgba(30, 41, 59, 0.78); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3); font-size: 0.79rem; font-weight: 600; padding: 0.22rem 0.62rem; border-radius: 999px; }
+    .s4-bridge-box { background: rgba(16, 185, 129, 0.08); border: 1px dashed rgba(16, 185, 129, 0.42); padding: 0.9rem 1.15rem; border-radius: 10px; color: #d1fae5; font-size: 0.95rem; }
+    .s4-bridge-title { font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #6ee7b7; margin-bottom: 0.35rem; }
     .s4-toolkit-box { background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.32); padding: 0.9rem 1.15rem; border-radius: 10px; }
     .keywords-badge { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.45rem; }
     .kw-tag { background: rgba(139, 92, 246, 0.22); color: #e9d5ff; border: 1px solid rgba(167, 139, 250, 0.42); font-size: 0.82rem; font-weight: 600; padding: 0.26rem 0.7rem; border-radius: 999px; }
@@ -1723,6 +1736,15 @@ function generatePresentationHtml(data) {
           <h2 class="stage-title" style="margin-bottom:0;">Share Your Own Response</h2>
         </div>
 
+        ${toolkit.length ? `
+          <div class="s4-optional-vocab-ref">
+            <div class="s4-optional-vocab-title">🧰 Optional Vocabulary Reference <span>— Use any expression that fits your real life</span></div>
+            <div class="s4-optional-vocab-chips">
+              ${toolkit.map(t => `<span class="s4-ref-chip">${escape(t.term || '')}</span>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+
         <div class="s4-panoramic-layout">
           <aside class="s4-sidebar">
             <div class="stage-photo-strip" style="margin-bottom:0;">
@@ -1748,9 +1770,11 @@ function generatePresentationHtml(data) {
           ${guidedTurns.map((turn, idx) => {
             const isBridge = turn.is_bridge_turn === true || idx === guidedTurns.length - 1;
             const cue = turn.teacher_cue || turn.context || '';
-            const rawChips = (turn.suggested_toolkit && turn.suggested_toolkit.length)
-              ? turn.suggested_toolkit
-              : (turn.mandatory_keywords || []);
+            const rawChips = (Array.isArray(turn.target_toolkit) && turn.target_toolkit.length)
+              ? turn.target_toolkit
+              : ((Array.isArray(turn.suggested_toolkit) && turn.suggested_toolkit.length)
+                  ? turn.suggested_toolkit
+                  : (Array.isArray(turn.mandatory_keywords) ? turn.mandatory_keywords : []));
             const chips = isBridge ? rawChips.slice(0, 1) : rawChips.slice(0, 2);
             const sentenceFrames = isBridge
               ? []
@@ -1758,9 +1782,9 @@ function generatePresentationHtml(data) {
                   ? turn.sentence_frames.slice(0, 2)
                   : ['In my own experience, ...', 'When it comes to this, I usually...']);
             const bridgeCue = isBridge
-              ? (String(turn.bridge_cue || '').trim() || chips[0] || data.target_grammar || 'today\'s target structure')
+              ? (String(turn.bridge_cue || '').trim() || 'Speak freely with your own real idea or question!')
               : '';
-            const sampleResponse = turn.sample_response || turn.model_answer || `One natural way to answer using ${chips.slice(0, 2).join(' and ') || 'today\'s target structure'}.`;
+            const sampleResponse = turn.sample_response || turn.model_answer || 'One natural way to respond using today\'s target structure.';
             const turnBadge = getVibrantBadgeStyle(idx);
             return `
             <div class="nav-card s4-card ${idx !== 0 ? 'card-hidden' : ''}" data-idx="${idx}">
@@ -1781,12 +1805,18 @@ function generatePresentationHtml(data) {
                 ${escape(cue)}
               </div>
               ${isBridge ? `
-                <div class="s4-toolkit-box">
-                  <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #d8b4fe; margin-bottom: 0.35rem;">🌉 Bridge to Open Talk (No Starter — Use 1 Key Expression Freely)</div>
-                  <div class="keywords-badge">
-                    <span class="kw-tag" style="font-size: 0.92rem; padding: 0.35rem 0.9rem;">${escape(bridgeCue)}</span>
-                  </div>
+                <div class="s4-bridge-box">
+                  <div class="s4-bridge-title">🌉 Bridge to Open Talk — Speak Freely</div>
+                  <div>${escape(bridgeCue)}</div>
                 </div>
+                ${chips.length ? `
+                  <div class="s4-toolkit-box" style="margin-top:0.75rem;">
+                    <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #d8b4fe;">🧰 Target Toolkit</div>
+                    <div class="keywords-badge">
+                      ${chips.map(kw => `<span class="kw-tag">${escape(kw)}</span>`).join('')}
+                    </div>
+                  </div>
+                ` : ''}
               ` : `
                 <div class="raw-cues-box">
                   <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #fbbf24; margin-bottom: 0.45rem;">🧩 Sentence Frames (Personal Choice — complete with your own real idea)</div>

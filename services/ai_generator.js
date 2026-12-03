@@ -45,8 +45,8 @@ async function generateLessonWithAI({
     : (Array.isArray(milestone?.target_vocab) ? milestone.target_vocab : []);
   const vocabRules = isCurriculum
     ? (Array.isArray(milestone.vocab_rules)
-        ? milestone.vocab_rules
-        : (() => { try { return JSON.parse(milestone.vocab_rules_json || '[]'); } catch { return []; } })())
+      ? milestone.vocab_rules
+      : (() => { try { return JSON.parse(milestone.vocab_rules_json || '[]'); } catch { return []; } })())
     : [];
 
   const isPair = student.student_type === 'pair';
@@ -78,13 +78,13 @@ async function generateLessonWithAI({
        - Keep the EXACT SAME core_focus, out_of_scope, and closed new_target_vocab pack (do NOT add extra grammar topics).
        - Stage 1 Context: richer detail (130-170 words or 8-10 dialogue turns) + Speaking Toolkit + ${toolkitCheckCount} Quick Toolkit Check items.
        - Stage 3 Controlled Practice: EXACTLY ${practiceCount} mixed items (4 multiple_choice, 3 fill_gap, 3 fix_sentence).
-       - Stage 4 Guided Turns: EXACTLY 6 turns (2 mini-scenarios: 3 turns in Scenario 1, 3 turns in Scenario 2) using Sentence Frames + Personal Choice (Turns 1-5: 2 natural sentence starters + max 2 toolkit expressions; Turn 6 final bridge turn: NO full sentence starters, only 1 single key connector/expression bridging to Open Talk).
+       - Stage 4 Guided Turns: EXACTLY 6 turns (2 mini-scenarios: 3 turns in Scenario 1, 3 turns in Scenario 2) using Sentence Frames + Personal Choice with NO mandatory toolkit chips per turn ("suggested_toolkit": [] on every turn; Turns 1-5: 2 natural sentence starters; Turn 6 final bridge turn: NO full sentence starters, just a brief natural cue bridging to Open Talk).
        - Stage 5 Open Talk: broader (${openTalkCount} triggers including contrast, debate/stance, or practical application).`
     : `60-MINUTE SESSION:
        - Keep the EXACT SAME core_focus, out_of_scope, and closed new_target_vocab pack.
        - Stage 1 Context: brief & agile (90-120 words or 6-8 dialogue turns) + Speaking Toolkit + ${toolkitCheckCount} Quick Toolkit Check items.
        - Stage 3 Controlled Practice: compact, EXACTLY ${practiceCount} mixed items (2 multiple_choice, 2 fill_gap, 2 fix_sentence).
-       - Stage 4 Guided Turns: EXACTLY 4 turns using Sentence Frames + Personal Choice (Turns 1-3: 2 natural sentence starters + max 2 toolkit expressions; Turn 4 final bridge turn: NO full sentence starters, only 1 single key connector/expression bridging to Open Talk).
+       - Stage 4 Guided Turns: EXACTLY 4 turns using Sentence Frames + Personal Choice with NO mandatory toolkit chips per turn ("suggested_toolkit": [] on every turn; Turns 1-3: 2 natural sentence starters; Turn 4 final bridge turn: NO full sentence starters, just a brief natural cue bridging to Open Talk).
        - Stage 5 Open Talk: direct (${openTalkCount} real-life conversation triggers).`;
 
   const focusRuleText = isProfessionFocus
@@ -124,12 +124,18 @@ ${focusRuleText}
      * CRITICAL COHERENCE & ACCURACY RULE FOR STAGE 2: Every question in "observation_questions" MUST cite LITERALLY the exact words and the exact pair number ("first pair", "second pair", "third pair") that appear in "contrasted_pairs" of THIS SAME lesson. NEVER invent words or mix expressions from another pair! Furthermore, the introductory explanation ("context_situation" / "how_it_works") and observation questions MUST accurately describe the REAL grammatical mechanism and communicative function shown in the generated pairs — NEVER invent rigid positional rules that are not true across every pair.
    - Stage 3: Controlled Practice (${practiceCount} mixed items: multiple_choice with repertoire distractors, fill_gap with word_bank, fix_sentence with buggy_sentence).
      * 100% CORE_FOCUS RULE: EVERY SINGLE item in "stage2_controlled_practice" MUST directly test and practice today's central grammar/functional structure ("core_focus" & "sub_pieces"), weaving "new_target_vocab" naturally into the carrier sentences — NEVER spend Stage 3 items on isolated vocabulary-only drills. NEVER use absurd distractors!
-   - Stage 4: Guided Turns (EXACTLY ${guidedTurnsCount} turns — Sentence Frames + Personal Choice with Gradual Release):
-     * 100% CORE_FOCUS RULE: EVERY SINGLE guided turn MUST require the student to produce today's central grammar/functional structure ("core_focus") while integrating "new_target_vocab" naturally — NEVER turn guided turns into isolated vocabulary-only drills.
+   - Stage 4: Guided Turns (EXACTLY ${guidedTurnsCount} turns — Natural Conversation Centered on "core_focus", NO Mandatory Chips per Turn):
+     * 100% CORE_FOCUS RULE: EVERY SINGLE guided turn MUST require the student to produce today's central grammar/functional structure ("core_focus") naturally — NEVER turn guided turns into isolated vocabulary-only drills.
+     * NO MANDATORY TOOLKIT CHIPS PER TURN: Set "suggested_toolkit": [] (empty array) on EVERY turn. NEVER assign mandatory vocabulary chips to individual turns — the Speaking Toolkit is shown once at the top of Stage 4 as a free optional reference so the student can use any expression that genuinely fits their real life.
+     * ZERO METALANGUAGE IN "teacher_cue": STRICTLY FORBIDDEN to use grammar terminology in "teacher_cue" (NEVER write "Ask a subject question...", "Use past simple...", "Make an object question...", etc.). Every "teacher_cue" MUST sound like a real teacher chatting naturally with the student.
+     * STRICT CEFR CALIBRATION (${level}): Calibrate all vocabulary and syntax in "teacher_cue", "sentence_frames", "bridge_cue", and "sample_response" strictly to ${level}. For A0–B1- lessons, use simple, direct, everyday English — STRICTLY FORBIDDEN: abstract B2+ phrasing (such as "career path", "working setup suits your personality", "recommended that you...", etc.).
+     * AUTHENTIC "core_focus" ALIGNMENT & ZERO FICTITIOUS GUESSING:
+       - Whenever "core_focus" involves forming or asking questions (e.g., Subject vs. Object questions, Wh- questions, Indirect questions), AT LEAST HALF of the turns (${is90 ? 'at least 3 of 6 turns' : 'at least 2 of 4 turns'}) MUST invite the student to ask REAL questions to the teacher about everyday people or situations, with "sentence_frames" written as direct, natural questions (e.g., "Who in your family works...?", "Where do your friends...?") and "sample_response" containing real questions any student could ask without guessing fictional facts about the teacher.
+       - On personal-answer turns, base the prompt on the student's OWN real life (family, friends, daily routine, or city), avoiding artificial chained relative clauses when the target is simple questions.
      * NEVER use unconjugated word lists or "raw cues" to reconstruct a hidden sentence!
-     * Turns 1 to ${guidedTurnsCount - 1}: Provide a natural conversational "teacher_cue", EXACTLY 2 natural "sentence_frames" (sentence starters incorporating today's target grammar, e.g. "Even if...", "As long as...", "When I look at the big picture...") that the student completes with their OWN real ideas, and AT MOST 2 expressions in "suggested_toolkit".
-     * Final Turn (Turn ${guidedTurnsCount} — Bridge to Open Talk): Set "is_bridge_turn": true, "sentence_frames": [] (NO full sentence starter), and provide ONLY 1 single key connector/expression in "bridge_cue" (and 1 item in "suggested_toolkit") so the student speaks freely using today's target grammar.
-     * Each turn includes "sample_response": 1-2 natural sentences framed explicitly as ONE of many valid personal answers (hidden until the teacher reveals it).
+     * Turns 1 to ${guidedTurnsCount - 1}: Provide a natural conversational "teacher_cue", EXACTLY 2 natural "sentence_frames" calibrated to ${level} that the student completes with their OWN real idea or real question, and "suggested_toolkit": [].
+     * Final Turn (Turn ${guidedTurnsCount} — Bridge to Open Talk): Set "is_bridge_turn": true, "sentence_frames": [], "suggested_toolkit": [], and put a brief, natural conversational cue (1 short question word/starter or open invitation in plain ${level} English, with zero metalanguage) in "bridge_cue" so the student speaks freely using today's target structure.
+     * Each turn includes "sample_response": 1–2 brief, natural ${level} sentences framed explicitly as ONE of many valid personal responses (hidden until the teacher reveals it).
    - Stage 5: Open Talk (${openTalkCount} triggers) + "trigger_sample_responses" (1-2 brief, natural model responses per trigger, hidden until teacher reveals) + Live Speaking Checklist.
      * GENUINELY COMMUNICATIVE OPEN TALK: STRICTLY FORBIDDEN to write mechanical textbook/drill commands in "real_life_scenario" or "discussion_tasks" (NEVER write "Ask your partner who...", "Use [structure] to...", or oral-drill prompts). Write genuine conversation questions, real dilemmas, practical decisions, or personal experience exchanges where "core_focus" and "new_target_vocab" emerge naturally to carry the conversation; keep explicit form reminders ONLY in "speaking_checklist".
 6. ${durationSpec}
@@ -285,22 +291,24 @@ EXACT JSON SCHEMA:
 
   "stage3_semi_controlled": [
     // EXACTLY ${guidedTurnsCount} guided turns (${is90 ? '6 turns: 3 in Scenario 1, 3 in Scenario 2' : '4 turns in 1 block'})
-    // GRADUAL RELEASE: Turns 1..${guidedTurnsCount - 1} have 2 natural "sentence_frames" + max 2 "suggested_toolkit" expressions.
-    // Final Turn (Turn ${guidedTurnsCount}) MUST have "is_bridge_turn": true, "sentence_frames": [], and ONLY 1 key connector/expression in "bridge_cue" + "suggested_toolkit".
+    // NO MANDATORY CHIPS: Always set "suggested_toolkit": [] on EVERY turn.
+    // ZERO METALANGUAGE in teacher_cue; STRICT ${level} vocabulary/syntax.
+    // GRADUAL RELEASE: Turns 1..${guidedTurnsCount - 1} have 2 natural "sentence_frames".
+    // Final Turn (Turn ${guidedTurnsCount}) MUST have "is_bridge_turn": true, "sentence_frames": [], "suggested_toolkit": [], and a short natural conversational cue in "bridge_cue".
     {
       "turn_number": 1,
       "scenario_group": "${is90 ? (isProfessionFocus && rawProfession ? 'Scenario 1: Real-World Role Situation' : 'Scenario 1: Everyday Situation') : 'Live Guided Exchange'}",
-      "scenario_title": "Turn 1: Short situation label",
-      "teacher_cue": "Natural, realistic conversational question or comment from the teacher.",
+      "scenario_title": "Turn 1: Short everyday label",
+      "teacher_cue": "Natural, warm conversational prompt from the teacher in ${level} English (ZERO grammar metalanguage).",
       "is_bridge_turn": false,
       "sentence_frames": [
-        "Natural sentence starter 1 using today's target grammar...",
-        "Natural sentence starter 2 using today's target grammar..."
+        "Natural ${level} starter 1 using today's target structure...",
+        "Natural ${level} starter 2 using today's target structure..."
       ],
       "bridge_cue": "",
-      "student_goal": "Complete one of the sentence frames with your own real idea.",
-      "suggested_toolkit": ["toolkit expression 1", "toolkit expression 2"],
-      "sample_response": "One natural possible answer (1-2 sentences) showing how a student might answer using the target structure and toolkit — clearly one of many valid answers."
+      "student_goal": "Complete one of the sentence starters with your own real idea or question.",
+      "suggested_toolkit": [],
+      "sample_response": "One brief, natural ${level} response (1-2 sentences) using today's target structure — clearly one of many valid answers."
     }
   ],
 
@@ -642,33 +650,31 @@ function normalizeLessonDraft(parsed, ctx) {
     parsed.stage2_controlled_practice = [];
   }
 
-  // Etapa 4 (Guided Turns — Sentence Frames + Personal Choice + Gradual Release)
+  // Etapa 4 (Guided Turns — Conversación Natural sin Chips Obligatorios por Turno)
   if (Array.isArray(parsed.stage3_semi_controlled)) {
     const slicedTurns = parsed.stage3_semi_controlled.slice(0, turnsCap);
     parsed.stage3_semi_controlled = slicedTurns.map((t, idx) => {
       const isLastTurn = idx === slicedTurns.length - 1;
       const cue = t.teacher_cue || t.context || '';
-      const rawKeywords = Array.isArray(t.suggested_toolkit) && t.suggested_toolkit.length
-        ? t.suggested_toolkit
-        : (Array.isArray(t.mandatory_keywords) ? t.mandatory_keywords : []);
-      const keywords = isLastTurn ? rawKeywords.slice(0, 1) : rawKeywords.slice(0, 2);
+      // Stage 4 no asigna chips obligatorios por turno; el toolkit aparece como referencia libre arriba.
+      const keywords = [];
 
       const rawFrames = Array.isArray(t.sentence_frames) && t.sentence_frames.length
         ? t.sentence_frames.map(f => String(f || '').trim()).filter(Boolean)
         : [];
       const sentenceFrames = isLastTurn
         ? []
-        : (rawFrames.length ? rawFrames.slice(0, 2) : [`In my own experience, ...`, `Honestly, when it comes to this, ...`]);
+        : (rawFrames.length ? rawFrames.slice(0, 2) : [`In my family, ...`, `In my daily life, ...`]);
 
       const bridgeCue = isLastTurn
-        ? (String(t.bridge_cue || '').trim() || keywords[0] || coreFocus)
+        ? (String(t.bridge_cue || '').trim() || 'Your turn — speak freely with your own idea!')
         : '';
 
       const goal = isLastTurn
-        ? 'Bridge to Open Talk: respond freely with your own idea using this single key expression.'
+        ? 'Bridge to Open Talk: speak freely with your own real idea or question.'
         : (t.student_goal || 'Pick a sentence starter and finish it with your own real idea.');
 
-      const sampleResp = t.sample_response || t.model_answer || `Sample possible answer using ${keywords.slice(0, 2).join(' and ') || 'today\'s target structure'} naturally.`;
+      const sampleResp = t.sample_response || t.model_answer || 'One natural possible answer using today\'s target structure.';
 
       return {
         turn_number: t.turn_number || (idx + 1),
@@ -679,6 +685,7 @@ function normalizeLessonDraft(parsed, ctx) {
         sentence_frames: sentenceFrames,
         bridge_cue: bridgeCue,
         student_goal: goal,
+        target_toolkit: keywords,
         suggested_toolkit: keywords,
         sample_response: sampleResp,
         model_answer: sampleResp,
@@ -796,11 +803,11 @@ function generateLocalFallbackLesson(ctx) {
 
   const speakingToolkit = (Array.isArray(newTargetVocab) && newTargetVocab.length >= 4)
     ? newTargetVocab.map((expr, idx) => ({
-        group: idx < Math.ceil(newTargetVocab.length / 2) ? 'Core Action Expressions' : 'Nuance & Response Phrases',
-        term: expr,
-        meaning: `Natural expression for "${communicativeGoal || 'everyday communication'}"`,
-        example: `In a natural conversation about ${contextLabel}, a speaker might use "${expr}" to make their point clear.`
-      }))
+      group: idx < Math.ceil(newTargetVocab.length / 2) ? 'Core Action Expressions' : 'Nuance & Response Phrases',
+      term: expr,
+      meaning: `Natural expression for "${communicativeGoal || 'everyday communication'}"`,
+      example: `In a natural conversation about ${contextLabel}, a speaker might use "${expr}" to make their point clear.`
+    }))
     : defaultToolkit;
 
   const dialogueTurns = [
@@ -1032,15 +1039,15 @@ function generateLocalFallbackLesson(ctx) {
 
   const openTriggers = (isProfessionFocus && rawProfession)
     ? [
-        `Think of a recent situation as a ${rawProfession} when you had to say no or protect quality. How did you handle it?`,
-        `What small detail do people in your field (${rawProfession}) tend to overlook when things get busy?`,
-        `Describe a time you managed to pull off a tough challenge or persuaded someone to try a different approach.`
-      ]
+      `Think of a recent situation as a ${rawProfession} when you had to say no or protect quality. How did you handle it?`,
+      `What small detail do people in your field (${rawProfession}) tend to overlook when things get busy?`,
+      `Describe a time you managed to pull off a tough challenge or persuaded someone to try a different approach.`
+    ]
     : [
-        `Think of a recent moment in everyday life when you had to say no to a rushed plan. How did you handle it?`,
-        `What small details do people tend to overlook when planning a trip, event, or busy week?`,
-        `Describe a time you managed to pull off something difficult or persuaded someone to try a different idea.`
-      ];
+      `Think of a recent moment in everyday life when you had to say no to a rushed plan. How did you handle it?`,
+      `What small details do people tend to overlook when planning a trip, event, or busy week?`,
+      `Describe a time you managed to pull off something difficult or persuaded someone to try a different idea.`
+    ];
   if (is90) {
     openTriggers.push(
       `Debate stance: Is it better to say yes to every plan and figure it out later, or refuse to rush when quality matters? Defend your view.`
@@ -1136,18 +1143,18 @@ function generateLocalFallbackLesson(ctx) {
       trigger_sample_responses: openTriggers.map((_, i) => (
         i === 0
           ? [
-              `Last month I refused to rush a big weekend plan because I didn't want to risk losing trust with my friends.`,
-              `Whenever things get too packed, I avoid jumping in with a quick yes and suggest a calmer schedule instead.`
-            ]
+            `Last month I refused to rush a big weekend plan because I didn't want to risk losing trust with my friends.`,
+            `Whenever things get too packed, I avoid jumping in with a quick yes and suggest a calmer schedule instead.`
+          ]
           : i === 1
             ? [
-                `People tend to overlook travel time and traffic when they plan a busy Saturday.`,
-                `I always remember to check opening hours ahead of time so we manage to pull off a smooth day.`
-              ]
+              `People tend to overlook travel time and traffic when they plan a busy Saturday.`,
+              `I always remember to check opening hours ahead of time so we manage to pull off a smooth day.`
+            ]
             : [
-                `I once persuaded my friends to try a quieter town instead of a crowded tourist spot, and everyone loved it.`,
-                `We managed to pull off a great trip by stopping to agree on our top two priorities first.`
-              ]
+              `I once persuaded my friends to try a quieter town instead of a crowded tourist spot, and everyone loved it.`,
+              `We managed to pull off a great trip by stopping to agree on our top two priorities first.`
+            ]
       )),
       speaking_checklist: [
         'tend / manage / refuse + to',
