@@ -1006,6 +1006,10 @@ function generatePresentationHtml(data) {
     body.day-mode .discovery-box { background: #fffbeb; border-color: #fcd34d; }
     body.day-mode .discovery-title { color: #b45309; }
     body.day-mode .discovery-list { color: #78350f; }
+    body.day-mode .s2-step-header { color: #0f172a; }
+    body.day-mode .s2-step-num { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+    body.day-mode .s2-mini-situation { background: #eff6ff; border-color: #93c5fd; color: #1e293b; }
+    body.day-mode .s2-mini-situation-label { color: #1d4ed8; }
     body.day-mode .takeaway-content { background: #f8fafc; border-color: #c4b5fd; }
     body.day-mode .takeaway-content h3 { color: #1d4ed8 !important; }
     body.day-mode .takeaway-content p { color: #1e293b !important; }
@@ -1198,8 +1202,13 @@ function generatePresentationHtml(data) {
     .btn-check-inline:hover { background: #2563eb; }
     .inline-feedback { display: none; margin-top: 0.55rem; font-size: 0.86rem; padding: 0.55rem 0.8rem; border-radius: 6px; line-height: 1.45; }
 
-    /* Stage 2: Guided Discovery */
-    .pairs-grid { display: grid; grid-template-columns: 1fr; gap: 0.95rem; margin-bottom: 1.5rem; }
+    /* Stage 2: Guided Discovery (3-Step Inductive Sequence) */
+    .s2-step-block { margin-bottom: 1.45rem; }
+    .s2-step-header { display: flex; align-items: center; gap: 0.65rem; font-size: 0.92rem; font-weight: 800; color: #f1f5f9; margin-bottom: 0.75rem; letter-spacing: 0.01em; }
+    .s2-step-num { display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid rgba(96, 165, 250, 0.4); }
+    .s2-mini-situation { background: rgba(59, 130, 246, 0.09); border: 1px solid rgba(59, 130, 246, 0.3); border-left: 4px solid var(--primary); border-radius: 10px; padding: 0.9rem 1.15rem; margin-bottom: 0.95rem; font-size: 0.98rem; color: #e2e8f0; line-height: 1.6; }
+    .s2-mini-situation-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; margin-bottom: 0.28rem; }
+    .pairs-grid { display: grid; grid-template-columns: 1fr; gap: 0.95rem; margin-bottom: 0.25rem; }
     .pair-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem 1.4rem; display: flex; flex-direction: column; gap: 0.68rem; }
     .pair-line { display: flex; align-items: flex-start; gap: 0.85rem; font-size: 1.03rem; }
     .pair-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; padding: 0.22rem 0.55rem; border-radius: 5px; min-width: 92px; text-align: center; margin-top: 0.18rem; flex-shrink: 0; }
@@ -1555,67 +1564,89 @@ function generatePresentationHtml(data) {
           </span>
           <h2 class="stage-title" style="margin-bottom:0;">${escape(data.lesson_title || 'Target Pattern Analysis')}</h2>
         </div>
-        <p class="stage-desc">${escape(sDiscovery.context_situation || '')}</p>
-
-        <!-- 3 Contrasted Pairs pulled from Stage 1 -->
-        <div class="pairs-grid">
-          ${pairs.map(p => `
-            <div class="pair-card">
-              <div class="pair-line">
-                <span class="pair-label std">Standard</span>
-                <span class="pair-text">${formatHighlight(p.standard)}</span>
-              </div>
-              <div class="pair-line">
-                <span class="pair-label foc">Target</span>
-                <span class="pair-text foc">${formatHighlight(p.focused)}</span>
-              </div>
+        <!-- STEP 1: Mini-Situation + Visible Contrast -->
+        <div class="s2-step-block">
+          <div class="s2-step-header">
+            <span class="s2-step-num">Step 1</span>
+            <span>Mini-Situation &amp; Visible Contrast</span>
+          </div>
+          ${(sDiscovery.mini_situation || sDiscovery.context_situation) ? `
+            <div class="s2-mini-situation">
+              <div class="s2-mini-situation-label">🎬 Scene</div>
+              <div>${formatHighlight(sDiscovery.mini_situation || sDiscovery.context_situation)}</div>
             </div>
-          `).join('')}
+          ` : ''}
+          <div class="pairs-grid">
+            ${pairs.map(p => `
+              <div class="pair-card">
+                <div class="pair-line">
+                  <span class="pair-label std">${escape(p.label_a || 'Standard')}</span>
+                  <span class="pair-text">${formatHighlight(p.standard)}</span>
+                </div>
+                <div class="pair-line">
+                  <span class="pair-label foc">${escape(p.label_b || 'Target')}</span>
+                  <span class="pair-text foc">${formatHighlight(p.focused)}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
         </div>
 
-        <!-- Guided Observation Questions -->
-        <div class="discovery-box">
-          <div style="display:flex; align-items:flex-start; gap:1rem;">
-            <span class="discovery-icon-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
-            </span>
-            <div style="flex:1;">
-              <div class="discovery-title">Notice &amp; Discuss with Your Teacher:</div>
-              <ol class="discovery-list">
-                ${questions.map(q => `<li>${escape(q)}</li>`).join('')}
-              </ol>
+        <!-- STEP 2: Short Stepped Inductive Questions -->
+        <div class="s2-step-block">
+          <div class="s2-step-header">
+            <span class="s2-step-num">Step 2</span>
+            <span>Spot the Pattern</span>
+          </div>
+          <div class="discovery-box" style="margin-bottom:0;">
+            <div style="display:flex; align-items:flex-start; gap:1rem;">
+              <span class="discovery-icon-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+              </span>
+              <div style="flex:1;">
+                <div class="discovery-title">Discuss with Your Teacher:</div>
+                <ol class="discovery-list">
+                  ${questions.map(q => `<li>${escape(q)}</li>`).join('')}
+                </ol>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Hidden Pattern Reveal -->
-        <button type="button" class="btn-reveal-takeaway" id="btn-toggle-takeaway">
-          💡 Show Pattern &amp; What Unlocks This?
-        </button>
-
-        <div class="takeaway-content" id="box-takeaway">
-          <h3 style="font-size: 1.1rem; color: #93c5fd; margin-bottom: 0.45rem;">How it works:</h3>
-          <p style="font-size: 0.97rem; line-height: 1.65; color: #e2e8f0;">
-            ${formatHighlight(sDiscovery.how_it_works || '')}
-          </p>
-
-          ${renderSmartGrammarVisual(data, sDiscovery, pairs)}
-
-          <h3 style="font-size: 1.05rem; color: #c4b5fd; margin-top: 1.25rem; margin-bottom: 0.6rem;">🔓 What Unlocks This?</h3>
-          <div class="unlocks-grid">
-            <div class="unlock-item">
-              <strong style="color: #93c5fd;">⚡ Triggers:</strong> ${escape(unlocks.triggers || '')}
-            </div>
-            <div class="unlock-item gold">
-              <strong style="color: #fbbf24;">⭐ Golden Rule:</strong> ${escape(unlocks.golden_rule || '')}
-            </div>
-            <div class="unlock-item watch">
-              <strong style="color: #fca5a5;">⚠️ Watch Out:</strong> ${escape(unlocks.watch_out || '')}
-            </div>
+        <!-- STEP 3: Visual Mini-Summary (Hidden Until Revealed) -->
+        <div class="s2-step-block" style="margin-bottom:0;">
+          <div class="s2-step-header">
+            <span class="s2-step-num">Step 3</span>
+            <span>Visual Mini-Summary</span>
           </div>
+          <button type="button" class="btn-reveal-takeaway" id="btn-toggle-takeaway">
+            💡 Show Visual Mini-Summary
+          </button>
 
-          <div class="formula-badge">
-            📐 ${escape(sDiscovery.rule_formula || data.target_grammar || '')}
+          <div class="takeaway-content" id="box-takeaway">
+            <h3 style="font-size: 1.1rem; color: #93c5fd; margin-bottom: 0.45rem;">How it works:</h3>
+            <p style="font-size: 0.97rem; line-height: 1.65; color: #e2e8f0;">
+              ${formatHighlight(sDiscovery.how_it_works || '')}
+            </p>
+
+            ${renderSmartGrammarVisual(data, sDiscovery, pairs)}
+
+            <h3 style="font-size: 1.05rem; color: #c4b5fd; margin-top: 1.25rem; margin-bottom: 0.6rem;">🔓 What Unlocks This?</h3>
+            <div class="unlocks-grid">
+              <div class="unlock-item">
+                <strong style="color: #93c5fd;">⚡ Triggers:</strong> ${escape(unlocks.triggers || '')}
+              </div>
+              <div class="unlock-item gold">
+                <strong style="color: #fbbf24;">⭐ Golden Rule:</strong> ${escape(unlocks.golden_rule || '')}
+              </div>
+              <div class="unlock-item watch">
+                <strong style="color: #fca5a5;">⚠️ Watch Out:</strong> ${escape(unlocks.watch_out || '')}
+              </div>
+            </div>
+
+            <div class="formula-badge">
+              📐 ${escape(sDiscovery.rule_formula || data.target_grammar || '')}
+            </div>
           </div>
         </div>
       </div>

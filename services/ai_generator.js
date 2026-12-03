@@ -101,43 +101,33 @@ async function generateLessonWithAI({
 Produce a clean, self-contained 5-stage interactive lesson ready for ELT Live.
 
 MANDATORY PEDAGOGICAL RULES:
-1. RULE #1 — CLEAR ENGLISH, LEVEL CALIBRATION & ZERO ACADEMIC JARGON:
-   - ALL student-facing content (context, toolkit, explanations, exercises, turns, open talk, homework) MUST be 100% in ENGLISH.
-   - Write all explanations, rules, prompts, and feedback notes in CLEAR, NATURAL, FRIENDLY English (B1 conversational style for B1-C1 lessons; even simpler A1/A2 wording for A1-A2 lessons).
-   - STRICTLY FORBIDDEN on student-facing views: academic/linguistic jargon (no "informational distribution", "thematic position", "rhetorical gravity", "syntactic mastery", etc.). Explain from real communicative intent and natural spoken effect.
+1. CEFR LEXICAL GRADING (OXFORD 3000/5000) & PLAIN ENGLISH:
+   - ALL student-facing content MUST be 100% English. NEVER alter "new_target_vocab", but grade ALL surrounding language (reading/dialogue, prompts, meanings, explanations, tips, teacher_cue, sentence_frames, sample_response) strictly to CEFR ${level}:
+     * A0-A2: basic concrete A1-A2 Oxford 3000 words, short sentences, zero idioms or abstract nouns.
+     * A2+-B1+: high-frequency A1-B1 Oxford 3000 words; avoid B2-C1 idioms or abstract phrasing (e.g. no "career path", "suits your personality").
+     * B2-C1: level-appropriate Oxford 3000/5000 range, keeping explanations clear and natural.
+   - Plain English: write short definitions and explanations using simpler words than the target item; ZERO academic/linguistic jargon or grammar metalanguage on student slides.
 ${focusRuleText}
-3. STRICT SCOPE, 100% SUB-PIECES COVERAGE & OUT-OF-SCOPE GUARDRAILS:
-   - Stay 100% inside "core_focus" and "sub_pieces".
-   - 100% Sub-pieces Coverage: Every single item in "sub_pieces" MUST be addressed in "stage1_discovery" and practiced in "stage2_controlled_practice" (agilely in 60-minute sessions, deeper in 90-minute sessions).
-   - STRICTLY OBEY "out_of_scope" — NEVER introduce or test excluded structures.
+3. STRICT SCOPE & SUB-PIECES:
+   - Stay 100% inside "core_focus" and "sub_pieces"; cover every sub-piece in Stage 2 and Stage 3; strictly obey "out_of_scope".
 4. CLOSED VOCABULARY PACK (100% COVERAGE) & KNOWN VOCAB POOL:
-   - Use ONLY the expressions in "new_target_vocab" (variable full pack of 6-28 expressions depending on the milestone) as the NEW expressions in the Speaking Toolkit, organized into 2-4 clear functional/meaning groups with concise meanings.
-   - 100% Closed Vocabulary Pack Coverage: Every single expression in "new_target_vocab" MUST appear in "speaking_toolkit", and 100% of the pack MUST be actively covered across the lesson — distributed cleanly across **double asterisks** in "stage2_context_toolkit.reading", "toolkit_check", "stage2_controlled_practice", and "homework_exercises" so no book expression is left unpracticed (even in 60-minute sessions).
-   - STRICT MORPHOSYNTACTIC AGREEMENT IN CONTEXT ("reading_passage" & "dialogue_turns"): Whenever you insert a literal expression from "new_target_vocab" into Stage 1 reading or dialogue turns (or any exercise sentence), the surrounding clause syntax (subject, number, person, reflexive/possessive pronouns, and articles) MUST agree 100% with the exact chip form. If a chip is singular or 2nd-person (e.g., "work for yourself", "a multinational company"), build the clause with a matching subject (e.g., "When you **work for yourself**...") so it is 100% grammatical — NEVER pair a plural or 3rd-person subject with a singular or 2nd-person chip, and NEVER write an ungrammatical phrase or an in-dialogue self-correction just to force a literal chip.
-   - LEXICAL PATTERNS & USAGE RULES: Whenever "LEXICAL PATTERNS & USAGE RULES (FROM BOOK)" is non-empty, present those categories and TIP rules explicitly to the learner in Stage 1 (group "speaking_toolkit" using those categories and surface key TIP warnings in "what_unlocks_this") and practice isolated lexical/collocation choices in Stage 1 ("toolkit_check") and in "homework_vocab_exercises" — NEVER consume Stage 3 or Stage 4 slots with isolated vocabulary-only drills.
-   - BALANCED CATEGORY DISTRIBUTION IN "toolkit_check": Whenever "LEXICAL PATTERNS & USAGE RULES (FROM BOOK)" contains multiple categories, distribute "toolkit_check" items evenly across distinct categories (testing a different category per item whenever enough categories exist). In "toolkit_check", ALWAYS make sure the gap sentence's subject and grammar agree seamlessly with the exact expression chip (e.g. never pair a 3rd-person subject with "work for yourself").
-   - NEVER present expressions from "known_vocab_pool" as new vocabulary in the Speaking Toolkit (they may appear naturally in context or as optional support in Stage 5 Open Talk).
+   - Use ONLY "new_target_vocab" (6-28 items) as NEW items in "speaking_toolkit" (2-4 groups, concise meanings). Cover 100% of the pack across **bold** in Stage 1 reading/dialogue, "toolkit_check", Stage 3, and homework.
+   - STRICT MORPHOSYNTACTIC AGREEMENT: Whenever inserting a literal "new_target_vocab" chip into reading, dialogue, or exercises, the surrounding clause (subject, number, person, reflexive/possessive pronouns, articles) MUST agree 100% with the exact chip form (e.g. use a 2nd-person clause for "work for yourself" — NEVER pair a 3rd-person/plural subject with a mismatched chip or write an in-dialogue self-correction).
+   - LEXICAL PATTERNS & USAGE RULES: When "LEXICAL PATTERNS & USAGE RULES (FROM BOOK)" is non-empty, group "speaking_toolkit" by those categories, surface key TIP warnings in "what_unlocks_this", distribute "toolkit_check" evenly across distinct categories, and keep isolated vocab drills ONLY in Stage 1 ("toolkit_check") and "homework_vocab_exercises" (NEVER in Stage 3 or Stage 4).
+   - NEVER list "known_vocab_pool" items as new vocabulary in the Speaking Toolkit.
 5. EXACT 5-STAGE FLOW:
-   - Stage 1: Initial Context (short reading or turn-by-turn dialogue) + Speaking Toolkit (+ Quick Toolkit Check).
-     * When the format is a dialogue, you MUST populate "dialogue_turns" as an array of { "speaker": "Alex", "text": "..." } so every speaker turn renders on its own line!
-   - Stage 2: Target Structure Analysis (Guided Discovery) — pull examples directly from Stage 1's text/dialogue into 3 contrasted pairs, plus 2-3 observation questions, then hidden Pattern Reveal (how_it_works + pattern_diagram + What Unlocks This?).
-     * CRITICAL COHERENCE & ACCURACY RULE FOR STAGE 2: Every question in "observation_questions" MUST cite LITERALLY the exact words and the exact pair number ("first pair", "second pair", "third pair") that appear in "contrasted_pairs" of THIS SAME lesson. NEVER invent words or mix expressions from another pair! Furthermore, the introductory explanation ("context_situation" / "how_it_works") and observation questions MUST accurately describe the REAL grammatical mechanism and communicative function shown in the generated pairs — NEVER invent rigid positional rules that are not true across every pair.
-   - Stage 3: Controlled Practice (${practiceCount} mixed items: multiple_choice with repertoire distractors, fill_gap with word_bank, fix_sentence with buggy_sentence).
-     * 100% CORE_FOCUS RULE: EVERY SINGLE item in "stage2_controlled_practice" MUST directly test and practice today's central grammar/functional structure ("core_focus" & "sub_pieces"), weaving "new_target_vocab" naturally into the carrier sentences — NEVER spend Stage 3 items on isolated vocabulary-only drills. NEVER use absurd distractors!
-   - Stage 4: Guided Turns (EXACTLY ${guidedTurnsCount} turns — Natural Conversation Centered on "core_focus", NO Mandatory Chips per Turn):
-     * 100% CORE_FOCUS RULE: EVERY SINGLE guided turn MUST require the student to produce today's central grammar/functional structure ("core_focus") naturally — NEVER turn guided turns into isolated vocabulary-only drills.
-     * NO MANDATORY TOOLKIT CHIPS PER TURN: Set "suggested_toolkit": [] (empty array) on EVERY turn. NEVER assign mandatory vocabulary chips to individual turns — the Speaking Toolkit is shown once at the top of Stage 4 as a free optional reference so the student can use any expression that genuinely fits their real life.
-     * ZERO METALANGUAGE IN "teacher_cue": STRICTLY FORBIDDEN to use grammar terminology in "teacher_cue" (NEVER write "Ask a subject question...", "Use past simple...", "Make an object question...", etc.). Every "teacher_cue" MUST sound like a real teacher chatting naturally with the student.
-     * STRICT CEFR CALIBRATION (${level}): Calibrate all vocabulary and syntax in "teacher_cue", "sentence_frames", "bridge_cue", and "sample_response" strictly to ${level}. For A0–B1- lessons, use simple, direct, everyday English — STRICTLY FORBIDDEN: abstract B2+ phrasing (such as "career path", "working setup suits your personality", "recommended that you...", etc.).
-     * AUTHENTIC "core_focus" ALIGNMENT & ZERO FICTITIOUS GUESSING:
-       - Whenever "core_focus" involves forming or asking questions (e.g., Subject vs. Object questions, Wh- questions, Indirect questions), AT LEAST HALF of the turns (${is90 ? 'at least 3 of 6 turns' : 'at least 2 of 4 turns'}) MUST invite the student to ask REAL questions to the teacher about everyday people or situations, with "sentence_frames" written as direct, natural questions (e.g., "Who in your family works...?", "Where do your friends...?") and "sample_response" containing real questions any student could ask without guessing fictional facts about the teacher.
-       - On personal-answer turns, base the prompt on the student's OWN real life (family, friends, daily routine, or city), avoiding artificial chained relative clauses when the target is simple questions.
-     * NEVER use unconjugated word lists or "raw cues" to reconstruct a hidden sentence!
-     * Turns 1 to ${guidedTurnsCount - 1}: Provide a natural conversational "teacher_cue", EXACTLY 2 natural "sentence_frames" calibrated to ${level} that the student completes with their OWN real idea or real question, and "suggested_toolkit": [].
-     * Final Turn (Turn ${guidedTurnsCount} — Bridge to Open Talk): Set "is_bridge_turn": true, "sentence_frames": [], "suggested_toolkit": [], and put a brief, natural conversational cue (1 short question word/starter or open invitation in plain ${level} English, with zero metalanguage) in "bridge_cue" so the student speaks freely using today's target structure.
-     * Each turn includes "sample_response": 1–2 brief, natural ${level} sentences framed explicitly as ONE of many valid personal responses (hidden until the teacher reveals it).
-   - Stage 5: Open Talk (${openTalkCount} triggers) + "trigger_sample_responses" (1-2 brief, natural model responses per trigger, hidden until teacher reveals) + Live Speaking Checklist.
-     * GENUINELY COMMUNICATIVE OPEN TALK: STRICTLY FORBIDDEN to write mechanical textbook/drill commands in "real_life_scenario" or "discussion_tasks" (NEVER write "Ask your partner who...", "Use [structure] to...", or oral-drill prompts). Write genuine conversation questions, real dilemmas, practical decisions, or personal experience exchanges where "core_focus" and "new_target_vocab" emerge naturally to carry the conversation; keep explicit form reminders ONLY in "speaking_checklist".
+   - Stage 1: Initial Context (reading or turn-by-turn "dialogue_turns" array of {speaker, text}) + Speaking Toolkit + Quick Toolkit Check.
+   - Stage 2: Inductive Guided Discovery in 3 compact steps adapted to "core_focus":
+     1) Mini-situation + visible contrast: a 1-2 line everyday "mini_situation" plus 2-3 clear contrast/example cards ("contrasted_pairs" with adaptive labels — two contrasted structures, form/use in context, or a functional micro-exchange — bolding what changes or what info is missing).
+     2) Stepped inductive questions ("observation_questions"): 2-3 short, progressive plain-English questions citing exact words from Step 1 so the learner deduces the pattern without heavy metalanguage.
+     3) Visual mini-summary (hidden until revealed): brief plain-English "how_it_works", visual "pattern_diagram", "what_unlocks_this" (triggers / golden_rule / watch_out), and 1-line "rule_formula".
+   - Stage 3: Controlled Practice (${practiceCount} mixed items: multiple_choice, fill_gap with word_bank, fix_sentence with buggy_sentence). 100% of items MUST practice "core_focus" & "sub_pieces" (weaving "new_target_vocab" naturally; no isolated vocab drills, no absurd distractors).
+   - Stage 4: Guided Turns (EXACTLY ${guidedTurnsCount} turns — Natural Conversation, NO Mandatory Chips):
+     * 100% "core_focus" practice; set "suggested_toolkit": [] on EVERY turn (toolkit is shown once above Stage 4 as free optional reference).
+     * ZERO grammar metalanguage in "teacher_cue" (sound like a real teacher chatting naturally).
+     * If "core_focus" involves asking questions, AT LEAST HALF of the turns (${is90 ? '3+ of 6' : '2+ of 4'}) MUST invite the student to ask REAL questions to the teacher with direct question "sentence_frames" (e.g. "Who in your family works...?", "Where do your friends...?") and real questions in "sample_response" (no guessing fictional facts). On personal-answer turns, use the student's real life (family, friends, routine, city) without artificial chained clauses.
+     * Turns 1 to ${guidedTurnsCount - 1}: natural "teacher_cue", 2 "sentence_frames", "suggested_toolkit": []. Final Turn (${guidedTurnsCount}): "is_bridge_turn": true, "sentence_frames": [], "suggested_toolkit": [], and a brief natural cue in "bridge_cue". Include a 1-2 sentence "sample_response" per turn.
+   - Stage 5: Open Talk (${openTalkCount} genuine conversation questions, dilemmas, or decisions — NEVER mechanical textbook commands like "Ask your partner who..." or "Use [structure] to...") + 1-2 brief "trigger_sample_responses" per trigger + Live Speaking Checklist.
 6. ${durationSpec}
 7. STUDENT MODE: ${studentModeDesc}
 8. FOSSILIZED ERRORS TO WATCH FOR: "${fossilizedErrors}".
@@ -219,45 +209,35 @@ EXACT JSON SCHEMA:
   },
 
   "stage1_discovery": {
-    "context_situation": "1-2 friendly B1 sentences pointing back to the Stage 1 text/dialogue so the learner spots the target structure.",
+    "mini_situation": "1-2 line everyday micro-scene from Stage 1 showing the target pattern in action.",
+    "contrast_type": "structure_contrast | form_in_context | functional_exchange",
     "contrasted_pairs": [
+      // 2-3 clear cards adapted to core_focus, bolding what changes or what info is missing
       {
-        "standard": "Plain/neutral sentence 1",
-        "focused": "Target-pattern sentence 1 (pulled/adapted from Stage 1) with key pieces in **double asterisks**."
-      },
-      {
-        "standard": "Plain/neutral sentence 2",
-        "focused": "Target-pattern sentence 2 with key pieces in **double asterisks**."
-      },
-      {
-        "standard": "Plain/neutral sentence 3",
-        "focused": "Target-pattern sentence 3 with key pieces in **double asterisks**."
+        "label_a": "Short adaptive label (e.g. Option A / Asking about person / Context)",
+        "standard": "First line with key piece in **double asterisks**.",
+        "label_b": "Short adaptive label (e.g. Option B / Asking about place / Target)",
+        "focused": "Second line with key piece in **double asterisks**."
       }
     ],
-    "contrasted_examples": [
-      "Standard: ... → Target: ...",
-      "Standard: ... → Target: ...",
-      "Standard: ... → Target: ..."
-    ],
     "observation_questions": [
-      "Quote exact words from the FIRST pair in contrasted_pairs and ask what changes between Standard and Target (e.g. In the first pair, why does Target use '...' instead of '...'?)",
-      "Quote exact words from the SECOND pair in contrasted_pairs and ask what pattern or nuance it creates.",
-      "Quote exact words from the THIRD pair in contrasted_pairs and ask how the meaning or structure works."
+      // 2-3 short stepped questions citing exact words from contrasted_pairs (no heavy metalanguage)
+      "Step 1 question: what changes or what info is missing?",
+      "Step 2 question: what pattern do you notice?",
+      "Step 3 question: when do we use each form?"
     ],
-    "socratic_guiding_question": "Main guiding question.",
-    "how_it_works": "Brief, human B1 explanation strictly within core_focus (respecting out_of_scope).",
+    "how_it_works": "2-3 short plain-English lines summarizing the deduced pattern.",
     "pattern_diagram": [
-      { "label": "Step 1", "text": "Component 1" },
-      { "label": "Step 2", "text": "Component 2" },
-      { "label": "Step 3", "text": "Component 3" }
+      { "label": "Step 1", "text": "Part 1" },
+      { "label": "Step 2", "text": "Part 2" },
+      { "label": "Step 3", "text": "Part 3" }
     ],
     "what_unlocks_this": {
-      "triggers": "Words, structures, or situations that trigger this pattern.",
-      "golden_rule": "1 clear line operating rule in B1 English.",
-      "watch_out": "1 typical mistake or boundary (including out_of_scope warning if helpful)."
+      "triggers": "When you need this.",
+      "golden_rule": "1 short rule.",
+      "watch_out": "1 common mistake."
     },
-    "rule_formula": "Clean 1-line visual formula.",
-    "key_usage_rule": "1-line B1 takeaway."
+    "rule_formula": "Clean 1-line visual formula."
   },
 
   "stage2_controlled_practice": [
@@ -266,9 +246,9 @@ EXACT JSON SCHEMA:
       "id": 1,
       "type": "multiple_choice",
       "prompt": "Contextual prompt with ___",
-      "options": ["Repertoire option A", "Repertoire option B", "Repertoire option C"],
-      "correct_answer": "Repertoire option B",
-      "explanation": "1-2 line B1 contrast explanation."
+      "options": ["Option A", "Option B", "Option C"],
+      "correct_answer": "Option B",
+      "explanation": "1-line plain explanation."
     },
     {
       "id": 2,
@@ -277,7 +257,7 @@ EXACT JSON SCHEMA:
       "word_bank": ["Form 1", "Form 2", "Form 3"],
       "options": ["Form 1", "Form 2", "Form 3"],
       "correct_answer": "Form 1",
-      "explanation": "1-line B1 explanation."
+      "explanation": "1-line plain explanation."
     },
     {
       "id": 3,
@@ -285,30 +265,24 @@ EXACT JSON SCHEMA:
       "prompt": "Fix the mistake in this sentence:",
       "buggy_sentence": "Realistic sentence with ONE milestone error.",
       "correct_answer": "Clean corrected sentence.",
-      "explanation": "1-line B1 explanation of the fix."
+      "explanation": "1-line plain explanation."
     }
   ],
 
   "stage3_semi_controlled": [
     // EXACTLY ${guidedTurnsCount} guided turns (${is90 ? '6 turns: 3 in Scenario 1, 3 in Scenario 2' : '4 turns in 1 block'})
-    // NO MANDATORY CHIPS: Always set "suggested_toolkit": [] on EVERY turn.
-    // ZERO METALANGUAGE in teacher_cue; STRICT ${level} vocabulary/syntax.
-    // GRADUAL RELEASE: Turns 1..${guidedTurnsCount - 1} have 2 natural "sentence_frames".
-    // Final Turn (Turn ${guidedTurnsCount}) MUST have "is_bridge_turn": true, "sentence_frames": [], "suggested_toolkit": [], and a short natural conversational cue in "bridge_cue".
+    // Always set "suggested_toolkit": [] on EVERY turn. Final turn: "is_bridge_turn": true, "sentence_frames": [], brief "bridge_cue".
     {
       "turn_number": 1,
       "scenario_group": "${is90 ? (isProfessionFocus && rawProfession ? 'Scenario 1: Real-World Role Situation' : 'Scenario 1: Everyday Situation') : 'Live Guided Exchange'}",
       "scenario_title": "Turn 1: Short everyday label",
-      "teacher_cue": "Natural, warm conversational prompt from the teacher in ${level} English (ZERO grammar metalanguage).",
+      "teacher_cue": "Natural conversational prompt from the teacher (ZERO grammar metalanguage).",
       "is_bridge_turn": false,
-      "sentence_frames": [
-        "Natural ${level} starter 1 using today's target structure...",
-        "Natural ${level} starter 2 using today's target structure..."
-      ],
+      "sentence_frames": ["Natural starter 1...", "Natural starter 2..."],
       "bridge_cue": "",
-      "student_goal": "Complete one of the sentence starters with your own real idea or question.",
+      "student_goal": "Complete one starter with your own real idea or question.",
       "suggested_toolkit": [],
-      "sample_response": "One brief, natural ${level} response (1-2 sentences) using today's target structure — clearly one of many valid answers."
+      "sample_response": "1-2 brief natural sentences — one of many valid answers."
     }
   ],
 
@@ -600,22 +574,37 @@ function normalizeLessonDraft(parsed, ctx) {
     });
   }
 
-  // Etapa 2 (Guided Discovery + Diagrama + What Unlocks This?)
+  // Etapa 2 (Guided Discovery Inductivo en 3 pasos)
   parsed.stage1_discovery = parsed.stage1_discovery || {};
-  if (parsed.stage1_discovery.contrasted_pairs && !parsed.stage1_discovery.contrasted_examples) {
-    parsed.stage1_discovery.contrasted_examples = parsed.stage1_discovery.contrasted_pairs.map(p =>
-      `Standard: "${p.standard}" → Target: "${p.focused}"`
-    );
+  const miniSit = String(parsed.stage1_discovery.mini_situation || parsed.stage1_discovery.context_situation || '').trim();
+  parsed.stage1_discovery.mini_situation = miniSit;
+  parsed.stage1_discovery.context_situation = miniSit;
+  if (Array.isArray(parsed.stage1_discovery.contrasted_pairs) && parsed.stage1_discovery.contrasted_pairs.length) {
+    parsed.stage1_discovery.contrasted_pairs = parsed.stage1_discovery.contrasted_pairs.slice(0, 3).map(p => ({
+      label_a: String(p.label_a || 'Standard').trim(),
+      standard: String(p.standard || '').trim(),
+      label_b: String(p.label_b || 'Target').trim(),
+      focused: String(p.focused || '').trim()
+    }));
+    if (!parsed.stage1_discovery.contrasted_examples) {
+      parsed.stage1_discovery.contrasted_examples = parsed.stage1_discovery.contrasted_pairs.map(p =>
+        `${p.label_a}: "${p.standard}" → ${p.label_b}: "${p.focused}"`
+      );
+    }
   } else if (parsed.stage1_discovery.contrasted_examples && !parsed.stage1_discovery.contrasted_pairs) {
     parsed.stage1_discovery.contrasted_pairs = parsed.stage1_discovery.contrasted_examples.slice(0, 3).map((ex, i) => ({
+      label_a: 'Standard',
       standard: `Plain version ${i + 1}`,
+      label_b: 'Target',
       focused: ex
     }));
   }
-  parsed.stage1_discovery.observation_questions = parsed.stage1_discovery.observation_questions || [
-    'Look at the highlighted parts from Stage 1: what pattern do you notice?',
-    'How does this pattern change the meaning or tone in real speech?'
-  ];
+  parsed.stage1_discovery.observation_questions = (Array.isArray(parsed.stage1_discovery.observation_questions) && parsed.stage1_discovery.observation_questions.length)
+    ? parsed.stage1_discovery.observation_questions.slice(0, 3)
+    : [
+        'Look at the bold words above: what changes between the two lines?',
+        'When do we use each form in everyday speech?'
+      ];
   parsed.stage1_discovery.socratic_guiding_question = parsed.stage1_discovery.socratic_guiding_question || parsed.stage1_discovery.observation_questions[0];
   parsed.stage1_discovery.how_it_works = parsed.stage1_discovery.how_it_works || `Use this pattern directly to express ${communicativeGoal.toLowerCase()}.`;
   if (!Array.isArray(parsed.stage1_discovery.pattern_diagram) || !parsed.stage1_discovery.pattern_diagram.length) {
