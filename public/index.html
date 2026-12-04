@@ -475,10 +475,14 @@
             <input type="text" id="od-grammar" class="form-input" placeholder="ej. Condicionales mixtos y lenguaje de negociación diplomática">
           </div>
         </div>
+        <div id="od-live-summary" style="margin-top: 0.75rem; padding: 0.65rem 0.85rem; border-radius: 8px; background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); font-size: 0.82rem; line-height: 1.45;"></div>
       </div>
-      <div class="modal-footer">
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
         <button type="button" class="btn btn-outline" id="btn-cancel-on-demand-modal">Cancelar</button>
-        <button type="button" class="btn btn-accent" id="btn-apply-on-demand">Aplicar al Preparador</button>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <button type="button" class="btn btn-outline" id="btn-apply-on-demand">Solo Configurar</button>
+          <button type="button" class="btn btn-accent" id="btn-generate-on-demand-now">✨ Generar Sesión con IA</button>
+        </div>
       </div>
     </div>
   </div>

@@ -441,6 +441,7 @@ app.get('/api/students/:id/curriculum-progress', (req, res) => {
     const rows = db.prepare(sql).all(...params);
     const pendingMilestones = [];
     const completedMilestones = [];
+    const allMilestones = [];
     const bookTotals = {};
     let completedCount = 0;
 
@@ -448,9 +449,13 @@ app.get('/api/students/:id/curriculum-progress', (req, res) => {
       bookTotals[r.book_code] = (bookTotals[r.book_code] || 0) + 1;
       if (r.progress_status === 'completed') {
         completedCount++;
-        completedMilestones.push(hydrateMilestoneRow(r, 'completed'));
+        const hydrated = hydrateMilestoneRow(r, 'completed');
+        completedMilestones.push(hydrated);
+        allMilestones.push(hydrated);
       } else {
-        pendingMilestones.push(hydrateMilestoneRow(r, r.progress_status || 'pending'));
+        const hydrated = hydrateMilestoneRow(r, r.progress_status || 'pending');
+        pendingMilestones.push(hydrated);
+        allMilestones.push(hydrated);
       }
     }
 
@@ -499,9 +504,10 @@ app.get('/api/students/:id/curriculum-progress', (req, res) => {
       book_totals: bookTotals,
       stats,
       next_recommended: nextRecommended,
-      // Hitos pendientes y completados (en orden curricular, sin sesiones On-Demand)
+      // Hitos pendientes, completados y catálogo completo del estudiante (para selector Por Demanda sin pérdida)
       milestones: pendingMilestones,
-      completed_milestones: completedMilestones
+      completed_milestones: completedMilestones,
+      all_milestones: allMilestones
     });
   } catch (error) {
     console.error('Error al obtener progreso curricular:', error);

@@ -107,7 +107,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const odMilestoneSelectEl = document.getElementById('od-milestone-select');
   const odCustomGrammarWrapEl = document.getElementById('od-custom-grammar-wrap');
   const odGrammarEl = document.getElementById('od-grammar');
+  const odLiveSummaryEl = document.getElementById('od-live-summary');
   const btnApplyOnDemandEl = document.getElementById('btn-apply-on-demand');
+  const btnGenerateOnDemandNowEl = document.getElementById('btn-generate-on-demand-now');
 
   // Modal Review
   const lessonReviewModalEl = document.getElementById('lesson-review-modal');
@@ -962,9 +964,12 @@ document.addEventListener('DOMContentLoaded', () => {
     prepGrammarEl.textContent = data.grammar || 'Gramática y vocabulario contextual';
 
     btnGenerateLesson.disabled = false;
+    btnGenerateLesson.innerHTML = data.milestone_id
+      ? `✨ Generar Sesión Temática (${escapeHtml(data.milestone_id)})`
+      : `✨ Generar Sesión Temática con IA`;
     prepBtnHintEl.textContent = data.milestone_id
-      ? `Listo para generar con la ficha completa de ${data.milestone_id} adaptada al tema personalizado.`
-      : `Listo para generar sesión personalizada fuera de la matriz fija.`;
+      ? `Listo para generar "${data.topic}" usando la ficha completa de ${data.milestone_id}.`
+      : `Listo para generar "${data.topic}" como sesión personalizada.`;
 
     renderMilestonesTable();
     checkExistingLessonForPrep();
@@ -1212,7 +1217,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function resetGenerateUi(hintMessage = null) {
     btnGenerateLesson.disabled = !(state.activeStudent && (state.activeMilestone || state.isOnDemand));
-    btnGenerateLesson.innerHTML = DEFAULT_GENERATE_BTN_HTML;
+    if (state.isOnDemand && state.onDemandData) {
+      btnGenerateLesson.innerHTML = state.onDemandData.milestone_id
+        ? `✨ Generar Sesión Temática (${escapeHtml(state.onDemandData.milestone_id)})`
+        : `✨ Generar Sesión Temática con IA`;
+    } else {
+      btnGenerateLesson.innerHTML = DEFAULT_GENERATE_BTN_HTML;
+    }
     if (btnCancelGenerate) btnCancelGenerate.style.display = 'none';
     if (hintMessage !== null && prepBtnHintEl) {
       prepBtnHintEl.textContent = hintMessage;
@@ -1801,12 +1812,47 @@ document.addEventListener('DOMContentLoaded', () => {
       await handleSaveStudent();
     });
 
-    // Sesión por demanda — poblar selector con TODOS los hitos del nivel actual (pendientes + completados) + "A la medida"
+    // Sesión por demanda — catálogo completo del nivel (pendientes + completados, sin excluir nunca ningún hito)
+    function getAllCurriculumMilestones() {
+      const prog = state.curriculumProgress;
+      if (!prog) return [];
+      if (Array.isArray(prog.all_milestones) && prog.all_milestones.length) {
+        return prog.all_milestones;
+      }
+      // Fallback defensivo: fusionar milestones (pendientes) + completed_milestones sin duplicados
+      const map = new Map();
+      [...(prog.milestones || []), ...(prog.completed_milestones || [])].forEach(m => {
+        if (m && m.milestone_id && !map.has(m.milestone_id)) map.set(m.milestone_id, m);
+      });
+      return Array.from(map.values()).sort((a, b) => (a.sequence_order || 0) - (b.sequence_order || 0));
+    }
+
+    function updateOnDemandLiveSummary() {
+      if (!odLiveSummaryEl) return;
+      const topic = (odTopicEl?.value || '').trim();
+      const selVal = odMilestoneSelectEl ? odMilestoneSelectEl.value : '__custom__';
+      const customGrammar = (odGrammarEl?.value || '').trim();
+      const dur = getSelectedDuration();
+
+      let focusText = 'A elegir (hito del catálogo o enfoque a la medida)';
+      if (selVal === '__custom__') {
+        focusText = customGrammar ? `Personalizado: ${customGrammar}` : 'Enfoque a la medida (escribe tu tema abajo)';
+      } else if (selVal) {
+        const found = getAllCurriculumMilestones().find(m => m.milestone_id === selVal);
+        focusText = found
+          ? `${found.milestone_id}${found.status === 'completed' ? ' (repaso ✓)' : ''} — ${found.core_focus || found.target_grammar || ''}`
+          : selVal;
+      }
+
+      odLiveSummaryEl.innerHTML = `
+        <div><strong>📌 Tema:</strong> ${topic ? escapeHtml(topic) : '<span style="opacity:0.7;">(escribe el tema o situación arriba)</span>'}</div>
+        <div><strong>🎯 Enfoque:</strong> ${escapeHtml(focusText)} &nbsp;•&nbsp; <strong>⏱️ ${dur} min</strong></div>
+      `;
+    }
+
     function populateOnDemandMilestoneSelect() {
       if (!odMilestoneSelectEl) return;
-      const allMilestones = Array.isArray(state.curriculumProgress?.milestones)
-        ? state.curriculumProgress.milestones
-        : [];
+      const allMilestones = getAllCurriculumMilestones();
       const targetBook = (state.activeBookFilter && state.activeBookFilter !== 'all')
         ? state.activeBookFilter
         : (state.curriculumProgress?.recommended_book || null);
@@ -1830,6 +1876,34 @@ document.addEventListener('DOMContentLoaded', () => {
       if (odCustomGrammarWrapEl) {
         odCustomGrammarWrapEl.style.display = odMilestoneSelectEl.value === '__custom__' ? 'block' : 'none';
       }
+      updateOnDemandLiveSummary();
+    }
+
+    function readOnDemandFormData() {
+      const topic = odTopicEl.value.trim();
+      if (!topic) {
+        alert('Por favor especifica el tema o situación de la clase.');
+        odTopicEl.focus();
+        return null;
+      }
+      const selectedVal = odMilestoneSelectEl ? odMilestoneSelectEl.value : '__custom__';
+      let milestoneId = null;
+      let grammarLabel = odGrammarEl.value.trim();
+
+      if (selectedVal && selectedVal !== '__custom__') {
+        milestoneId = selectedVal;
+        const found = getAllCurriculumMilestones().find(m => m.milestone_id === milestoneId);
+        grammarLabel = found
+          ? `${found.milestone_id} — ${found.core_focus || found.target_grammar || ''}`
+          : milestoneId;
+      }
+
+      return {
+        topic,
+        functionDesc: odFunctionEl.value.trim(),
+        grammar: grammarLabel,
+        milestone_id: milestoneId
+      };
     }
 
     if (odMilestoneSelectEl) {
@@ -1839,8 +1913,11 @@ document.addEventListener('DOMContentLoaded', () => {
           odCustomGrammarWrapEl.style.display = isCustom ? 'block' : 'none';
         }
         if (isCustom && odGrammarEl) odGrammarEl.focus();
+        updateOnDemandLiveSummary();
       });
     }
+    if (odTopicEl) odTopicEl.addEventListener('input', updateOnDemandLiveSummary);
+    if (odGrammarEl) odGrammarEl.addEventListener('input', updateOnDemandLiveSummary);
 
     document.getElementById('btn-open-on-demand-modal').addEventListener('click', () => {
       odTopicEl.value = '';
@@ -1859,31 +1936,22 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     btnApplyOnDemandEl.addEventListener('click', () => {
-      const topic = odTopicEl.value.trim();
-      if (!topic) {
-        alert('Por favor especifica el tema o situación de la clase.');
-        return;
-      }
-      const selectedVal = odMilestoneSelectEl ? odMilestoneSelectEl.value : '__custom__';
-      let milestoneId = null;
-      let grammarLabel = odGrammarEl.value.trim();
-
-      if (selectedVal && selectedVal !== '__custom__') {
-        milestoneId = selectedVal;
-        const found = (state.curriculumProgress?.milestones || []).find(m => m.milestone_id === milestoneId);
-        grammarLabel = found
-          ? `${found.milestone_id} — ${found.core_focus || found.target_grammar || ''}`
-          : milestoneId;
-      }
-
-      setOnDemandForPrep({
-        topic,
-        functionDesc: odFunctionEl.value.trim(),
-        grammar: grammarLabel,
-        milestone_id: milestoneId
-      });
+      const payload = readOnDemandFormData();
+      if (!payload) return;
+      setOnDemandForPrep(payload);
       onDemandModalEl.style.display = 'none';
+      showToast(`📌 Configurada: ${payload.topic}`);
     });
+
+    if (btnGenerateOnDemandNowEl) {
+      btnGenerateOnDemandNowEl.addEventListener('click', () => {
+        const payload = readOnDemandFormData();
+        if (!payload) return;
+        setOnDemandForPrep(payload);
+        onDemandModalEl.style.display = 'none';
+        handleGenerateLesson(false);
+      });
+    }
 
     // Generar Lección
     btnGenerateLesson.addEventListener('click', () => handleGenerateLesson(false));
