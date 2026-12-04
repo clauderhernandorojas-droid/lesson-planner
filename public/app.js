@@ -106,6 +106,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const odFunctionEl = document.getElementById('od-function');
   const odMilestoneSelectEl = document.getElementById('od-milestone-select');
   const odCustomGrammarWrapEl = document.getElementById('od-custom-grammar-wrap');
+  const odMilestoneVocabWrapEl = document.getElementById('od-milestone-vocab-wrap');
+  const odIncludeMilestoneVocabEl = document.getElementById('od-include-milestone-vocab');
   const odGrammarEl = document.getElementById('od-grammar');
   const odLiveSummaryEl = document.getElementById('od-live-summary');
   const btnApplyOnDemandEl = document.getElementById('btn-apply-on-demand');
@@ -1835,6 +1837,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const dur = getSelectedDuration();
 
       let focusText = 'A elegir (hito del catálogo o enfoque a la medida)';
+      let vocabNote = '';
       if (selVal === '__custom__') {
         focusText = customGrammar ? `Personalizado: ${customGrammar}` : 'Enfoque a la medida (escribe tu tema abajo)';
       } else if (selVal) {
@@ -1842,11 +1845,13 @@ document.addEventListener('DOMContentLoaded', () => {
         focusText = found
           ? `${found.milestone_id}${found.status === 'completed' ? ' (repaso ✓)' : ''} — ${found.core_focus || found.target_grammar || ''}`
           : selVal;
+        const incVocab = !!(odIncludeMilestoneVocabEl && odIncludeMilestoneVocabEl.checked);
+        vocabNote = incVocab ? ' • 🧰 Vocabulario original del hito' : ' • 🧰 Vocabulario propio del tema nuevo';
       }
 
       odLiveSummaryEl.innerHTML = `
         <div><strong>📌 Tema:</strong> ${topic ? escapeHtml(topic) : '<span style="opacity:0.7;">(escribe el tema o situación arriba)</span>'}</div>
-        <div><strong>🎯 Enfoque:</strong> ${escapeHtml(focusText)} &nbsp;•&nbsp; <strong>⏱️ ${dur} min</strong></div>
+        <div><strong>🎯 Enfoque:</strong> ${escapeHtml(focusText)} &nbsp;•&nbsp; <strong>⏱️ ${dur} min</strong>${escapeHtml(vocabNote)}</div>
       `;
     }
 
@@ -1876,6 +1881,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (odCustomGrammarWrapEl) {
         odCustomGrammarWrapEl.style.display = odMilestoneSelectEl.value === '__custom__' ? 'block' : 'none';
       }
+      if (odMilestoneVocabWrapEl) {
+        odMilestoneVocabWrapEl.style.display = (odMilestoneSelectEl.value && odMilestoneSelectEl.value !== '__custom__') ? 'block' : 'none';
+      }
+      if (odIncludeMilestoneVocabEl) {
+        odIncludeMilestoneVocabEl.checked = false;
+      }
       updateOnDemandLiveSummary();
     }
 
@@ -1902,20 +1913,27 @@ document.addEventListener('DOMContentLoaded', () => {
         topic,
         functionDesc: odFunctionEl.value.trim(),
         grammar: grammarLabel,
-        milestone_id: milestoneId
+        milestone_id: milestoneId,
+        include_milestone_vocab: !!(milestoneId && odIncludeMilestoneVocabEl && odIncludeMilestoneVocabEl.checked)
       };
     }
 
     if (odMilestoneSelectEl) {
       odMilestoneSelectEl.addEventListener('change', () => {
-        const isCustom = odMilestoneSelectEl.value === '__custom__';
+        const val = odMilestoneSelectEl.value;
+        const isCustom = val === '__custom__';
+        const hasMilestone = !!(val && !isCustom);
         if (odCustomGrammarWrapEl) {
           odCustomGrammarWrapEl.style.display = isCustom ? 'block' : 'none';
+        }
+        if (odMilestoneVocabWrapEl) {
+          odMilestoneVocabWrapEl.style.display = hasMilestone ? 'block' : 'none';
         }
         if (isCustom && odGrammarEl) odGrammarEl.focus();
         updateOnDemandLiveSummary();
       });
     }
+    if (odIncludeMilestoneVocabEl) odIncludeMilestoneVocabEl.addEventListener('change', updateOnDemandLiveSummary);
     if (odTopicEl) odTopicEl.addEventListener('input', updateOnDemandLiveSummary);
     if (odGrammarEl) odGrammarEl.addEventListener('input', updateOnDemandLiveSummary);
 

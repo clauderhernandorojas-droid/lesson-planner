@@ -27,6 +27,7 @@ async function generateLessonWithAI({
   const customTopic = String(onDemand?.topic || '').trim();
   const customFunction = String(onDemand?.functionDesc || '').trim();
   const isOnDemandHybrid = !!(onDemand && hasDbMilestone);
+  const includeMilestoneVocab = isOnDemandHybrid ? (onDemand.include_milestone_vocab === true) : true;
   const isCurriculum = hasDbMilestone;
 
   const level = isCurriculum ? (milestone.cefr_level || student.target_cefr_level || 'B2') : (student.target_cefr_level || 'B2');
@@ -36,10 +37,10 @@ async function generateLessonWithAI({
     ? (milestone.core_focus || milestone.target_grammar || '')
     : (onDemand?.grammar || 'Target functional language for the topic');
   const sourceRef = isOnDemandHybrid
-    ? `${customTopic || 'Custom Session'} (based on ${milestone.source_ref || milestone.milestone_id})`
+    ? (includeMilestoneVocab ? `${customTopic || 'Custom Session'} (based on ${milestone.source_ref || milestone.milestone_id})` : (customTopic || 'Custom Session'))
     : (isCurriculum ? (milestone.source_ref || milestone.thematic_domain || '') : (customTopic || 'Custom Session'));
   const communicativeGoal = isOnDemandHybrid
-    ? (customFunction || `Use ${coreFocus} naturally in the context of: ${customTopic}${milestone.communicative_goal ? ` (building on: ${milestone.communicative_goal})` : ''}`)
+    ? (customFunction || `Use ${coreFocus} naturally in the context of: ${customTopic}${includeMilestoneVocab && milestone.communicative_goal ? ` (building on: ${milestone.communicative_goal})` : ''}`)
     : (isCurriculum
         ? (milestone.communicative_goal || milestone.communicative_function || '')
         : (customFunction || `Communicate naturally about ${customTopic || 'this topic'} using ${coreFocus}`));
@@ -47,12 +48,14 @@ async function generateLessonWithAI({
   const outOfScope = isCurriculum && milestone.out_of_scope
     ? milestone.out_of_scope
     : 'Avoid overloading with unrelated grammar tenses or academic linguistic jargon.';
-  const vocabSetId = isCurriculum ? (milestone.vocab_set_id || `VS-${targetId}`) : 'VS-ON-DEMAND';
+  const vocabSetId = (isCurriculum && includeMilestoneVocab) ? (milestone.vocab_set_id || `VS-${targetId}`) : 'VS-ON-DEMAND';
 
-  const closedNewVocab = Array.isArray(newTargetVocab) && newTargetVocab.length
-    ? newTargetVocab
-    : (Array.isArray(milestone?.target_vocab) ? milestone.target_vocab : []);
-  const vocabRules = isCurriculum
+  const closedNewVocab = !includeMilestoneVocab
+    ? []
+    : (Array.isArray(newTargetVocab) && newTargetVocab.length
+      ? newTargetVocab
+      : (Array.isArray(milestone?.target_vocab) ? milestone.target_vocab : []));
+  const vocabRules = (isCurriculum && includeMilestoneVocab)
     ? (Array.isArray(milestone.vocab_rules)
       ? milestone.vocab_rules
       : (() => { try { return JSON.parse(milestone.vocab_rules_json || '[]'); } catch { return []; } })())
@@ -98,8 +101,8 @@ async function generateLessonWithAI({
 
   const focusRuleText = customTopic
     ? `2. PROGRAM FOCUS — CUSTOM ON-DEMAND TOPIC ("${customTopic}"):
-   - Keep the milestone's core_focus, sub_pieces, out_of_scope, CEFR level (${level}), and closed new_target_vocab pack 100% INTACT.
-   - Build ALL 5 stages (Stage 1 context, Stage 2 discovery, Stage 3 practice, Stage 4 Guided Turns, and Stage 5 Open Talk) strictly around the custom requested topic/situation: "${customTopic}".`
+   - Keep the milestone's core_focus, sub_pieces, out_of_scope, and CEFR level (${level}) 100% INTACT.
+   - Build ALL 5 stages (Stage 1 context, Stage 2 discovery, Stage 3 practice, Stage 4 Guided Turns, and Stage 5 Open Talk) strictly around the custom requested topic/situation: "${customTopic}".${!includeMilestoneVocab ? `\n   - TOPIC-NATIVE VOCABULARY ONLY: Build the Speaking Toolkit (10-14 natural ${level} collocations/expressions) and Homework Part A EXCLUSIVELY with vocabulary natural to "${customTopic}" — NEVER import unrelated textbook unit vocabulary.` : '\n   - Integrate the milestone\'s closed new_target_vocab pack naturally inside this custom topic.'}`
     : (isProfessionFocus
       ? `2. PROGRAM FOCUS — ACCORDING TO PROFESSION:
    - Keep the milestone's communicative_goal, core_focus, out_of_scope, and closed new_target_vocab pack 100% INTACT (never alter the curriculum or replace the closed vocab pack with technical jargon).
@@ -161,7 +164,7 @@ ATOMIC MILESTONE SPEC:
 - Sub-pieces: ${subPieces.length ? JSON.stringify(subPieces) : 'Focus tightly on core_focus'}
 - Out of Scope (STRICT EXCLUSIONS): ${outOfScope}
 - Vocab Set ID: ${vocabSetId}
-- new_target_vocab (CLOSED PACK OF NEW EXPRESSIONS — variable full pack, 100% covered across toolkit + Stage 1 reading/toolkit_check + homework_vocab_exercises; NEVER tested in Stage 3): ${closedNewVocab.length ? JSON.stringify(closedNewVocab) : 'Generate 6-12 high-value expressions fitting this topic'}
+- new_target_vocab (CLOSED PACK OF NEW EXPRESSIONS — variable full pack, 100% covered across toolkit + Stage 1 reading/toolkit_check + homework_vocab_exercises; NEVER tested in Stage 3): ${closedNewVocab.length ? JSON.stringify(closedNewVocab) : `Generate 10-14 natural ${level} expressions/collocations specifically for "${customTopic || sourceRef || 'this topic'}"`}
 - LEXICAL PATTERNS & USAGE RULES (FROM BOOK): ${vocabRules.length ? JSON.stringify(vocabRules) : '[]'}
 - known_vocab_pool (ALREADY LEARNED — DO NOT REPEAT AS NEW IN TOOLKIT): ${knownVocabPool.length ? JSON.stringify(knownVocabPool.slice(0, 40)) : '[]'}
 

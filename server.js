@@ -578,17 +578,29 @@ app.post('/api/lessons/generate', async (req, res) => {
     // Obtener banco léxico ya aprendido por este estudiante (known_vocab_pool)
     const studentKey = String(student.id);
     const knownRows = db.prepare('SELECT expression FROM student_vocab_bank WHERE student_id = ?').all(studentKey);
+    const isOnDemandMilestoneReview = !!(on_demand && on_demand.milestone_id && resolvedMilestone);
+    const includeMilestoneVocab = isOnDemandMilestoneReview ? (on_demand.include_milestone_vocab === true) : true;
+
+    if (isOnDemandMilestoneReview && !includeMilestoneVocab) {
+      // Conservar toda la ficha estructural/gramatical, pero omitir el vocabulario temático del libro
+      resolvedMilestone = {
+        ...resolvedMilestone,
+        target_vocab: [],
+        vocab_rules: [],
+        vocab_rules_json: '[]'
+      };
+    }
+
     const rawTargetVocab = Array.isArray(resolvedMilestone?.target_vocab) ? resolvedMilestone.target_vocab : [];
     const targetVocabLower = new Set(rawTargetVocab.map(e => String(e).toLowerCase().trim()));
-    // Si es repaso Por Demanda de un hito del catálogo, no excluir su propio vocabulario por haberlo visto antes
-    const isOnDemandMilestoneReview = !!(on_demand && on_demand.milestone_id && resolvedMilestone);
-    const knownVocabPool = isOnDemandMilestoneReview
+    // Si es repaso Por Demanda con vocabulario del hito incluido, no excluir su propio vocabulario por haberlo visto antes
+    const knownVocabPool = (isOnDemandMilestoneReview && includeMilestoneVocab)
       ? knownRows.map(r => r.expression).filter(e => !targetVocabLower.has(String(e).toLowerCase().trim()))
       : knownRows.map(r => r.expression);
     const knownSet = new Set(knownVocabPool.map(e => e.toLowerCase().trim()));
 
-    // Vocabulario objetivo NUEVO: únicamente el vocab_set del hito (excluyendo ya aprendidas si coinciden)
-    const newTargetVocab = isOnDemandMilestoneReview
+    // Vocabulario objetivo NUEVO: únicamente el vocab_set del hito (o [] si el tema libre genera su propio vocabulario)
+    const newTargetVocab = (isOnDemandMilestoneReview && includeMilestoneVocab)
       ? rawTargetVocab
       : rawTargetVocab.filter(expr => !knownSet.has(String(expr).toLowerCase().trim()));
 
