@@ -559,10 +559,11 @@ app.post('/api/lessons/generate', async (req, res) => {
       fossilized_errors: JSON.parse(student.fossilized_errors || '[]')
     };
 
-    // Cargar hito atómico autoritativo desde curriculum_milestones si existe
+    // Cargar hito atómico autoritativo desde curriculum_milestones (tanto en modo currículo como en Por Demanda con hito seleccionado)
     let resolvedMilestone = milestone;
-    if (!on_demand && milestone?.milestone_id) {
-      const dbMilestone = db.prepare('SELECT * FROM curriculum_milestones WHERE milestone_id = ?').get(milestone.milestone_id);
+    const requestedMilestoneId = on_demand?.milestone_id || (!on_demand ? milestone?.milestone_id : null);
+    if (requestedMilestoneId) {
+      const dbMilestone = db.prepare('SELECT * FROM curriculum_milestones WHERE milestone_id = ?').get(requestedMilestoneId);
       if (dbMilestone) {
         resolvedMilestone = hydrateMilestoneRow(dbMilestone, 'pending');
       }
@@ -571,12 +572,19 @@ app.post('/api/lessons/generate', async (req, res) => {
     // Obtener banco léxico ya aprendido por este estudiante (known_vocab_pool)
     const studentKey = String(student.id);
     const knownRows = db.prepare('SELECT expression FROM student_vocab_bank WHERE student_id = ?').all(studentKey);
-    const knownVocabPool = knownRows.map(r => r.expression);
+    const rawTargetVocab = Array.isArray(resolvedMilestone?.target_vocab) ? resolvedMilestone.target_vocab : [];
+    const targetVocabLower = new Set(rawTargetVocab.map(e => String(e).toLowerCase().trim()));
+    // Si es repaso Por Demanda de un hito del catálogo, no excluir su propio vocabulario por haberlo visto antes
+    const isOnDemandMilestoneReview = !!(on_demand && on_demand.milestone_id && resolvedMilestone);
+    const knownVocabPool = isOnDemandMilestoneReview
+      ? knownRows.map(r => r.expression).filter(e => !targetVocabLower.has(String(e).toLowerCase().trim()))
+      : knownRows.map(r => r.expression);
     const knownSet = new Set(knownVocabPool.map(e => e.toLowerCase().trim()));
 
     // Vocabulario objetivo NUEVO: únicamente el vocab_set del hito (excluyendo ya aprendidas si coinciden)
-    const rawTargetVocab = Array.isArray(resolvedMilestone?.target_vocab) ? resolvedMilestone.target_vocab : [];
-    const newTargetVocab = rawTargetVocab.filter(expr => !knownSet.has(String(expr).toLowerCase().trim()));
+    const newTargetVocab = isOnDemandMilestoneReview
+      ? rawTargetVocab
+      : rawTargetVocab.filter(expr => !knownSet.has(String(expr).toLowerCase().trim()));
 
     const normalizedDuration = Number(duration) === 90 ? 90 : 60;
 

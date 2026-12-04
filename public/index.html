@@ -463,12 +463,17 @@
           <div id="od-existing-hint" style="display: none; margin-top: 0.4rem; padding: 0.45rem 0.65rem; border-radius: 6px; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35); font-size: 0.8rem; color: #047857;"></div>
         </div>
         <div class="form-group">
-          <label for="od-function">Objetivo Comunicativo (Can-Do)</label>
+          <label for="od-function">Objetivo Comunicativo (Can-Do) <span style="font-weight:400; opacity:0.75;">(opcional — se deriva automáticamente si se deja vacío)</span></label>
           <input type="text" id="od-function" class="form-input" placeholder="ej. Defender el valor de un proyecto y responder a objeciones presupuestarias">
         </div>
         <div class="form-group">
-          <label for="od-grammar">Gramática u Enfoque Estructural Deseado</label>
-          <input type="text" id="od-grammar" class="form-input" placeholder="ej. Condicionales mixtos y lenguaje de negociación diplomática">
+          <label for="od-milestone-select">Gramática u Enfoque Estructural Deseado</label>
+          <select id="od-milestone-select" class="form-select">
+            <option value="__custom__">✍️ Enfoque a la medida (personalizado)</option>
+          </select>
+          <div id="od-custom-grammar-wrap" style="display: none; margin-top: 0.5rem;">
+            <input type="text" id="od-grammar" class="form-input" placeholder="ej. Condicionales mixtos y lenguaje de negociación diplomática">
+          </div>
         </div>
       </div>
       <div class="modal-footer">

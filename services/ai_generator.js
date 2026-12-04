@@ -22,18 +22,27 @@ async function generateLessonWithAI({
   const sessionDuration = Number(duration) === 90 ? 90 : 60;
   const is90 = sessionDuration === 90;
 
-  // Datos del objetivo (hito atómico del catálogo maestro vs sesión por demanda)
-  const isCurriculum = !onDemand && milestone;
+  // Datos del objetivo (hito atómico del catálogo maestro, híbrido Por Demanda + hito BD, o sesión libre)
+  const hasDbMilestone = !!(milestone && milestone.milestone_id);
+  const customTopic = String(onDemand?.topic || '').trim();
+  const customFunction = String(onDemand?.functionDesc || '').trim();
+  const isOnDemandHybrid = !!(onDemand && hasDbMilestone);
+  const isCurriculum = hasDbMilestone;
+
   const level = isCurriculum ? (milestone.cefr_level || student.target_cefr_level || 'B2') : (student.target_cefr_level || 'B2');
   const targetId = isCurriculum ? milestone.milestone_id : 'ON-DEMAND';
   const bookCode = isCurriculum ? (milestone.book_code || milestone.functional_cluster || 'ELT') : 'ON-DEMAND';
-  const sourceRef = isCurriculum ? (milestone.source_ref || milestone.thematic_domain || '') : (onDemand?.topic || 'Custom Session');
-  const communicativeGoal = isCurriculum
-    ? (milestone.communicative_goal || milestone.communicative_function || '')
-    : (onDemand?.functionDesc || onDemand?.topic || '');
   const coreFocus = isCurriculum
     ? (milestone.core_focus || milestone.target_grammar || '')
     : (onDemand?.grammar || 'Target functional language for the topic');
+  const sourceRef = isOnDemandHybrid
+    ? `${customTopic || 'Custom Session'} (based on ${milestone.source_ref || milestone.milestone_id})`
+    : (isCurriculum ? (milestone.source_ref || milestone.thematic_domain || '') : (customTopic || 'Custom Session'));
+  const communicativeGoal = isOnDemandHybrid
+    ? (customFunction || `Use ${coreFocus} naturally in the context of: ${customTopic}${milestone.communicative_goal ? ` (building on: ${milestone.communicative_goal})` : ''}`)
+    : (isCurriculum
+        ? (milestone.communicative_goal || milestone.communicative_function || '')
+        : (customFunction || `Communicate naturally about ${customTopic || 'this topic'} using ${coreFocus}`));
   const subPieces = isCurriculum && Array.isArray(milestone.sub_pieces) ? milestone.sub_pieces : [];
   const outOfScope = isCurriculum && milestone.out_of_scope
     ? milestone.out_of_scope
@@ -87,15 +96,19 @@ async function generateLessonWithAI({
        - Stage 4 Guided Turns: EXACTLY 4 turns with NO mandatory toolkit chips ("suggested_toolkit": [] on every turn; Turns 1-3: 2 natural sentence starters; Turn 4 final turn: oral fix + real question with 1 buggy question in "sentence_frames").
        - Stage 5 Open Talk: direct (${openTalkCount} real-life conversation triggers).`;
 
-  const focusRuleText = isProfessionFocus
-    ? `2. PROGRAM FOCUS — ACCORDING TO PROFESSION:
+  const focusRuleText = customTopic
+    ? `2. PROGRAM FOCUS — CUSTOM ON-DEMAND TOPIC ("${customTopic}"):
+   - Keep the milestone's core_focus, sub_pieces, out_of_scope, CEFR level (${level}), and closed new_target_vocab pack 100% INTACT.
+   - Build ALL 5 stages (Stage 1 context, Stage 2 discovery, Stage 3 practice, Stage 4 Guided Turns, and Stage 5 Open Talk) strictly around the custom requested topic/situation: "${customTopic}".`
+    : (isProfessionFocus
+      ? `2. PROGRAM FOCUS — ACCORDING TO PROFESSION:
    - Keep the milestone's communicative_goal, core_focus, out_of_scope, and closed new_target_vocab pack 100% INTACT (never alter the curriculum or replace the closed vocab pack with technical jargon).
    - Actively use the student's real profession/role ("${rawProfession || 'not specified'}") and interests ("${rawInterests || 'everyday life'}") to theme ALL 5 stages (Stage 1 context, Stage 2 discovery, Stage 3 practice, Stage 4 Guided Turns, and Stage 5 Open Talk) realistically inside their actual work or academic environment (e.g., police officer, doctor, teacher, university student, executive, etc.).
    - If profession is not specified, rely on their interests and everyday life — NEVER force generic corporate office scenarios.`
-    : `2. PROGRAM FOCUS — GENERAL ENGLISH (STRICTLY BOOK TOPIC & VARIED EVERYDAY CONTEXTS):
+      : `2. PROGRAM FOCUS — GENERAL ENGLISH (STRICTLY BOOK TOPIC & VARIED EVERYDAY CONTEXTS):
    - Build ALL 5 stages (Stage 1 context, Stage 2 discovery, Stage 3 practice, Stage 4 Guided Turns, and Stage 5 Open Talk) strictly around the milestone's natural book topic ("${communicativeGoal}" / "${sourceRef}") using varied, realistic everyday contexts (social life, travel, shopping, news, family, city life, technology, and daily decisions).
    - Do NOT use the student's interests, hobbies, or profession to theme any stage, reading passage, exercise, or discussion prompt.
-   - NEVER use corporate/office scenarios, "Workplace Sync", "stakeholders", "KPIs", "executive presence", or business jargon.`;
+   - NEVER use corporate/office scenarios, "Workplace Sync", "stakeholders", "KPIs", "executive presence", or business jargon.`);
 
   const systemPrompt = `You are a senior ELT curriculum architect and materials designer for young adults and adult learners (CEFR A1 to C1).
 Produce a clean, self-contained 5-stage interactive lesson ready for ELT Live.
