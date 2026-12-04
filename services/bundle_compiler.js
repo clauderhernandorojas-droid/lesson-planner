@@ -49,12 +49,17 @@ function compileLessonBundle(lessonData) {
   const metadataPath = path.join(targetDir, 'metadata.json');
   fs.writeFileSync(metadataPath, JSON.stringify(metadata, null, 2), 'utf-8');
 
+  // 4. Guardar borrador completo (lesson_draft.json) para poder reabrir en el editor por etapas
+  const draftPath = path.join(targetDir, 'lesson_draft.json');
+  fs.writeFileSync(draftPath, JSON.stringify({ ...lessonData, lesson_id: lessonId }, null, 2), 'utf-8');
+
   return {
     lesson_id: lessonId,
     target_dir: targetDir,
     presentation_path: presentationPath,
     homework_path: homeworkPath,
     metadata_path: metadataPath,
+    draft_path: draftPath,
     metadata
   };
 }

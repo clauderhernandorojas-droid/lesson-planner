@@ -118,7 +118,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Modal Éxito
   const lessonSuccessModalEl = document.getElementById('lesson-success-modal');
   const btnCloseSuccessModalEl = document.getElementById('btn-close-success-modal');
+  const btnContinueEditingEl = document.getElementById('btn-continue-editing');
   const btnFinishSuccessEl = document.getElementById('btn-finish-success');
+  const btnExistingEditEl = document.getElementById('btn-existing-edit');
   const linkViewPresentationEl = document.getElementById('link-view-presentation');
   const linkViewHomeworkEl = document.getElementById('link-view-homework');
   const linkViewMetadataEl = document.getElementById('link-view-metadata');
@@ -752,13 +754,25 @@ document.addEventListener('DOMContentLoaded', () => {
         <span class="db-saved-group">
           <span class="db-saved-prefix">✓ En BD:</span>
           <button type="button" class="db-saved-tag btn-reveal-db" data-milestone-id="${escapeHtml(m.milestone_id)}" data-duration="60" data-local-path="${escapeHtml(rec60.library_local_path || '')}" data-lesson-id="${escapeHtml(rec60.id || '')}" title="Abrir ubicación del archivo de 60 min en el Explorador">📁 60m</button>
+          ${rec60.id && rec60.can_edit !== false ? `<button type="button" class="db-saved-tag btn-edit-db" data-lesson-id="${escapeHtml(rec60.id)}" title="Reabrir lección de 60 min en el editor por etapas">✏️</button>` : ''}
           <button type="button" class="db-saved-tag btn-reveal-db" data-milestone-id="${escapeHtml(m.milestone_id)}" data-duration="90" data-local-path="${escapeHtml(rec90.library_local_path || '')}" data-lesson-id="${escapeHtml(rec90.id || '')}" title="Abrir ubicación del archivo de 90 min en el Explorador">📁 90m</button>
+          ${rec90.id && rec90.can_edit !== false ? `<button type="button" class="db-saved-tag btn-edit-db" data-lesson-id="${escapeHtml(rec90.id)}" title="Reabrir lección de 90 min en el editor por etapas">✏️</button>` : ''}
         </span>
       `;
     } else if (has60) {
-      dbTagHtml = `<button type="button" class="db-saved-tag btn-reveal-db" data-milestone-id="${escapeHtml(m.milestone_id)}" data-duration="60" data-local-path="${escapeHtml(rec60.library_local_path || '')}" data-lesson-id="${escapeHtml(rec60.id || '')}" title="Abrir ubicación del archivo en el Explorador">✓ En BD · 60m 📁</button>`;
+      dbTagHtml = `
+        <span class="db-saved-group">
+          <button type="button" class="db-saved-tag btn-reveal-db" data-milestone-id="${escapeHtml(m.milestone_id)}" data-duration="60" data-local-path="${escapeHtml(rec60.library_local_path || '')}" data-lesson-id="${escapeHtml(rec60.id || '')}" title="Abrir ubicación del archivo en el Explorador">✓ En BD · 60m 📁</button>
+          ${rec60.id && rec60.can_edit !== false ? `<button type="button" class="db-saved-tag btn-edit-db" data-lesson-id="${escapeHtml(rec60.id)}" title="Reabrir lección de 60 min en el editor por etapas">✏️</button>` : ''}
+        </span>
+      `;
     } else if (has90) {
-      dbTagHtml = `<button type="button" class="db-saved-tag btn-reveal-db" data-milestone-id="${escapeHtml(m.milestone_id)}" data-duration="90" data-local-path="${escapeHtml(rec90.library_local_path || '')}" data-lesson-id="${escapeHtml(rec90.id || '')}" title="Abrir ubicación del archivo en el Explorador">✓ En BD · 90m 📁</button>`;
+      dbTagHtml = `
+        <span class="db-saved-group">
+          <button type="button" class="db-saved-tag btn-reveal-db" data-milestone-id="${escapeHtml(m.milestone_id)}" data-duration="90" data-local-path="${escapeHtml(rec90.library_local_path || '')}" data-lesson-id="${escapeHtml(rec90.id || '')}" title="Abrir ubicación del archivo en el Explorador">✓ En BD · 90m 📁</button>
+          ${rec90.id && rec90.can_edit !== false ? `<button type="button" class="db-saved-tag btn-edit-db" data-lesson-id="${escapeHtml(rec90.id)}" title="Reabrir lección de 90 min en el editor por etapas">✏️</button>` : ''}
+        </span>
+      `;
     }
 
     return `
@@ -826,6 +840,13 @@ document.addEventListener('DOMContentLoaded', () => {
           localPath: btn.dataset.localPath,
           lessonId: btn.dataset.lessonId
         });
+      });
+    });
+
+    containerEl.querySelectorAll('.btn-edit-db').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openExistingLessonInEditor(btn.dataset.lessonId);
       });
     });
   }
@@ -1000,6 +1021,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnExistingOpenEl) {
       btnExistingOpenEl.href = match.preview_url || '#';
     }
+    if (btnExistingEditEl) {
+      if (match.id && match.can_edit !== false) {
+        btnExistingEditEl.style.display = 'inline-flex';
+        btnExistingEditEl.dataset.lessonId = match.id;
+      } else {
+        btnExistingEditEl.style.display = 'none';
+        btnExistingEditEl.dataset.lessonId = '';
+      }
+    }
     if (btnExistingCopyPathEl) {
       const copyTarget = match.library_absolute_path || match.library_local_path || '';
       if (copyTarget) {
@@ -1058,6 +1088,43 @@ document.addEventListener('DOMContentLoaded', () => {
       } catch (e) {
         alert('Ruta local completa: ' + p);
       }
+    });
+  }
+
+  async function openExistingLessonInEditor(lessonId) {
+    if (!lessonId) return;
+    try {
+      const res = await fetch(`/api/lessons/${encodeURIComponent(lessonId)}/draft`);
+      const data = await res.json();
+      if (!res.ok || !data.draft) {
+        throw new Error(data.error || 'No se encontró un borrador editable para esta lección.');
+      }
+      state.currentDraft = data.draft;
+      if (!state.currentDraft.student_id && state.activeStudent) {
+        state.currentDraft.student_id = state.activeStudent.id;
+        state.currentDraft.student_name = state.activeStudent.name;
+        state.currentDraft.student_type = state.activeStudent.student_type || 'individual';
+      }
+      openReviewModal(state.currentDraft);
+      showToast('✏️ Lección cargada en el editor por etapas');
+    } catch (err) {
+      console.error('Error al reabrir lección en editor:', err);
+      alert(err.message || 'No se pudo abrir esta lección en el editor.');
+    }
+  }
+
+  if (btnExistingEditEl) {
+    btnExistingEditEl.addEventListener('click', () => {
+      const lid = btnExistingEditEl.dataset.lessonId || state.currentExistingMatch?.id;
+      if (lid) openExistingLessonInEditor(lid);
+    });
+  }
+
+  if (btnContinueEditingEl) {
+    btnContinueEditingEl.addEventListener('click', () => {
+      if (!state.currentDraft) return;
+      lessonSuccessModalEl.style.display = 'none';
+      openReviewModal(state.currentDraft);
     });
   }
 
@@ -1270,7 +1337,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('tab-stages').classList.add('active');
 
     const s1 = draft.stage1_discovery || {};
-    document.getElementById('rev-s1-context').value = s1.context_situation || '';
+    document.getElementById('rev-s1-context').value = s1.mini_situation || s1.context_situation || '';
     document.getElementById('rev-s1-examples').value = (s1.contrasted_examples || []).join('\n');
     document.getElementById('rev-s1-formula').value = s1.rule_formula || draft.target_grammar || '';
     document.getElementById('rev-s1-rule').value = s1.key_usage_rule || '';
@@ -1443,7 +1510,10 @@ document.addEventListener('DOMContentLoaded', () => {
         d.student_type = state.activeStudent.student_type || 'individual';
       }
 
-      d.stage1_discovery.context_situation = document.getElementById('rev-s1-context').value.trim();
+      d.stage1_discovery = d.stage1_discovery || {};
+      const editedContext = document.getElementById('rev-s1-context').value.trim();
+      d.stage1_discovery.context_situation = editedContext;
+      d.stage1_discovery.mini_situation = editedContext;
       d.stage1_discovery.contrasted_examples = document.getElementById('rev-s1-examples').value.split('\n').filter(e => e.trim());
       d.stage1_discovery.rule_formula = document.getElementById('rev-s1-formula').value.trim();
       d.stage1_discovery.key_usage_rule = document.getElementById('rev-s1-rule').value.trim();
@@ -1462,8 +1532,16 @@ document.addEventListener('DOMContentLoaded', () => {
       d.stage4_free_production.wrap_up_feedback_focus = document.getElementById('rev-s4-feedback').value.trim();
 
       if (d.optional_reading) {
-        d.optional_reading.title = document.getElementById('rev-read-title').value.trim();
-        d.optional_reading.body = document.getElementById('rev-read-body').value.trim();
+        const readTitle = document.getElementById('rev-read-title').value.trim();
+        const readBody = document.getElementById('rev-read-body').value.trim();
+        d.optional_reading.title = readTitle;
+        d.optional_reading.body = readBody;
+        if (d.stage2_context_toolkit?.reading) {
+          d.stage2_context_toolkit.reading.title = readTitle;
+          if (!d.stage2_context_toolkit.reading.is_dialogue) {
+            d.stage2_context_toolkit.reading.body = readBody;
+          }
+        }
       }
 
       d.summary.grammar_rule_30s = document.getElementById('rev-hw-rule').value.trim();

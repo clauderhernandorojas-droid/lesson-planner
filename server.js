@@ -693,8 +693,9 @@ app.post('/api/lessons/approve', async (req, res) => {
       backupResult.enabled && backupResult.drive?.webViewLink ? backupResult.drive.webViewLink : null
     );
 
-    // 3. Guardar preguntas orales automáticamente en `speaking_bank`
+    // 3. Guardar preguntas orales automáticamente en `speaking_bank` (evitando duplicados al recompilar)
     const oralPrompts = lessonData.oral_prompts || [];
+    db.prepare('DELETE FROM speaking_bank WHERE lesson_id = ?').run(lessonId);
     const stmtSpeaking = db.prepare(`
       INSERT INTO speaking_bank (student_id, lesson_id, milestone_id, functional_cluster, prompt, mastery_status, created_at)
       VALUES (?, ?, ?, ?, ?, 'pending', CURRENT_TIMESTAMP)
@@ -866,6 +867,9 @@ function collectExistingLessons(db) {
       ? `/api/lessons/${encodeURIComponent(r.id)}/presentation`
       : `/api/library/${duration}min/${encodeURIComponent(path.basename(localRel))}`;
 
+    const draftFilePath = path.join(__dirname, 'data', 'bundles', String(r.id), 'lesson_draft.json');
+    const hasEditableDraft = (parsedContent && Object.keys(parsedContent).length > 0) || fs.existsSync(draftFilePath);
+
     items.push({
       id: r.id,
       milestone_id: r.milestone_id || 'ON-DEMAND',
@@ -879,6 +883,7 @@ function collectExistingLessons(db) {
       drive_file_id: r.drive_file_id || null,
       drive_web_link: r.drive_web_link || null,
       preview_url: previewUrl,
+      can_edit: hasEditableDraft,
       source: hasLocalLibraryFile ? 'sqlite+disk' : 'sqlite'
     });
   }
@@ -1110,6 +1115,43 @@ app.get('/api/lessons/:id/metadata', (req, res) => {
     res.sendFile(filePath);
   } else {
     res.status(404).json({ error: 'metadata.json no encontrado' });
+  }
+});
+
+// Recuperar borrador completo de una lección guardada para reabrirla en el editor por etapas
+app.get('/api/lessons/:id/draft', (req, res) => {
+  try {
+    const lessonId = path.basename(String(req.params.id || '').trim());
+    if (!lessonId) return res.status(400).json({ error: 'ID de lección inválido' });
+
+    const db = getDatabase();
+    const row = db.prepare('SELECT id, student_id, content_json FROM lessons WHERE id = ?').get(lessonId);
+    let draft = null;
+
+    if (row && row.content_json) {
+      try {
+        draft = JSON.parse(row.content_json);
+      } catch (e) {}
+    }
+
+    if (!draft) {
+      const draftPath = path.join(__dirname, 'data', 'bundles', lessonId, 'lesson_draft.json');
+      if (fs.existsSync(draftPath)) {
+        draft = JSON.parse(fs.readFileSync(draftPath, 'utf-8'));
+      }
+    }
+
+    if (!draft || typeof draft !== 'object') {
+      return res.status(404).json({ error: 'No se encontró un borrador editable para esta lección.' });
+    }
+
+    draft.lesson_id = draft.lesson_id || lessonId;
+    if (!draft.student_id && row?.student_id) draft.student_id = row.student_id;
+
+    res.json({ success: true, lesson_id: draft.lesson_id, draft });
+  } catch (error) {
+    console.error('Error al cargar borrador editable:', error);
+    res.status(500).json({ error: 'Error al cargar el borrador de la lección.' });
   }
 });
 

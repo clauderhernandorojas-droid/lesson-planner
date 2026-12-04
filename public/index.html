@@ -338,6 +338,9 @@
             <a id="btn-existing-open" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-decoration: none;">
               👁️ Abrir / Previsualizar
             </a>
+            <button type="button" id="btn-existing-edit" class="btn btn-accent btn-sm" style="display: none;">
+              ✏️ Editar en Editor
+            </button>
             <button type="button" id="btn-existing-copy-path" class="btn btn-outline btn-sm" style="display: none;">
               📋 Copiar ruta local
             </button>
@@ -703,7 +706,8 @@
           🎙️ Se guardaron <strong>3 preguntas orales</strong> en el Speaking Bank del estudiante.
         </div>
       </div>
-      <div class="modal-footer">
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        <button type="button" class="btn btn-outline" id="btn-continue-editing">← Seguir Editando</button>
         <button type="button" class="btn btn-primary" id="btn-finish-success">Volver al Dashboard</button>
       </div>
     </div>
