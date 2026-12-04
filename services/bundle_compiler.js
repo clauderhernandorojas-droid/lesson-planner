@@ -2885,7 +2885,17 @@ function generateHomeworkHtml(data) {
     .score-banner { display: none; margin-top: 1.25rem; padding: 1.1rem; border-radius: 10px; font-weight: 700; font-size: 1.1rem; text-align: center; }
 
     .speaking-card { background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(30, 41, 59, 0.95)); border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 16px; padding: 2rem 2.25rem; box-shadow: 0 8px 20px rgba(0,0,0,0.25); }
-    .prompt-box { background: var(--card-inner); border-left: 4px solid var(--accent); padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 0.85rem; font-size: 1rem; color: #f1f5f9; line-height: 1.55; }
+    .prompt-box { background: var(--card-inner); border-left: 4px solid var(--accent); padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 1rem; font-size: 1rem; color: #f1f5f9; line-height: 1.55; }
+    .prompt-question { margin-bottom: 0.65rem; }
+    .prompt-textarea { width: 100%; min-height: 78px; resize: vertical; background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.7rem 0.9rem; border-radius: 8px; font-size: 0.94rem; line-height: 1.5; font-family: inherit; }
+    .prompt-textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.25); }
+    .prompt-save-status { font-size: 0.76rem; color: #6ee7b7; min-height: 1.1rem; margin-top: 0.3rem; text-align: right; }
+    .speaking-actions-bar { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-top: 1rem; padding-top: 0.85rem; border-top: 1px dashed rgba(148, 163, 184, 0.28); }
+    .btn-speaking-action { background: rgba(139, 92, 246, 0.2); border: 1px solid rgba(167, 139, 250, 0.45); color: #e9d5ff; padding: 0.55rem 1rem; border-radius: 8px; font-size: 0.86rem; font-weight: 700; cursor: pointer; transition: all 0.18s; }
+    .btn-speaking-action:hover { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .btn-speaking-action.secondary { background: rgba(59, 130, 246, 0.16); border-color: rgba(96, 165, 250, 0.42); color: #bfdbfe; }
+    .btn-speaking-action.secondary:hover { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+    .speaking-action-feedback { font-size: 0.82rem; color: #6ee7b7; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -2985,11 +2995,22 @@ function generateHomeworkHtml(data) {
     <div class="speaking-card">
       <h2 style="font-size: 1.3rem; font-weight: 700; color: #d8b4fe; margin-bottom: 0.5rem;">🗣️ 4. Speaking Bank Prompts (Keep Handy)</h2>
       <p style="font-size: 0.92rem; color: var(--muted); margin-bottom: 1.25rem;">
-        These questions are saved in your Speaking Bank. Practice answering them out loud before your next oral review:
+        Draft your answers below using today's structure and Speaking Toolkit. Your notes save automatically in this browser so you can bring them to class:
       </p>
       ${oralPrompts.map((prompt, i) => `
-        <div class="prompt-box"><strong>Question ${i + 1}:</strong> "${escape(prompt)}"</div>
+        <div class="prompt-box" data-prompt-index="${i}" data-prompt-text="${escape(prompt)}">
+          <div class="prompt-question"><strong>Question ${i + 1}:</strong> "${escape(prompt)}"</div>
+          <textarea class="prompt-textarea" id="oral_ans_${i}" data-oral-idx="${i}" rows="3" placeholder="Write your own answer here..."></textarea>
+          <div class="prompt-save-status" id="oral_status_${i}"></div>
+        </div>
       `).join('')}
+      ${oralPrompts.length ? `
+        <div class="speaking-actions-bar">
+          <button type="button" class="btn-speaking-action" id="btn-copy-oral">📋 Copy My Answers</button>
+          <button type="button" class="btn-speaking-action secondary" id="btn-download-oral-txt">⬇️ Download .txt</button>
+          <span class="speaking-action-feedback" id="oral-action-feedback"></span>
+        </div>
+      ` : ''}
     </div>
   </div>
 
@@ -3074,6 +3095,102 @@ function generateHomeworkHtml(data) {
         banner.textContent = 'Keep practicing: ' + score + ' / ' + items.length + ' correct (' + pct + '%). Review the contrast notes above.';
       }
     });
+
+    // ==========================================
+    // SECTION 4: SPEAKING BANK AUTO-SAVE (localStorage) + COPY / DOWNLOAD .TXT
+    // ==========================================
+    const hwLessonKey = 'elt_hw_' + ${JSON.stringify(String(data.lesson_id || resolvedMilestoneCode || 'lesson').replace(/[^a-zA-Z0-9_-]/g, '_'))};
+    const hwTitleLabel = ${JSON.stringify(`${resolvedMilestoneCode} — ${data.lesson_title || 'Speaking Bank Answers'}`)};
+    const hwFilePrefix = ${JSON.stringify(String(resolvedMilestoneCode || 'lesson').replace(/[^a-zA-Z0-9_-]/g, '_'))};
+
+    document.querySelectorAll('.prompt-textarea[data-oral-idx]').forEach(ta => {
+      const idx = ta.dataset.oralIdx;
+      const storageKey = hwLessonKey + '_oral_' + idx;
+      const statusEl = document.getElementById('oral_status_' + idx);
+
+      try {
+        const saved = window.localStorage.getItem(storageKey);
+        if (saved !== null) {
+          ta.value = saved;
+          if (statusEl && saved.trim()) statusEl.textContent = '✓ Saved locally';
+        }
+      } catch (e) {}
+
+      let saveTimer = null;
+      ta.addEventListener('input', () => {
+        try {
+          window.localStorage.setItem(storageKey, ta.value);
+          if (statusEl) {
+            statusEl.textContent = ta.value.trim() ? '✓ Saved automatically' : '';
+            clearTimeout(saveTimer);
+            if (ta.value.trim()) {
+              saveTimer = setTimeout(() => { statusEl.textContent = '✓ Saved locally'; }, 1400);
+            }
+          }
+        } catch (e) {
+          if (statusEl) statusEl.textContent = '';
+        }
+      });
+    });
+
+    function buildOralSummaryText() {
+      const lines = [hwTitleLabel, '='.repeat(Math.min(60, hwTitleLabel.length)), ''];
+      document.querySelectorAll('.prompt-box[data-prompt-index]').forEach((box, i) => {
+        const qText = box.dataset.promptText || '';
+        const ta = box.querySelector('.prompt-textarea');
+        const ans = ta ? ta.value.trim() : '';
+        lines.push('Question ' + (i + 1) + ': ' + qText);
+        lines.push('My Answer: ' + (ans || '(not answered yet)'));
+        lines.push('');
+      });
+      return lines.join('\\n').trim() + '\\n';
+    }
+
+    const oralFeedbackEl = document.getElementById('oral-action-feedback');
+    const btnCopyOral = document.getElementById('btn-copy-oral');
+    if (btnCopyOral) {
+      btnCopyOral.addEventListener('click', async () => {
+        const text = buildOralSummaryText();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const tmp = document.createElement('textarea');
+            tmp.value = text;
+            document.body.appendChild(tmp);
+            tmp.select();
+            document.execCommand('copy');
+            document.body.removeChild(tmp);
+          }
+          if (oralFeedbackEl) {
+            oralFeedbackEl.textContent = '✓ Answers copied to clipboard!';
+            setTimeout(() => { oralFeedbackEl.textContent = ''; }, 2400);
+          }
+        } catch (e) {
+          if (oralFeedbackEl) oralFeedbackEl.textContent = 'Could not copy automatically.';
+        }
+      });
+    }
+
+    const btnDownloadOral = document.getElementById('btn-download-oral-txt');
+    if (btnDownloadOral) {
+      btnDownloadOral.addEventListener('click', () => {
+        const text = buildOralSummaryText();
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = hwFilePrefix + '_speaking_answers.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        if (oralFeedbackEl) {
+          oralFeedbackEl.textContent = '✓ Downloaded .txt summary!';
+          setTimeout(() => { oralFeedbackEl.textContent = ''; }, 2400);
+        }
+      });
+    }
   </script>
 </body>
 </html>`;

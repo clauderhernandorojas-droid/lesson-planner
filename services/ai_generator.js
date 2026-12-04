@@ -71,7 +71,7 @@ async function generateLessonWithAI({
   const toolkitCheckCount = is90 ? 5 : 4;
   const guidedTurnsCount = is90 ? 6 : 4;
   const openTalkCount = is90 ? 4 : 3;
-  const hwPartCount = is90 ? 6 : 5;
+  const hwPartCount = 8; // 16 ítems en total: 8 Part A (vocabulario) + 8 Part B (gramática/core_focus)
 
   const durationSpec = is90
     ? `90-MINUTE SESSION:
@@ -491,7 +491,7 @@ function normalizeLessonDraft(parsed, ctx) {
   const practiceCap = 12;
   const turnsCap = is90 ? 6 : 4;
   const toolkitCheckCap = is90 ? 5 : 4;
-  const hwPartCap = is90 ? 6 : 5;
+  const hwPartCap = 8;
 
   parsed.lesson_id = `lesson_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
   parsed.student_id = student.id;
