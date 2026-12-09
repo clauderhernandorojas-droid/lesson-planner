@@ -2,10 +2,12 @@
   "name": "elt-curriculum-lesson-engine",
   "version": "1.0.0",
   "description": "ELT Curriculum & Lesson Engine (Stage 1 / MVP) - Local standalone web app",
-  "main": "server.js",
+  "main": "electron/main.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "electron:dev": "electron .",
+    "dist": "electron-builder --win nsis",
     "init-db": "node -e \"require('./data/db.js').initDatabase(); console.log('Database initialized successfully.');\"",
     "build-curriculum": "node scripts/build_curriculum.js"
   },
@@ -22,5 +24,48 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2"
+  },
+  "build": {
+    "appId": "com.lessonplanner.desktop",
+    "productName": "Lesson Planner",
+    "asar": true,
+    "files": [
+      "electron/**/*",
+      "public/**/*",
+      "services/**/*",
+      "data/db.js",
+      "scripts/seed_curriculum_f2f_*.js",
+      "server.js",
+      "package.json",
+      "!dist/**",
+      "!.env",
+      "!data/elt_engine.db",
+      "!data/bundles/**",
+      "!library/**"
+    ],
+    "extraResources": [
+      {
+        "from": "data/elt_engine.db",
+        "to": "seed/elt_engine.db"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
   }
 }

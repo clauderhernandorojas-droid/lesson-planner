@@ -10,3 +10,5 @@ library/
 data/bundles/
 
 data/ocr_sources/
+
+dist/

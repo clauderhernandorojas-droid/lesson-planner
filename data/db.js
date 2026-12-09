@@ -1,17 +1,22 @@
 const fs = require('fs');
 const path = require('path');
 
-const dataDir = __dirname;
-const dbPath = path.join(dataDir, 'elt_engine.db');
-
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, { recursive: true });
+function resolveDbPath() {
+  return process.env.DB_PATH
+    ? path.resolve(process.env.DB_PATH)
+    : path.join(__dirname, 'elt_engine.db');
 }
 
 let dbInstance = null;
 
 function getDatabase() {
   if (dbInstance) return dbInstance;
+
+  const dbPath = resolveDbPath();
+  const dbDir = path.dirname(dbPath);
+  if (!fs.existsSync(dbDir)) {
+    fs.mkdirSync(dbDir, { recursive: true });
+  }
 
   try {
     const { DatabaseSync } = require('node:sqlite');
@@ -180,7 +185,10 @@ function initDatabase() {
 }
 
 module.exports = {
-  dbPath,
+  get dbPath() {
+    return resolveDbPath();
+  },
+  resolveDbPath,
   getDatabase,
   initDatabase
 };

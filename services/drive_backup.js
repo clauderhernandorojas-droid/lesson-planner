@@ -3,7 +3,12 @@ const path = require('path');
 const crypto = require('crypto');
 
 const projectRoot = path.join(__dirname, '..');
-const localLibraryRoot = path.join(projectRoot, 'library', 'general_english');
+
+function getLocalLibraryRoot() {
+  return process.env.OUTPUT_DIR
+    ? path.join(path.resolve(process.env.OUTPUT_DIR), 'library', 'general_english')
+    : path.join(projectRoot, 'library', 'general_english');
+}
 
 /**
  * Sanitiza un título o código de hito para construir nombres de archivo seguros y limpios.
@@ -37,8 +42,9 @@ function buildHomeworkLibraryFilename(milestoneId, lessonTitle) {
  * Asegura la existencia de las carpetas locales library/general_english/60min y 90min.
  */
 function ensureLocalLibraryFolders() {
-  const dir60 = path.join(localLibraryRoot, '60min');
-  const dir90 = path.join(localLibraryRoot, '90min');
+  const rootDir = getLocalLibraryRoot();
+  const dir60 = path.join(rootDir, '60min');
+  const dir90 = path.join(rootDir, '90min');
   fs.mkdirSync(dir60, { recursive: true });
   fs.mkdirSync(dir90, { recursive: true });
   return { dir60, dir90 };
@@ -53,7 +59,7 @@ function saveGeneralEnglishLocalBackup({ milestoneId, lessonTitle, duration, pre
   ensureLocalLibraryFolders();
   const durationFolder = Number(duration) === 90 ? '90min' : '60min';
   const filename = buildLibraryFilename(milestoneId, lessonTitle);
-  const targetDir = path.join(localLibraryRoot, durationFolder);
+  const targetDir = path.join(getLocalLibraryRoot(), durationFolder);
   const absolutePath = path.join(targetDir, filename);
   const relativePath = path.posix.join('library', 'general_english', durationFolder, filename);
 
@@ -370,7 +376,10 @@ async function backupGeneralEnglishLesson({ milestoneId, lessonTitle, duration, 
 }
 
 module.exports = {
-  localLibraryRoot,
+  get localLibraryRoot() {
+    return getLocalLibraryRoot();
+  },
+  getLocalLibraryRoot,
   ensureLocalLibraryFolders,
   buildLibraryFilename,
   buildHomeworkLibraryFilename,

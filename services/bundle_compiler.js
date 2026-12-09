@@ -1,9 +1,14 @@
 const fs = require('fs');
 const path = require('path');
 
-const bundlesDir = path.join(__dirname, '..', 'data', 'bundles');
-if (!fs.existsSync(bundlesDir)) {
-  fs.mkdirSync(bundlesDir, { recursive: true });
+function getBundlesDir() {
+  const dir = process.env.OUTPUT_DIR
+    ? path.join(path.resolve(process.env.OUTPUT_DIR), 'bundles')
+    : path.join(__dirname, '..', 'data', 'bundles');
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  return dir;
 }
 
 /**
@@ -14,7 +19,7 @@ if (!fs.existsSync(bundlesDir)) {
  */
 function compileLessonBundle(lessonData) {
   const lessonId = lessonData.lesson_id || `lesson_${Date.now()}`;
-  const targetDir = path.join(bundlesDir, lessonId);
+  const targetDir = path.join(getBundlesDir(), lessonId);
 
   if (!fs.existsSync(targetDir)) {
     fs.mkdirSync(targetDir, { recursive: true });

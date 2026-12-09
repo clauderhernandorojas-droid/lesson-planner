@@ -1,9 +1,16 @@
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+const envPath = process.env.ENV_PATH ? path.resolve(process.env.ENV_PATH) : undefined;
+require('dotenv').config(envPath ? { path: envPath } : undefined);
+const express = require('express');
+const cors = require('cors');
 const { spawn } = require('child_process');
+
+const outputBaseDir = process.env.OUTPUT_DIR ? path.resolve(process.env.OUTPUT_DIR) : __dirname;
+const bundlesBaseDir = process.env.OUTPUT_DIR
+  ? path.join(outputBaseDir, 'bundles')
+  : path.join(__dirname, 'data', 'bundles');
+const libraryBaseDir = path.join(outputBaseDir, 'library');
 const { initDatabase, getDatabase } = require('./data/db');
 const { seedCurriculumF2FAdv } = require('./scripts/seed_curriculum_f2f_adv');
 const { seedCurriculumF2FUpp } = require('./scripts/seed_curriculum_f2f_upp');
@@ -816,7 +823,7 @@ app.post('/api/lessons/approve', async (req, res) => {
 // ==========================================
 function scanDiskLibraryLessons() {
   const results = [];
-  const baseDir = path.join(__dirname, 'library', 'general_english');
+  const baseDir = path.join(libraryBaseDir, 'general_english');
   for (const dur of [60, 90]) {
     const folder = `${dur}min`;
     const fullDir = path.join(baseDir, folder);
@@ -877,7 +884,7 @@ function collectExistingLessons(db) {
     const focus = r.student_focus === 'profession' ? 'profession' : 'general';
     const hasPresentationFile = r.presentation_path && fs.existsSync(r.presentation_path);
     const localRel = r.library_local_path || null;
-    const localFullPath = localRel ? path.resolve(__dirname, localRel) : null;
+    const localFullPath = localRel ? path.resolve(outputBaseDir, localRel) : null;
     const hasLocalLibraryFile = !!(localFullPath && fs.existsSync(localFullPath));
 
     if (!hasPresentationFile && !hasLocalLibraryFile) continue;
@@ -893,7 +900,7 @@ function collectExistingLessons(db) {
       ? `/api/lessons/${encodeURIComponent(r.id)}/presentation`
       : `/api/library/${duration}min/${encodeURIComponent(path.basename(localRel))}`;
 
-    const draftFilePath = path.join(__dirname, 'data', 'bundles', String(r.id), 'lesson_draft.json');
+    const draftFilePath = path.join(bundlesBaseDir, String(r.id), 'lesson_draft.json');
     const hasEditableDraft = (parsedContent && Object.keys(parsedContent).length > 0) || fs.existsSync(draftFilePath);
 
     items.push({
@@ -1008,8 +1015,8 @@ app.post('/api/library/reveal', (req, res) => {
     const { library_local_path, lesson_id, milestone_id, duration } = req.body || {};
 
     const allowedRoots = [
-      path.resolve(__dirname, 'library'),
-      path.resolve(__dirname, 'data', 'bundles')
+      path.resolve(libraryBaseDir),
+      path.resolve(bundlesBaseDir)
     ];
 
     const isInsideAllowedRoots = (absPath) => {
@@ -1024,7 +1031,7 @@ app.post('/api/library/reveal', (req, res) => {
     if (library_local_path && typeof library_local_path === 'string') {
       const candidate = path.isAbsolute(library_local_path)
         ? path.resolve(library_local_path)
-        : path.resolve(__dirname, library_local_path);
+        : path.resolve(outputBaseDir, library_local_path);
       if (isInsideAllowedRoots(candidate) && fs.existsSync(candidate)) {
         targetAbsPath = candidate;
       }
@@ -1047,13 +1054,13 @@ app.post('/api/library/reveal', (req, res) => {
       if (match) {
         driveLink = match.drive_web_link || null;
         if (match.library_local_path) {
-          const c = path.resolve(__dirname, match.library_local_path);
+          const c = path.resolve(outputBaseDir, match.library_local_path);
           if (isInsideAllowedRoots(c) && fs.existsSync(c)) {
             targetAbsPath = c;
           }
         }
         if (!targetAbsPath && match.id && !String(match.id).startsWith('disk_')) {
-          const bundlePres = path.resolve(__dirname, 'data', 'bundles', String(match.id), 'presentation.html');
+          const bundlePres = path.resolve(bundlesBaseDir, String(match.id), 'presentation.html');
           if (isInsideAllowedRoots(bundlePres) && fs.existsSync(bundlePres)) {
             targetAbsPath = bundlePres;
           }
@@ -1091,7 +1098,7 @@ app.post('/api/library/reveal', (req, res) => {
       spawn('xdg-open', [path.dirname(normalizedAbs)], { detached: true, stdio: 'ignore' }).unref();
     }
 
-    const relDisplay = path.relative(__dirname, normalizedAbs).replace(/\\/g, '/');
+    const relDisplay = path.relative(outputBaseDir, normalizedAbs).replace(/\\/g, '/');
     res.json({
       success: true,
       path: relDisplay,
@@ -1110,7 +1117,7 @@ app.get('/api/library/:duration/:filename', (req, res) => {
   if (!dur || !safeName.toLowerCase().endsWith('.html')) {
     return res.status(400).send('Ruta de biblioteca inválida');
   }
-  const filePath = path.join(__dirname, 'library', 'general_english', dur, safeName);
+  const filePath = path.join(libraryBaseDir, 'general_english', dur, safeName);
   if (fs.existsSync(filePath)) {
     return res.sendFile(filePath);
   }
@@ -1118,7 +1125,7 @@ app.get('/api/library/:duration/:filename', (req, res) => {
 });
 
 app.get('/api/lessons/:id/presentation', (req, res) => {
-  const filePath = path.join(__dirname, 'data', 'bundles', req.params.id, 'presentation.html');
+  const filePath = path.join(bundlesBaseDir, req.params.id, 'presentation.html');
   if (fs.existsSync(filePath)) {
     res.sendFile(filePath);
   } else {
@@ -1127,7 +1134,7 @@ app.get('/api/lessons/:id/presentation', (req, res) => {
 });
 
 app.get('/api/lessons/:id/homework', (req, res) => {
-  const filePath = path.join(__dirname, 'data', 'bundles', req.params.id, 'homework.html');
+  const filePath = path.join(bundlesBaseDir, req.params.id, 'homework.html');
   if (fs.existsSync(filePath)) {
     res.sendFile(filePath);
   } else {
@@ -1136,7 +1143,7 @@ app.get('/api/lessons/:id/homework', (req, res) => {
 });
 
 app.get('/api/lessons/:id/metadata', (req, res) => {
-  const filePath = path.join(__dirname, 'data', 'bundles', req.params.id, 'metadata.json');
+  const filePath = path.join(bundlesBaseDir, req.params.id, 'metadata.json');
   if (fs.existsSync(filePath)) {
     res.sendFile(filePath);
   } else {
@@ -1161,7 +1168,7 @@ app.get('/api/lessons/:id/draft', (req, res) => {
     }
 
     if (!draft) {
-      const draftPath = path.join(__dirname, 'data', 'bundles', lessonId, 'lesson_draft.json');
+      const draftPath = path.join(bundlesBaseDir, lessonId, 'lesson_draft.json');
       if (fs.existsSync(draftPath)) {
         draft = JSON.parse(fs.readFileSync(draftPath, 'utf-8'));
       }
@@ -1412,6 +1419,23 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`ELT Curriculum & Lesson Engine ejecutándose en http://localhost:${PORT}`);
-});
+function startServer(portOverride = PORT, host = '127.0.0.1') {
+  return new Promise((resolve, reject) => {
+    const server = app.listen(portOverride, host, () => {
+      const addr = server.address();
+      const actualPort = typeof addr === 'object' && addr ? addr.port : portOverride;
+      console.log(`ELT Curriculum & Lesson Engine ejecutándose en http://${host}:${actualPort}`);
+      resolve({ server, port: actualPort, app });
+    });
+    server.on('error', reject);
+  });
+}
+
+if (require.main === module) {
+  startServer(PORT, '127.0.0.1');
+}
+
+module.exports = {
+  app,
+  startServer
+};
