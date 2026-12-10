@@ -31,6 +31,8 @@
     "asar": true,
     "files": [
       "electron/**/*",
+      "build/icon.png",
+      "build/icon.ico",
       "public/**/*",
       "services/**/*",
       "data/db.js",
@@ -50,6 +52,7 @@
       }
     ],
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         {
           "target": "nsis",
@@ -61,7 +64,13 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Lesson Planner",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
     }
   },
   "devDependencies": {

@@ -5,6 +5,37 @@ const fs = require('fs');
 let mainWindow = null;
 let httpServer = null;
 
+function getUiPrefsPath() {
+  return path.join(app.getPath('userData'), 'ui-prefs.json');
+}
+
+function readSavedZoomFactor() {
+  try {
+    const prefsPath = getUiPrefsPath();
+    if (!fs.existsSync(prefsPath)) return 1.0;
+    const data = JSON.parse(fs.readFileSync(prefsPath, 'utf-8'));
+    const z = Number(data?.zoomFactor);
+    if (Number.isFinite(z) && z >= 0.5 && z <= 2.0) {
+      return Math.round(z * 100) / 100;
+    }
+  } catch (e) {}
+  return 1.0;
+}
+
+function saveZoomFactor(factor) {
+  try {
+    const clamped = Math.round(Math.min(2.0, Math.max(0.5, Number(factor) || 1.0)) * 100) / 100;
+    const prefsPath = getUiPrefsPath();
+    fs.mkdirSync(path.dirname(prefsPath), { recursive: true });
+    let prefs = {};
+    if (fs.existsSync(prefsPath)) {
+      try { prefs = JSON.parse(fs.readFileSync(prefsPath, 'utf-8')) || {}; } catch (e) {}
+    }
+    prefs.zoomFactor = clamped;
+    fs.writeFileSync(prefsPath, JSON.stringify(prefs, null, 2), 'utf-8');
+  } catch (e) {}
+}
+
 function appendStartupLog(level, message) {
   try {
     const logDir = app.getPath('userData');
@@ -89,12 +120,17 @@ async function createMainWindow() {
   const appUrl = `http://127.0.0.1:${started.port}`;
   appendStartupLog('INFO', `Server started on ${appUrl} (DB_PATH=${process.env.DB_PATH || 'default'})`);
 
+  const windowIconPath = process.platform === 'win32'
+    ? path.join(__dirname, '../build/icon.ico')
+    : path.join(__dirname, '../build/icon.png');
+
   mainWindow = new BrowserWindow({
     width: 1360,
     height: 860,
     minWidth: 1024,
     minHeight: 680,
     title: 'Lesson Planner',
+    icon: windowIconPath,
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
@@ -110,12 +146,42 @@ async function createMainWindow() {
         overrideBrowserWindowOptions: {
           width: 1280,
           height: 820,
+          icon: windowIconPath,
           autoHideMenuBar: true
         }
       };
     }
     shell.openExternal(url);
     return { action: 'deny' };
+  });
+
+  // Aplicar zoom guardado y habilitar atajos Ctrl/Cmd + (+/-/0) con persistencia en ui-prefs.json
+  let currentZoom = readSavedZoomFactor();
+  const applyZoom = (nextFactor, persist = false) => {
+    const clamped = Math.round(Math.min(2.0, Math.max(0.5, nextFactor)) * 100) / 100;
+    currentZoom = clamped;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.setZoomFactor(clamped);
+    }
+    if (persist) saveZoomFactor(clamped);
+  };
+
+  mainWindow.webContents.on('did-finish-load', () => {
+    applyZoom(currentZoom, false);
+  });
+
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || !(input.control || input.meta) || input.alt) return;
+    if (input.key === '+' || input.key === '=' || input.code === 'Equal' || input.code === 'NumpadAdd') {
+      event.preventDefault();
+      applyZoom(currentZoom + 0.1, true);
+    } else if (input.key === '-' || input.key === '_' || input.code === 'Minus' || input.code === 'NumpadSubtract') {
+      event.preventDefault();
+      applyZoom(currentZoom - 0.1, true);
+    } else if (input.key === '0' || input.code === 'Digit0' || input.code === 'Numpad0') {
+      event.preventDefault();
+      applyZoom(1.0, true);
+    }
   });
 
   mainWindow.loadURL(appUrl);
