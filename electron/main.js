@@ -1,9 +1,25 @@
-const { app, BrowserWindow, shell, dialog } = require('electron');
+const { app, BrowserWindow, Menu, shell, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
+const DEFAULT_ZOOM_FACTOR = 0.8;
 let mainWindow = null;
 let httpServer = null;
+
+function resolveWindowIconPath() {
+  const candidates = process.platform === 'win32'
+    ? [
+        app.isPackaged ? path.join(process.resourcesPath, 'icon.ico') : null,
+        path.join(__dirname, '../build/icon.ico'),
+        app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : null,
+        path.join(__dirname, '../build/icon.png')
+      ]
+    : [
+        app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : null,
+        path.join(__dirname, '../build/icon.png')
+      ];
+  return candidates.find(p => p && fs.existsSync(p)) || path.join(__dirname, '../build/icon.ico');
+}
 
 function getUiPrefsPath() {
   return path.join(app.getPath('userData'), 'ui-prefs.json');
@@ -12,19 +28,19 @@ function getUiPrefsPath() {
 function readSavedZoomFactor() {
   try {
     const prefsPath = getUiPrefsPath();
-    if (!fs.existsSync(prefsPath)) return 1.0;
+    if (!fs.existsSync(prefsPath)) return DEFAULT_ZOOM_FACTOR;
     const data = JSON.parse(fs.readFileSync(prefsPath, 'utf-8'));
     const z = Number(data?.zoomFactor);
     if (Number.isFinite(z) && z >= 0.5 && z <= 2.0) {
       return Math.round(z * 100) / 100;
     }
   } catch (e) {}
-  return 1.0;
+  return DEFAULT_ZOOM_FACTOR;
 }
 
 function saveZoomFactor(factor) {
   try {
-    const clamped = Math.round(Math.min(2.0, Math.max(0.5, Number(factor) || 1.0)) * 100) / 100;
+    const clamped = Math.round(Math.min(2.0, Math.max(0.5, Number(factor) || DEFAULT_ZOOM_FACTOR)) * 100) / 100;
     const prefsPath = getUiPrefsPath();
     fs.mkdirSync(path.dirname(prefsPath), { recursive: true });
     let prefs = {};
@@ -120,9 +136,8 @@ async function createMainWindow() {
   const appUrl = `http://127.0.0.1:${started.port}`;
   appendStartupLog('INFO', `Server started on ${appUrl} (DB_PATH=${process.env.DB_PATH || 'default'})`);
 
-  const windowIconPath = process.platform === 'win32'
-    ? path.join(__dirname, '../build/icon.ico')
-    : path.join(__dirname, '../build/icon.png');
+  const windowIconPath = resolveWindowIconPath();
+  let currentZoom = readSavedZoomFactor();
 
   mainWindow = new BrowserWindow({
     width: 1360,
@@ -134,7 +149,8 @@ async function createMainWindow() {
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      zoomFactor: currentZoom
     }
   });
 
@@ -155,8 +171,7 @@ async function createMainWindow() {
     return { action: 'deny' };
   });
 
-  // Aplicar zoom guardado y habilitar atajos Ctrl/Cmd + (+/-/0) con persistencia en ui-prefs.json
-  let currentZoom = readSavedZoomFactor();
+  // Aplicar zoom guardado y habilitar menú nativo + Ctrl+Rueda + teclado con persistencia en ui-prefs.json
   const applyZoom = (nextFactor, persist = false) => {
     const clamped = Math.round(Math.min(2.0, Math.max(0.5, nextFactor)) * 100) / 100;
     currentZoom = clamped;
@@ -166,8 +181,56 @@ async function createMainWindow() {
     if (persist) saveZoomFactor(clamped);
   };
 
+  const appMenu = Menu.buildFromTemplate([
+    {
+      label: 'Vista',
+      submenu: [
+        {
+          label: 'Acercar',
+          accelerator: 'CmdOrCtrl+Plus',
+          click: () => applyZoom(currentZoom + 0.1, true)
+        },
+        {
+          label: 'Acercar (=)',
+          accelerator: 'CmdOrCtrl+=',
+          visible: false,
+          click: () => applyZoom(currentZoom + 0.1, true)
+        },
+        {
+          label: 'Alejar',
+          accelerator: 'CmdOrCtrl+-',
+          click: () => applyZoom(currentZoom - 0.1, true)
+        },
+        {
+          label: 'Restablecer Zoom (80%)',
+          accelerator: 'CmdOrCtrl+0',
+          click: () => applyZoom(DEFAULT_ZOOM_FACTOR, true)
+        },
+        { type: 'separator' },
+        {
+          label: 'Recargar',
+          role: 'reload'
+        },
+        {
+          label: 'DevTools',
+          role: 'toggleDevTools'
+        }
+      ]
+    }
+  ]);
+  Menu.setApplicationMenu(appMenu);
+
   mainWindow.webContents.on('did-finish-load', () => {
     applyZoom(currentZoom, false);
+  });
+
+  // Soporte nativo para Ctrl + Rueda del ratón con persistencia automática
+  mainWindow.webContents.on('zoom-changed', (_event, zoomDirection) => {
+    if (zoomDirection === 'in') {
+      applyZoom(currentZoom + 0.1, true);
+    } else if (zoomDirection === 'out') {
+      applyZoom(currentZoom - 0.1, true);
+    }
   });
 
   mainWindow.webContents.on('before-input-event', (event, input) => {
@@ -180,7 +243,7 @@ async function createMainWindow() {
       applyZoom(currentZoom - 0.1, true);
     } else if (input.key === '0' || input.code === 'Digit0' || input.code === 'Numpad0') {
       event.preventDefault();
-      applyZoom(1.0, true);
+      applyZoom(DEFAULT_ZOOM_FACTOR, true);
     }
   });
 
