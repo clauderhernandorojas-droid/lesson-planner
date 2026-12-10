@@ -769,7 +769,13 @@ app.post('/api/lessons/generate', async (req, res) => {
       return;
     }
     console.error('Error al generar lección con IA:', error);
-    res.status(500).json({ error: 'Error al generar la lección: ' + error.message });
+    const statusCode = error?.statusCode || 500;
+    res.status(statusCode).json({
+      error: error.message || 'Error al generar la lección con IA',
+      code: error?.code || 'AI_GENERATION_FAILED',
+      ai_used: false,
+      env_path: process.env.ENV_PATH || path.join(__dirname, '.env')
+    });
   } finally {
     res.off('close', onClientClose);
   }

@@ -436,8 +436,13 @@ EXACT JSON SCHEMA:
   }
 
   if (!apiKey || apiKey === 'your_api_key_here') {
-    console.log('[AI Generator] No hay API_KEY configurada en .env. Utilizando generador local de alta fidelidad.');
-    return generateLocalFallbackLesson(fallbackParams);
+    const envTarget = process.env.ENV_PATH || '.env';
+    const err = new Error(
+      `No hay API_KEY configurada en ${envTarget}. No se usó IA real (se bloqueó el respaldo genérico para evitar contenido incorrecto). Configura API_KEY en ${envTarget} y reinicia Lesson Planner.`
+    );
+    err.code = 'MISSING_API_KEY';
+    err.statusCode = 503;
+    throw err;
   }
 
   try {
@@ -467,8 +472,12 @@ EXACT JSON SCHEMA:
 
     if (!response.ok) {
       const errText = await response.text();
-      console.warn(`[AI Generator] Error en API (${response.status}): ${errText}. Utilizando generador local de respaldo.`);
-      return generateLocalFallbackLesson(fallbackParams);
+      const err = new Error(
+        `Error de la API de IA (HTTP ${response.status}). No se usó IA real ni se generó contenido de respaldo genérico. Detalle: ${errText.slice(0, 220)}`
+      );
+      err.code = 'AI_API_ERROR';
+      err.statusCode = 502;
+      throw err;
     }
 
     const data = await response.json();
@@ -489,8 +498,15 @@ EXACT JSON SCHEMA:
       abortErr.name = 'AbortError';
       throw abortErr;
     }
-    console.warn(`[AI Generator] Fallo en la llamada a la API: ${error.message}. Utilizando generador local de respaldo.`);
-    return generateLocalFallbackLesson(fallbackParams);
+    if (error?.code === 'MISSING_API_KEY' || error?.code === 'AI_API_ERROR') {
+      throw error;
+    }
+    const err = new Error(
+      `No se pudo completar la generación con IA (${error.message}). No se usó respaldo genérico. Verifica tu conexión y API_KEY e inténtalo de nuevo.`
+    );
+    err.code = 'AI_GENERATION_FAILED';
+    err.statusCode = 502;
+    throw err;
   }
 }
 

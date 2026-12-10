@@ -109,6 +109,30 @@ function preparePersistentPaths() {
 
     fs.mkdirSync(userOutputDir, { recursive: true });
 
+    // Si aún no existe .env en userData, copiar desde una ubicación conocida o crear .env.example
+    if (!fs.existsSync(userEnvPath)) {
+      const envCandidates = [
+        path.join(process.resourcesPath, '.env'),
+        path.join(path.dirname(process.execPath), '.env'),
+        path.join(projectRoot, '.env')
+      ];
+      const foundEnv = envCandidates.find(p => p && fs.existsSync(p));
+      if (foundEnv) {
+        fs.copyFileSync(foundEnv, userEnvPath);
+        appendStartupLog('INFO', `.env copiado automáticamente a ${userEnvPath}`);
+      } else {
+        const examplePath = path.join(userDataDir, '.env.example');
+        if (!fs.existsSync(examplePath)) {
+          fs.writeFileSync(
+            examplePath,
+            '# Renombra este archivo a .env y pega tu API_KEY real\nAPI_KEY=\nAPI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai\nMODEL_NAME=gemini-2.5-flash\n',
+            'utf-8'
+          );
+        }
+        appendStartupLog('WARN', `No se encontró .env en ${userEnvPath}. Se creó plantilla en ${examplePath}`);
+      }
+    }
+
     process.env.DB_PATH = process.env.DB_PATH || userDbPath;
     process.env.OUTPUT_DIR = process.env.OUTPUT_DIR || userOutputDir;
     process.env.ENV_PATH = process.env.ENV_PATH || userEnvPath;

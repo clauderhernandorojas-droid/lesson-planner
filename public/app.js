@@ -689,6 +689,23 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderCurriculumView() {
     if (!state.curriculumProgress) return;
     const prog = state.curriculumProgress;
+    const bookTotals = prog.book_totals || {};
+
+    // Ocultar dinámicamente cualquier píldora de libro sin hitos reales en la BD
+    document.querySelectorAll('.filter-pill').forEach(pill => {
+      const f = pill.dataset.filter;
+      if (f === 'all') {
+        pill.style.display = '';
+      } else {
+        pill.style.display = (bookTotals[f] || 0) > 0 ? '' : 'none';
+      }
+    });
+    if (state.activeFilter !== 'all' && !(bookTotals[state.activeFilter] > 0)) {
+      state.activeFilter = 'all';
+      document.querySelectorAll('.filter-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.filter === 'all');
+      });
+    }
 
     if (prog.next_recommended) {
       nextMilestoneCardEl.style.display = 'block';
@@ -1341,7 +1358,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.error || 'Error al generar lección');
+        const msg = errData.error || 'Error al generar lección';
+        const err = new Error(msg);
+        err.code = errData.code || 'GENERATION_ERROR';
+        throw err;
       }
 
       const data = await res.json();
@@ -1391,7 +1411,13 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       console.error(err);
-      alert('Error en la generación: ' + err.message);
+      if (typeof showToast === 'function') {
+        showToast('⚠️ ' + err.message, true);
+      }
+      if (prepBtnHintEl) {
+        prepBtnHintEl.textContent = '⚠️ ' + err.message;
+      }
+      alert('⚠️ No se generó la lección con IA:\n\n' + err.message);
     } finally {
       // Solo restaurar la UI si esta ejecución sigue siendo la activa
       if (runId === latestGenerateRunId) {
