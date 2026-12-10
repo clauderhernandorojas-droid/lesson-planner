@@ -359,15 +359,20 @@ app.post('/api/students/:id/milestone-status', (req, res) => {
           status = excluded.status,
           completed_at = CASE WHEN excluded.status = 'completed' THEN COALESCE(completed_at, excluded.completed_at) ELSE NULL END
       `).run(String(studentId), milestone_id, status, status === 'completed' ? new Date().toISOString() : null);
+
+      if (status === 'completed') {
+        markPriorMilestonesCompleted(db, studentId, milestone_id);
+      }
     }
 
+    const updatedStudent = db.prepare('SELECT completed_milestones, in_consolidation_milestones, skipped_milestones FROM students WHERE id = ?').get(studentId);
     res.json({
       success: true,
       milestone_id,
       new_status: status,
-      completed_milestones: Array.from(completed),
-      in_consolidation_milestones: Array.from(inConsolidation),
-      skipped_milestones: Array.from(skipped)
+      completed_milestones: JSON.parse(updatedStudent?.completed_milestones || '[]'),
+      in_consolidation_milestones: JSON.parse(updatedStudent?.in_consolidation_milestones || '[]'),
+      skipped_milestones: JSON.parse(updatedStudent?.skipped_milestones || '[]')
     });
   } catch (error) {
     console.error('Error al actualizar estado del hito:', error);
@@ -376,6 +381,69 @@ app.post('/api/students/:id/milestone-status', (req, res) => {
 });
 
 const BOOK_ORDER = ['F2F_STR', 'F2F_ELEM', 'F2F_PRE', 'F2F_INT', 'F2F_UPP', 'F2F_ADV', 'INT0', 'INT1', 'INT2', 'INT3', 'PSG1', 'PSG2'];
+
+function markPriorMilestonesCompleted(db, studentId, milestoneId, nowIso = new Date().toISOString()) {
+  if (!milestoneId || milestoneId === 'ON-DEMAND') return { updated: 0, milestone: null };
+  const target = db.prepare('SELECT * FROM curriculum_milestones WHERE milestone_id = ?').get(milestoneId);
+  if (!target) return { updated: 0, milestone: null };
+
+  const studentKey = String(studentId);
+  db.prepare(`
+    INSERT OR IGNORE INTO student_curriculum_progress (student_id, milestone_id, status)
+    SELECT ?, milestone_id, 'pending' FROM curriculum_milestones WHERE book_code = ?
+  `).run(studentKey, target.book_code);
+
+  const priorRows = db.prepare(`
+    SELECT m.milestone_id
+    FROM curriculum_milestones m
+    LEFT JOIN student_curriculum_progress p
+      ON p.milestone_id = m.milestone_id AND p.student_id = ?
+    WHERE m.book_code = ?
+      AND m.sequence_order < ?
+      AND COALESCE(p.status, 'pending') = 'pending'
+  `).all(studentKey, target.book_code, target.sequence_order);
+
+  if (priorRows.length > 0) {
+    const stmtUpsert = db.prepare(`
+      INSERT INTO student_curriculum_progress (student_id, milestone_id, status, completed_at)
+      VALUES (?, ?, 'completed', ?)
+      ON CONFLICT(student_id, milestone_id) DO UPDATE SET
+        status = 'completed',
+        completed_at = COALESCE(completed_at, excluded.completed_at)
+    `);
+    for (const r of priorRows) {
+      stmtUpsert.run(studentKey, r.milestone_id, nowIso);
+    }
+
+    const student = db.prepare('SELECT completed_milestones, in_consolidation_milestones FROM students WHERE id = ?').get(studentId);
+    if (student) {
+      const completed = new Set(JSON.parse(student.completed_milestones || '[]'));
+      const inConsolidation = new Set(JSON.parse(student.in_consolidation_milestones || '[]'));
+      for (const r of priorRows) {
+        completed.add(r.milestone_id);
+        inConsolidation.delete(r.milestone_id);
+      }
+      db.prepare(`
+        UPDATE students
+        SET completed_milestones = ?, in_consolidation_milestones = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(JSON.stringify(Array.from(completed)), JSON.stringify(Array.from(inConsolidation)), studentId);
+    }
+  }
+
+  return { updated: priorRows.length, milestone: target };
+}
+
+function setStudentLastGeneratedMilestone(db, studentId, milestoneId) {
+  if (!milestoneId || milestoneId === 'ON-DEMAND') return;
+  const exists = db.prepare('SELECT 1 FROM curriculum_milestones WHERE milestone_id = ?').get(milestoneId);
+  if (!exists) return;
+  db.prepare(`
+    UPDATE students
+    SET last_generated_milestone_id = ?, updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `).run(milestoneId, studentId);
+}
 
 function mapCefrToBook(level, availableBooks = null) {
   const norm = String(level || '').trim().toUpperCase();
@@ -468,10 +536,34 @@ app.get('/api/students/:id/curriculum-progress', (req, res) => {
 
     const vocabCountRow = db.prepare('SELECT COUNT(*) as cnt FROM student_vocab_bank WHERE student_id = ?').get(studentKey);
 
-    // Siguiente hito recomendado: primero del libro correspondiente al nivel del estudiante;
-    // si ya completó ese libro, avanza automáticamente al siguiente libro en secuencia.
+    // Identificar el último hito generado para este alumno (columna dedicada o respaldo desde tabla lessons)
+    let lastGeneratedId = student.last_generated_milestone_id || null;
+    if (!lastGeneratedId) {
+      const latestLessonRow = db.prepare(`
+        SELECT milestone_id FROM lessons
+        WHERE student_id = ? AND milestone_id IS NOT NULL AND milestone_id != 'ON-DEMAND'
+        ORDER BY created_at DESC, rowid DESC
+        LIMIT 1
+      `).get(student.id);
+      if (latestLessonRow?.milestone_id) {
+        lastGeneratedId = latestLessonRow.milestone_id;
+      }
+    }
+    const lastGeneratedMilestone = lastGeneratedId
+      ? (allMilestones.find(m => m.milestone_id === lastGeneratedId) || null)
+      : null;
+
+    // Siguiente hito recomendado: priorizar el último hito generado como foco activo;
+    // si no existe aún, tomar el primero pendiente del libro correspondiente al nivel.
     let nextRecommended = null;
-    if (pendingMilestones.length > 0) {
+    if (lastGeneratedMilestone) {
+      nextRecommended = {
+        ...lastGeneratedMilestone,
+        reason: lastGeneratedMilestone.status === 'completed'
+          ? `Último hito generado (${lastGeneratedMilestone.book_code} · Completado)`
+          : `Último hito generado (${lastGeneratedMilestone.book_code} · Activo)`
+      };
+    } else if (pendingMilestones.length > 0) {
       const startIdx = Math.max(0, BOOK_ORDER.indexOf(recommendedBook));
       for (let i = startIdx; i < BOOK_ORDER.length; i++) {
         const candidate = pendingMilestones.find(m => m.book_code === BOOK_ORDER[i]);
@@ -493,10 +585,31 @@ app.get('/api/students/:id/curriculum-progress', (req, res) => {
       }
     }
 
+    // Ancla activa: el listado de pendientes del libro activo inicia desde el último hito generado o siguiente recomendado
+    const activeAnchor = lastGeneratedMilestone || nextRecommended || null;
+    const visiblePendingMilestones = pendingMilestones.filter(m => {
+      if (
+        activeAnchor &&
+        Number.isFinite(activeAnchor.sequence_order) &&
+        m.book_code === activeAnchor.book_code &&
+        Number.isFinite(m.sequence_order) &&
+        m.sequence_order < activeAnchor.sequence_order
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    const inConsolidationCount = visiblePendingMilestones.filter(m => m.status === 'in_consolidation').length;
+    const skippedCount = visiblePendingMilestones.filter(m => m.status === 'skipped').length;
+    const strictPendingCount = visiblePendingMilestones.filter(m => m.status === 'pending').length;
+
     const stats = {
       total: rows.length,
       completed: completedCount,
-      pending: pendingMilestones.length,
+      in_consolidation: inConsolidationCount,
+      skipped: skippedCount,
+      pending: strictPendingCount,
       vocab_learned: vocabCountRow ? vocabCountRow.cnt : 0,
       percentage: Math.round((completedCount / (rows.length || 1)) * 100)
     };
@@ -510,9 +623,10 @@ app.get('/api/students/:id/curriculum-progress', (req, res) => {
       book_filter: BOOK_ORDER.includes(requestedBook) ? requestedBook : 'ALL',
       book_totals: bookTotals,
       stats,
+      last_generated_milestone: lastGeneratedMilestone,
       next_recommended: nextRecommended,
-      // Hitos pendientes, completados y catálogo completo del estudiante (para selector Por Demanda sin pérdida)
-      milestones: pendingMilestones,
+      // Hitos pendientes (desde el hito activo/siguiente), completados y catálogo completo del estudiante (para selector Por Demanda sin pérdida)
+      milestones: visiblePendingMilestones,
       completed_milestones: completedMilestones,
       all_milestones: allMilestones
     });
@@ -636,6 +750,12 @@ app.post('/api/lessons/generate', async (req, res) => {
       return;
     }
 
+    // Registrar el último hito generado como foco activo y pasar los hitos previos pendientes de ese nivel a completados
+    if (requestedMilestoneId && requestedMilestoneId !== 'ON-DEMAND') {
+      markPriorMilestonesCompleted(db, student.id, requestedMilestoneId);
+      setStudentLastGeneratedMilestone(db, student.id, requestedMilestoneId);
+    }
+
     res.json({
       success: true,
       draft: lessonDraft
@@ -754,7 +874,9 @@ app.post('/api/lessons/approve', async (req, res) => {
       const dbMilestone = db.prepare('SELECT * FROM curriculum_milestones WHERE milestone_id = ?').get(lessonData.milestone_id);
 
       if (dbMilestone) {
-        // 4a. Marcar milestone como completed en student_curriculum_progress
+        // 4a. Marcar hitos previos pendientes de ese nivel como completados y este hito como completado
+        markPriorMilestonesCompleted(db, studentId, lessonData.milestone_id, nowIso);
+        setStudentLastGeneratedMilestone(db, studentId, lessonData.milestone_id);
         db.prepare(`
           INSERT INTO student_curriculum_progress (student_id, milestone_id, status, completed_at, lesson_id)
           VALUES (?, ?, 'completed', ?, ?)

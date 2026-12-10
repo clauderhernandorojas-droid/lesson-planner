@@ -903,22 +903,53 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderMilestonesTable() {
     if (!state.curriculumProgress) return;
-    const milestones = state.curriculumProgress.milestones;
+    const milestones = Array.isArray(state.curriculumProgress.milestones)
+      ? state.curriculumProgress.milestones
+      : [];
+    const allMilestones = Array.isArray(state.curriculumProgress.all_milestones)
+      ? state.curriculumProgress.all_milestones
+      : [];
+
+    const anchor = state.curriculumProgress.last_generated_milestone || state.curriculumProgress.next_recommended || null;
+    const isStatusFilter = ['pending', 'in_consolidation', 'skipped'].includes(state.activeFilter);
 
     const filtered = milestones.filter(m => {
-      if (state.activeFilter === 'all') return true;
-      return m.book_code === state.activeFilter || m.status === state.activeFilter;
+      if (state.activeFilter !== 'all') {
+        if (isStatusFilter) {
+          if (m.status !== state.activeFilter) return false;
+        } else if (m.book_code !== state.activeFilter) {
+          return false;
+        }
+      }
+      // Iniciar el listado visible del nivel desde el hito activo o siguiente recomendado
+      if (
+        anchor &&
+        Number.isFinite(anchor.sequence_order) &&
+        m.book_code === anchor.book_code &&
+        Number.isFinite(m.sequence_order) &&
+        m.sequence_order < anchor.sequence_order
+      ) {
+        return false;
+      }
+      return true;
     });
 
     const bookTotals = state.curriculumProgress.book_totals || {};
-    const viewTotal = state.activeFilter === 'all'
-      ? (state.curriculumProgress.stats?.total || milestones.length)
-      : (bookTotals[state.activeFilter] ?? filtered.length);
+    let viewTotal;
+    if (state.activeFilter === 'all' || isStatusFilter) {
+      viewTotal = allMilestones.length || state.curriculumProgress.stats?.total || filtered.length;
+    } else {
+      const exactBookCount = allMilestones.length
+        ? allMilestones.filter(m => m.book_code === state.activeFilter).length
+        : 0;
+      viewTotal = exactBookCount || bookTotals[state.activeFilter] || filtered.length;
+    }
 
-    milestonesCountLabelEl.textContent = `${filtered.length} pendientes de ${viewTotal} hitos`;
+    const displayPending = Math.min(filtered.length, viewTotal);
+    milestonesCountLabelEl.textContent = `${displayPending} pendientes de ${viewTotal} hitos`;
 
     milestonesListEl.innerHTML = filtered.map(renderMilestoneCardHtml).join('');
-    bindMilestoneCardEvents(milestonesListEl, milestones);
+    bindMilestoneCardEvents(milestonesListEl, filtered);
 
     // Sincronizar acordeón de Hitos Completados con el mismo filtro activo
     renderCompletedAccordion();
@@ -1326,6 +1357,33 @@ document.addEventListener('DOMContentLoaded', () => {
         state.currentDraft.student_name = state.activeStudent.name;
         state.currentDraft.student_type = state.activeStudent.student_type || 'individual';
       }
+
+      // Refrescar progreso curricular y lista de alumnos para reflejar de inmediato el último hito generado y los previos como completados
+      if (state.activeStudent) {
+        try {
+          const [progRes, stRes] = await Promise.all([
+            fetch(`/api/students/${state.activeStudent.id}/curriculum-progress`),
+            fetch('/api/students')
+          ]);
+          if (progRes.ok) {
+            state.curriculumProgress = await progRes.json();
+          }
+          if (stRes.ok) {
+            state.students = await stRes.json();
+            state.activeStudent = state.students.find(s => s.id === state.activeStudent.id) || state.activeStudent;
+          }
+          renderStudentsList();
+          renderStudentBanner();
+          renderCurriculumView();
+          const focusedMilestone = state.curriculumProgress?.last_generated_milestone || state.curriculumProgress?.next_recommended;
+          if (focusedMilestone && !state.isOnDemand) {
+            setMilestoneForPrep(focusedMilestone);
+          }
+        } catch (refreshErr) {
+          console.warn('No se pudo refrescar progreso tras generar:', refreshErr);
+        }
+      }
+
       openReviewModal(state.currentDraft);
     } catch (err) {
       // Cancelación limpia: no tratar como error de red ni mostrar alert
@@ -1593,10 +1651,22 @@ document.addEventListener('DOMContentLoaded', () => {
       // Recargar catálogo de lecciones existentes (60m ✓ / 90m ✓), progreso curricular y speaking bank sin recargar página
       await loadExistingLessons();
       if (state.activeStudent) {
-        const progRes = await fetch(`/api/students/${state.activeStudent.id}/curriculum-progress`);
+        const [progRes, stRes] = await Promise.all([
+          fetch(`/api/students/${state.activeStudent.id}/curriculum-progress`),
+          fetch('/api/students')
+        ]);
         state.curriculumProgress = await progRes.json();
+        if (stRes.ok) {
+          state.students = await stRes.json();
+          state.activeStudent = state.students.find(s => s.id === state.activeStudent.id) || state.activeStudent;
+        }
+        renderStudentsList();
         renderStudentBanner();
         renderCurriculumView();
+        const focusedMilestone = state.curriculumProgress?.last_generated_milestone || state.curriculumProgress?.next_recommended;
+        if (focusedMilestone && !state.isOnDemand) {
+          setMilestoneForPrep(focusedMilestone);
+        }
         await loadSpeakingBank(state.activeStudent.id);
       }
       await checkExistingLessonForPrep();

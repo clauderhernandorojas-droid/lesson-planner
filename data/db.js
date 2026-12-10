@@ -55,6 +55,7 @@ function initDatabase() {
       completed_milestones TEXT DEFAULT '[]',
       in_consolidation_milestones TEXT DEFAULT '[]',
       skipped_milestones TEXT DEFAULT '[]',
+      last_generated_milestone_id TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
@@ -151,6 +152,9 @@ function initDatabase() {
     }
     if (!studentCols.some(c => c.name === 'lesson_focus')) {
       db.exec("ALTER TABLE students ADD COLUMN lesson_focus TEXT DEFAULT 'general'");
+    }
+    if (!studentCols.some(c => c.name === 'last_generated_milestone_id')) {
+      db.exec("ALTER TABLE students ADD COLUMN last_generated_milestone_id TEXT");
     }
   } catch (e) {}
 
