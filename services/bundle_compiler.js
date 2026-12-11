@@ -669,18 +669,12 @@ function generatePresentationHtml(data) {
     2: { key: 'fill_gap', title: 'Step 2 · Complete', subtitle: 'Fill the key structure' },
     3: { key: 'fix_sentence', title: 'Step 3 · Fix', subtitle: 'Spot & correct the error' }
   };
-  const practiceTierCounts = { 1: 0, 2: 0, 3: 0 };
   const practiceItems = rawPracticeItems.map((item, idx) => {
     const itemType = resolveItemType(item);
     const tier = Number(item.tier) || (itemType === 'fix_sentence' ? 3 : (itemType === 'fill_gap' ? 2 : 1));
-    practiceTierCounts[tier] = (practiceTierCounts[tier] || 0) + 1;
-    const role = item.tier_role === 'optional' || item.tier_role === 'core'
-      ? item.tier_role
-      : (practiceTierCounts[tier] <= 2 ? 'core' : 'optional');
-    return { ...item, _tier: tier, _role: role, _origIdx: idx };
-  }).sort((a, b) => a._tier - b._tier || (a._role === b._role ? a._origIdx - b._origIdx : (a._role === 'core' ? -1 : 1)));
-  const corePracticeCount = practiceItems.filter(it => it._role === 'core').length || practiceItems.length;
-  const optionalPracticeCount = practiceItems.filter(it => it._role === 'optional').length;
+    return { ...item, _tier: tier, _origIdx: idx };
+  }).sort((a, b) => a._tier - b._tier || a._origIdx - b._origIdx);
+  const totalPracticeCount = practiceItems.length;
   const allowedStage1VocabTerms = toolkit.map(t => t.term).filter(Boolean);
   const guidedTurns = data.stage3_semi_controlled || [];
   const openTalk = data.stage4_free_production || {};
@@ -1123,11 +1117,7 @@ function generatePresentationHtml(data) {
     body.day-mode .card-counter { color: #1d4ed8; }
     body.day-mode .type-badge { color: #6d28d9; background: #ede9fe; }
     body.day-mode .tier-pill { color: #0369a1; background: #e0f2fe; border-color: #7dd3fc; }
-    body.day-mode .opt-badge { color: #92400e; background: #fef3c7; border-color: #fcd34d; }
     body.day-mode .s3-tier-label { color: #334155; }
-    body.day-mode .toggle-opt-btn { background: #eff6ff; color: #1d4ed8; border-color: #93c5fd; }
-    body.day-mode .toggle-opt-btn:hover { background: #dbeafe; }
-    body.day-mode .toggle-opt-btn.active { background: #1d4ed8; color: #ffffff; border-color: #1d4ed8; }
     body.day-mode .buggy-box { background: #fef2f2; color: #991b1b; }
     body.day-mode .option-btn { background: #ffffff; color: #0f172a; }
     body.day-mode .option-btn:hover { background: #eff6ff; }
@@ -1368,16 +1358,10 @@ function generatePresentationHtml(data) {
     .step-dot.dot-correct { background: rgba(16, 185, 129, 0.24); border-color: var(--success); color: #6ee7b7; }
     .step-dot.dot-wrong { background: rgba(239, 68, 68, 0.2); border-color: var(--danger); color: #fca5a5; }
     .step-dot.active.dot-correct, .step-dot.active.dot-wrong { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45); }
-    .step-dot.dot-optional { border-style: dashed; }
-    .s3-opt-hidden { display: none !important; }
     .s3-tier-groups { display: flex; flex-direction: column; gap: 0.7rem; }
     .s3-tier-group { display: flex; flex-direction: column; gap: 0.35rem; }
     .s3-tier-label { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #93c5fd; }
-    .toggle-opt-btn { width: 100%; background: rgba(59, 130, 246, 0.14); border: 1px dashed rgba(96, 165, 250, 0.55); color: #bfdbfe; padding: 0.48rem 0.75rem; border-radius: 8px; font-size: 0.79rem; font-weight: 700; cursor: pointer; transition: all 0.18s; }
-    .toggle-opt-btn:hover { background: rgba(59, 130, 246, 0.24); border-color: var(--primary); color: #ffffff; }
-    .toggle-opt-btn.active { background: rgba(16, 185, 129, 0.18); border-style: solid; border-color: var(--success); color: #6ee7b7; }
     .tier-pill { font-size: 0.69rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.18rem 0.55rem; border-radius: 999px; background: rgba(14, 165, 233, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.38); }
-    .opt-badge { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.18rem 0.5rem; border-radius: 999px; background: rgba(245, 158, 11, 0.16); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.42); }
     .toggle-view-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 0.38rem 0.8rem; border-radius: 7px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
     .toggle-view-btn:hover { color: var(--text); border-color: var(--primary); }
 
@@ -1768,14 +1752,14 @@ function generatePresentationHtml(data) {
           </span>
           <h2 class="stage-title" style="margin-bottom:0;">Choose, Complete &amp; Fix</h2>
         </div>
-        <p class="stage-desc" id="s3-pace-desc">${corePracticeCount} core items across 3 progressive steps${optionalPracticeCount ? ` (+${optionalPracticeCount} optional reinforcement items available)` : ''}. Check your answer and compare the note.</p>
+        <p class="stage-desc" id="s3-pace-desc">${totalPracticeCount} items across 3 progressive steps (Recognize, Complete &amp; Fix). Check your answer and compare the note.</p>
 
         <div class="s3-panoramic-layout">
           <aside class="s3-sidebar">
             <div class="s3-score-bar" style="margin-bottom:0;" aria-live="polite">
               <div class="s3-score-top">
                 <span style="font-weight: 700; color: #e2e8f0;">🎯 Practice Accuracy</span>
-                <span class="s3-score-pill" id="s3-score-label">0 / ${corePracticeCount} correct (0%)</span>
+                <span class="s3-score-pill" id="s3-score-label">0 / ${totalPracticeCount} correct (0%)</span>
               </div>
               <div class="progress-track">
                 <div class="progress-fill" id="s3-progress-fill"></div>
@@ -1792,18 +1776,14 @@ function generatePresentationHtml(data) {
                   <div class="s3-tier-group">
                     <div class="s3-tier-label">${escape(tierMeta[tierNum].title)}</div>
                     <div class="stepper">
-                      ${itemsInTier.map(({ it, i }, localIdx) => `
-                        <button type="button" class="step-dot ${i === 0 ? 'active' : ''} ${it._role === 'optional' ? 'dot-optional s3-opt-hidden' : ''}" data-s3-jump="${i}" data-tier="${tierNum}" data-tier-role="${it._role}" title="${escape(tierMeta[tierNum].title)}${it._role === 'optional' ? ' (Optional)' : ''}">${localIdx + 1}</button>
+                      ${itemsInTier.map(({ i }, localIdx) => `
+                        <button type="button" class="step-dot ${i === 0 ? 'active' : ''}" data-s3-jump="${i}" data-tier="${tierNum}" title="${escape(tierMeta[tierNum].title)}">${localIdx + 1}</button>
                       `).join('')}
                     </div>
                   </div>
                 `;
               }).join('')}
             </div>
-
-            ${optionalPracticeCount ? `
-              <button type="button" class="toggle-opt-btn" id="btn-toggle-s3-optional" data-opt-count="${optionalPracticeCount}" data-core-count="${corePracticeCount}">➕ Show Optional Reinforcement (+${optionalPracticeCount})</button>
-            ` : ''}
 
             <button type="button" class="toggle-view-btn" id="btn-toggle-s3-view" style="width:100%;">View All at Once</button>
           </aside>
@@ -1813,18 +1793,16 @@ function generatePresentationHtml(data) {
           ${practiceItems.map((item, idx) => {
             const itemType = resolveItemType(item);
             const tierInfo = tierMeta[item._tier] || tierMeta[1];
-            const isOpt = item._role === 'optional';
             const typeLabel = itemType === 'fix_sentence' ? 'Fix the Sentence' : (itemType === 'fill_gap' ? 'Fill the Gap' : 'Multiple Choice');
             const shuffledOptions = shuffleArray(item.options || []);
             const shuffledBank = shuffleArray((item.word_bank && item.word_bank.length) ? item.word_bank : (item.options || []));
 
             return `
-            <div class="nav-card s3-card ${idx !== 0 ? 'card-hidden' : ''} ${isOpt ? 's3-opt-hidden' : ''}" data-idx="${idx}" data-type="${itemType}" data-tier="${item._tier}" data-tier-role="${item._role}">
+            <div class="nav-card s3-card ${idx !== 0 ? 'card-hidden' : ''}" data-idx="${idx}" data-type="${itemType}" data-tier="${item._tier}">
               <div class="card-meta-row">
                 <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
                   <span class="tier-pill">${escape(tierInfo.title)}</span>
-                  ${isOpt ? `<span class="opt-badge">Optional</span>` : ''}
-                  <span class="card-counter" data-s3-card-counter>Item ${idx + 1} of ${corePracticeCount}</span>
+                  <span class="card-counter" data-s3-card-counter>Item ${idx + 1} of ${totalPracticeCount}</span>
                 </div>
                 <span class="type-badge">${typeLabel}</span>
               </div>
@@ -1874,8 +1852,8 @@ function generatePresentationHtml(data) {
 
         <div class="card-controls" id="s3-card-controls">
           <button type="button" class="card-nav-btn" id="s3-back-btn" disabled>← Earlier</button>
-          <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s3-counter-label">Item 1 of ${corePracticeCount}</span>
-          <button type="button" class="card-nav-btn" id="s3-forward-btn" ${corePracticeCount <= 1 ? 'disabled' : ''}>Continue →</button>
+          <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s3-counter-label">Item 1 of ${totalPracticeCount}</span>
+          <button type="button" class="card-nav-btn" id="s3-forward-btn" ${totalPracticeCount <= 1 ? 'disabled' : ''}>Continue →</button>
         </div>
           </div>
         </div>
@@ -2539,19 +2517,13 @@ function generatePresentationHtml(data) {
     // ==========================================
     let currentPracticePos = 0;
     let practiceViewAll = false;
-    let showOptionalPractice = false;
     const s3Cards = Array.from(document.querySelectorAll('.s3-card'));
     const s3Dots = Array.from(document.querySelectorAll('#s3-stepper .step-dot'));
     const s3Results = {};
 
-    function getActiveS3Cards() {
-      return showOptionalPractice ? s3Cards : s3Cards.filter(c => c.dataset.tierRole !== 'optional');
-    }
-
     function updateS3ScoreUI() {
-      const activeCards = getActiveS3Cards();
-      const total = activeCards.length || 1;
-      const correctCount = activeCards.filter(c => s3Results[Number(c.dataset.idx)] === true).length;
+      const total = s3Cards.length || 1;
+      const correctCount = s3Cards.filter(c => s3Results[Number(c.dataset.idx)] === true).length;
       const pct = Math.round((correctCount / total) * 100);
       const lbl = document.getElementById('s3-score-label');
       const fill = document.getElementById('s3-progress-fill');
@@ -2571,37 +2543,24 @@ function generatePresentationHtml(data) {
     };
 
     function updatePracticeUI() {
-      const activeCards = getActiveS3Cards();
-      if (currentPracticePos >= activeCards.length) currentPracticePos = Math.max(0, activeCards.length - 1);
-      const activeIdxSet = new Set(activeCards.map(c => Number(c.dataset.idx)));
+      if (currentPracticePos >= s3Cards.length) currentPracticePos = Math.max(0, s3Cards.length - 1);
 
-      s3Dots.forEach(d => {
-        const isOpt = d.dataset.tierRole === 'optional';
-        d.classList.toggle('s3-opt-hidden', isOpt && !showOptionalPractice);
-      });
-
-      activeCards.forEach((c, pos) => {
+      s3Cards.forEach((c, pos) => {
         const counterEl = c.querySelector('[data-s3-card-counter]');
-        if (counterEl) counterEl.textContent = 'Item ' + (pos + 1) + ' of ' + activeCards.length;
+        if (counterEl) counterEl.textContent = 'Item ' + (pos + 1) + ' of ' + s3Cards.length;
       });
 
       const controls = document.getElementById('s3-card-controls');
       if (practiceViewAll) {
-        s3Cards.forEach(c => {
-          const isVis = activeIdxSet.has(Number(c.dataset.idx));
-          c.classList.toggle('s3-opt-hidden', !isVis);
-          c.classList.toggle('card-hidden', !isVis);
-        });
+        s3Cards.forEach(c => c.classList.remove('card-hidden'));
         if (controls) controls.style.display = 'none';
         s3Dots.forEach(d => d.classList.remove('active'));
       } else {
         if (controls) controls.style.display = 'flex';
-        const currentCard = activeCards[currentPracticePos] || null;
+        const currentCard = s3Cards[currentPracticePos] || null;
         const currentOrigIdx = currentCard ? Number(currentCard.dataset.idx) : -1;
         s3Cards.forEach(c => {
           const origIdx = Number(c.dataset.idx);
-          const isVis = activeIdxSet.has(origIdx);
-          c.classList.toggle('s3-opt-hidden', !isVis);
           c.classList.toggle('card-hidden', origIdx !== currentOrigIdx);
         });
         s3Dots.forEach(d => d.classList.toggle('active', Number(d.dataset.s3Jump) === currentOrigIdx));
@@ -2609,8 +2568,8 @@ function generatePresentationHtml(data) {
         const fwdBtn = document.getElementById('s3-forward-btn');
         const lbl = document.getElementById('s3-counter-label');
         if (backBtn) backBtn.disabled = currentPracticePos <= 0;
-        if (fwdBtn) fwdBtn.disabled = currentPracticePos >= activeCards.length - 1;
-        if (lbl) lbl.textContent = 'Item ' + (currentPracticePos + 1) + ' of ' + activeCards.length;
+        if (fwdBtn) fwdBtn.disabled = currentPracticePos >= s3Cards.length - 1;
+        if (lbl) lbl.textContent = 'Item ' + (currentPracticePos + 1) + ' of ' + s3Cards.length;
       }
       updateS3ScoreUI();
     }
@@ -2618,8 +2577,7 @@ function generatePresentationHtml(data) {
     s3Dots.forEach(dot => {
       dot.addEventListener('click', () => {
         const targetOrigIdx = Number(dot.dataset.s3Jump);
-        const activeCards = getActiveS3Cards();
-        const pos = activeCards.findIndex(c => Number(c.dataset.idx) === targetOrigIdx);
+        const pos = s3Cards.findIndex(c => Number(c.dataset.idx) === targetOrigIdx);
         if (pos >= 0) currentPracticePos = pos;
         if (practiceViewAll) {
           practiceViewAll = false;
@@ -2632,22 +2590,11 @@ function generatePresentationHtml(data) {
     const s3Back = document.getElementById('s3-back-btn');
     const s3Fwd = document.getElementById('s3-forward-btn');
     const s3Toggle = document.getElementById('btn-toggle-s3-view');
-    const s3OptToggle = document.getElementById('btn-toggle-s3-optional');
     if (s3Back) s3Back.addEventListener('click', () => { if (currentPracticePos > 0) { currentPracticePos--; updatePracticeUI(); } });
-    if (s3Fwd) s3Fwd.addEventListener('click', () => { if (currentPracticePos < getActiveS3Cards().length - 1) { currentPracticePos++; updatePracticeUI(); } });
+    if (s3Fwd) s3Fwd.addEventListener('click', () => { if (currentPracticePos < s3Cards.length - 1) { currentPracticePos++; updatePracticeUI(); } });
     if (s3Toggle) s3Toggle.addEventListener('click', () => {
       practiceViewAll = !practiceViewAll;
       s3Toggle.textContent = practiceViewAll ? 'Card by Card View' : 'View All at Once';
-      updatePracticeUI();
-    });
-    if (s3OptToggle) s3OptToggle.addEventListener('click', () => {
-      showOptionalPractice = !showOptionalPractice;
-      const optN = s3OptToggle.dataset.optCount || '6';
-      const coreN = s3OptToggle.dataset.coreCount || '6';
-      s3OptToggle.classList.toggle('active', showOptionalPractice);
-      s3OptToggle.textContent = showOptionalPractice
-        ? '➖ Hide Optional Items (' + coreN + ' Core)'
-        : '➕ Show Optional Reinforcement (+' + optN + ')';
       updatePracticeUI();
     });
     updatePracticeUI();

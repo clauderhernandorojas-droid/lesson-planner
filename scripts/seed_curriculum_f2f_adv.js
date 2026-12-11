@@ -949,7 +949,14 @@ const F2F_ADV_VOCAB_RULES = {
 };
 
 function buildF2FAdvMilestones() {
-  return F2F_ADV_RAW.map((r, idx) => {
+  const { expandWithUnitReviews } = require('./f2f_review_helper');
+  const { rows: expandedRows, vocabRules: expandedVocabRules } = expandWithUnitReviews(
+    F2F_ADV_RAW,
+    F2F_ADV_VOCAB_RULES,
+    'F2F_ADV',
+    'face2face Advanced'
+  );
+  return expandedRows.map((r, idx) => {
     const [milestone_id, cefr_level, source_ref, communicative_goal, core_focus, subPieces, out_of_scope, vocab] = r;
     return {
       milestone_id,
@@ -963,7 +970,7 @@ function buildF2FAdvMilestones() {
       out_of_scope,
       vocab_set_id: `VS-${milestone_id}`,
       target_vocab_json: makeVocab(vocab),
-      vocab_rules_json: JSON.stringify(F2F_ADV_VOCAB_RULES[milestone_id] || [])
+      vocab_rules_json: JSON.stringify(expandedVocabRules[milestone_id] || [])
     };
   });
 }

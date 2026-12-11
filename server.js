@@ -963,7 +963,7 @@ function scanDiskLibraryLessons() {
     for (const file of files) {
       const fullPath = path.join(fullDir, file);
       const stat = fs.statSync(fullPath);
-      const codeMatch = file.match(/^((?:INT[0-3]|PSG[1-2]|F2F_STR|F2F_ELEM|F2F_PRE|F2F_INT|F2F_UPP|F2F_ADV)-U\d{2}[A-D]-\d+)_(.+)\.html$/i);
+      const codeMatch = file.match(/^((?:INT[0-3]|PSG[1-2]|F2F_STR|F2F_ELEM|F2F_PRE|F2F_INT|F2F_UPP|F2F_ADV)-U\d{2}[A-Z]+-\d+)_(.+)\.html$/i);
       const milestoneId = codeMatch ? codeMatch[1].toUpperCase() : 'ON-DEMAND';
       const titleFromFile = (codeMatch ? codeMatch[2] : file.replace(/\.html$/i, '')).replace(/_/g, ' ').trim();
       const relPath = path.posix.join('library', 'general_english', folder, file);

@@ -49,6 +49,10 @@ async function generateLessonWithAI({
     ? milestone.out_of_scope
     : 'Avoid overloading with unrelated grammar tenses or academic linguistic jargon.';
   const vocabSetId = (isCurriculum && includeMilestoneVocab) ? (milestone.vocab_set_id || `VS-${targetId}`) : 'VS-ON-DEMAND';
+  const isUnitReview = /-U\d{2}R-\d+$/i.test(targetId) || /Review\s*&\s*(Progress Portfolio|End of Course)/i.test(sourceRef);
+  const unitReviewRule = isUnitReview
+    ? `\n- UNIT REVIEW & PROGRESS PORTFOLIO MODE (INTERLEAVING): This is an integrative consolidation lesson combining lessons A, B, C, and D of the unit. Do NOT teach a single isolated rule or introduce new next-unit grammar. Interleave structures and vocabulary from A–D across Stage 1 (cohesive recap context), Stage 2 (compact side-by-side synthesis contrasting A–D), Stage 3 (12 interleaved items mixing A, B, C, and D across all 3 tiers so the learner chooses the right form in context), Stage 4 (natural multi-skill turns), and Stage 5 (real-life conversation + Progress Portfolio Can-Do self-assessment with 3–4 concrete "I can..." statements in "speaking_checklist").`
+    : '';
 
   const closedNewVocab = !includeMilestoneVocab
     ? []
@@ -137,7 +141,7 @@ ${focusRuleText}
      1) Mini-situation + visible contrast: a 1-2 line everyday "mini_situation" plus 2-3 clear contrast/example cards ("contrasted_pairs" with adaptive labels — two contrasted structures, form/use in context, or a functional micro-exchange — bolding what changes or what info is missing).
      2) Stepped inductive questions ("observation_questions"): 2-3 short, progressive plain-English questions citing exact words from Step 1 so the learner deduces the pattern without heavy metalanguage.
      3) Visual mini-summary (hidden until revealed): brief plain-English "how_it_works", "pattern_diagram" using generic formula blocks (e.g. "Wh- word + Verb (-s/-ed) + Object", "Wh- word + do/does/did + Subject + Base verb") with a direct concrete "example" on EVERY block, "what_unlocks_this" (triggers / golden_rule / watch_out — 100% about "core_focus"), and 1-line "rule_formula". Set "table_summary": null by default whenever "pattern_diagram" already contrasts the formulas + examples; use "table_summary" ONLY when "core_focus" requires a real person/conjugation/form matrix (e.g. I/you/we/they vs. he/she/it). NEVER invent extra subcategories not requested by "core_focus" (e.g. no 3rd "Detail question" row for Subject vs. Object questions).
-   - Stage 3: Controlled Practice (EXACTLY 12 items — when the milestone has a grammar/functional "core_focus", 100% of all 12 items MUST test EXCLUSIVELY "core_focus" & "sub_pieces". Words from "new_target_vocab" may appear ONLY as background context in the sentence; STRICTLY FORBIDDEN to put the blank "___", "options", "word_bank", or "fix_sentence" error on any "new_target_vocab" preposition, article, or lexical expression!). Organize into 3 progressive tiers of 4 items each (first 2 "tier_role": "core", next 2 "tier_role": "optional"):
+   - Stage 3: Controlled Practice (EXACTLY 12 items — when the milestone has a grammar/functional "core_focus", 100% of all 12 items MUST test EXCLUSIVELY "core_focus" & "sub_pieces". Words from "new_target_vocab" may appear ONLY as background context in the sentence; STRICTLY FORBIDDEN to put the blank "___", "options", "word_bank", or "fix_sentence" error on any "new_target_vocab" preposition, article, or lexical expression!). Organize into 3 progressive tiers of 4 fixed items each:
      * Tier 1 ("tier": 1, "multiple_choice"): recognize & choose the correct "core_focus" form (no absurd distractors).
      * Tier 2 ("tier": 2, "fill_gap" with "word_bank"): complete the "core_focus" form/structure with support.
      * Tier 3 ("tier": 3, "fix_sentence" with "buggy_sentence"): detect & fix a typical "core_focus" error.
@@ -151,7 +155,7 @@ ${focusRuleText}
 7. STUDENT MODE: ${studentModeDesc}
 8. FOSSILIZED ERRORS TO WATCH FOR: "${fossilizedErrors}".
 9. TEACHER PRIVACY: Observation criteria, rubrics, and debrief belong ONLY in "teacher_notes", NEVER on student slides or homework.
-10. STRICT JSON OUTPUT: Respond EXCLUSIVELY with valid JSON matching the schema below.`;
+10. STRICT JSON OUTPUT: Respond EXCLUSIVELY with valid JSON matching the schema below.${unitReviewRule}`;
 
   const userPrompt = `Generate a ${sessionDuration}-minute 5-stage lesson for this atomic milestone:
 
@@ -683,7 +687,7 @@ function normalizeLessonDraft(parsed, ctx) {
   parsed.stage1_discovery.rule_formula = parsed.stage1_discovery.rule_formula || coreFocus;
   parsed.stage1_discovery.key_usage_rule = parsed.stage1_discovery.key_usage_rule || parsed.stage1_discovery.what_unlocks_this.golden_rule;
 
-  // Etapa 3 (Práctica controlada graduada en 3 escalones × 4 ítems: 2 core + 2 optional)
+  // Etapa 3 (Práctica controlada graduada en 3 escalones × 4 ítems fijos = 12 ítems)
   if (Array.isArray(parsed.stage2_controlled_practice)) {
     const normalizedPractice = parsed.stage2_controlled_practice.slice(0, practiceCap).map((item, idx) => {
       let normType = (item.type || 'multiple_choice').toLowerCase();
@@ -694,23 +698,18 @@ function normalizeLessonDraft(parsed, ctx) {
         ...item,
         id: item.id || (idx + 1),
         tier,
-        tier_role: item.tier_role === 'optional' ? 'optional' : 'core',
+        tier_role: 'core',
         type: normType,
         word_bank: Array.isArray(item.word_bank) && item.word_bank.length ? item.word_bank : (item.options || [])
       };
     });
-    // Ordenar por escalón (1 -> 2 -> 3) y garantizar 2 "core" + resto "optional" en cada escalón
+    // Ordenar por escalón (1 -> 2 -> 3)
     normalizedPractice.sort((a, b) => a.tier - b.tier);
-    const tierCounts = { 1: 0, 2: 0, 3: 0 };
-    parsed.stage2_controlled_practice = normalizedPractice.map((item, idx) => {
-      tierCounts[item.tier] = (tierCounts[item.tier] || 0) + 1;
-      const role = tierCounts[item.tier] <= 2 ? 'core' : 'optional';
-      return {
-        ...item,
-        id: idx + 1,
-        tier_role: role
-      };
-    });
+    parsed.stage2_controlled_practice = normalizedPractice.map((item, idx) => ({
+      ...item,
+      id: idx + 1,
+      tier_role: 'core'
+    }));
   } else {
     parsed.stage2_controlled_practice = [];
   }

@@ -36,6 +36,7 @@
       "public/**/*",
       "services/**/*",
       "data/db.js",
+      "scripts/f2f_review_helper.js",
       "scripts/seed_curriculum_f2f_*.js",
       "server.js",
       "package.json",

@@ -962,10 +962,18 @@ function seedCurriculumF2FStr(dbArg) {
       vocab_rules_json = excluded.vocab_rules_json
   `);
 
+  const { expandWithUnitReviews } = require('./f2f_review_helper');
+  const { rows: expandedRows, vocabRules: expandedVocabRules } = expandWithUnitReviews(
+    F2F_STR_RAW,
+    F2F_STR_VOCAB_RULES,
+    'F2F_STR',
+    'face2face Starter'
+  );
+
   let seq = 1;
   db.exec('BEGIN');
   try {
-    for (const row of F2F_STR_RAW) {
+    for (const row of expandedRows) {
       const [id, cefr, sourceRef, goal, coreFocus, subPieces, outOfScope, vocab] = row;
       const vocabSetId = `VOC_${id.replace(/-/g, '_')}`;
       upsertStmt.run(
@@ -980,7 +988,7 @@ function seedCurriculumF2FStr(dbArg) {
         outOfScope,
         vocabSetId,
         makeVocab(vocab),
-        JSON.stringify(F2F_STR_VOCAB_RULES[id] || [])
+        JSON.stringify(expandedVocabRules[id] || [])
       );
       seq++;
     }
@@ -991,8 +999,8 @@ function seedCurriculumF2FStr(dbArg) {
   }
 
   return {
-    total: F2F_STR_RAW.length,
-    F2F_STR: F2F_STR_RAW.length
+    total: expandedRows.length,
+    F2F_STR: expandedRows.length
   };
 }
 

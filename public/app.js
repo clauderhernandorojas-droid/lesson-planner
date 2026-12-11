@@ -2096,8 +2096,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (norm === 'A0' || norm === 'A0-A1' || norm === 'STARTER' || norm === 'F2F_STR') return 'A0-A1';
     if (norm === 'A1' || norm === 'F2F_ELEM') return 'A1';
     if (norm === 'A2' || norm === 'A1-A2') return 'A2';
-    if (norm === 'B1' || norm === 'A2-B1') return 'B1';
-    if (norm === 'B1+') return 'B1+';
+    if (norm === 'B1' || norm === 'A2-B1' || norm === 'B1+' || norm === 'F2F_INT') return 'B1';
     if (norm === 'B2' || norm === 'B1-B2') return 'B2';
     if (norm === 'C1' || norm === 'B2-C1' || norm === 'C1-C2') return 'C1';
     return 'B1';
