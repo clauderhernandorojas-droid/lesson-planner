@@ -667,7 +667,9 @@ app.post('/api/lessons/generate', async (req, res) => {
       on_demand,
       duration = 60,
       include_reading = true,
-      include_listening = false
+      include_listening = false,
+      context_format = 'auto',
+      vocab_activity_mode = 'both'
     } = req.body;
 
     if (!student_id) {
@@ -732,6 +734,25 @@ app.post('/api/lessons/generate', async (req, res) => {
       return;
     }
 
+    // Evitar repetir el mismo context_format en sesiones consecutivas del mismo alumno
+    let lastContextFormat = null;
+    try {
+      const lastLesson = db.prepare(`
+        SELECT content_json FROM lessons
+        WHERE student_id = ?
+        ORDER BY created_at DESC, rowid DESC
+        LIMIT 1
+      `).get(student.id);
+      if (lastLesson && lastLesson.content_json) {
+        const lastJson = JSON.parse(lastLesson.content_json);
+        lastContextFormat = lastJson.context_format
+          || lastJson.stage2_context_toolkit?.reading?.context_format
+          || lastJson.stage2_context_toolkit?.reading?.format
+          || lastJson.optional_reading?.text_type
+          || null;
+      }
+    } catch (e) {}
+
     const lessonDraft = await generateLessonWithAI({
       student: studentProfile,
       milestone: resolvedMilestone,
@@ -741,6 +762,9 @@ app.post('/api/lessons/generate', async (req, res) => {
       knownVocabPool,
       includeReading: !!include_reading,
       includeListening: !!include_listening,
+      contextFormat: context_format || 'auto',
+      lastContextFormat,
+      vocabActivityMode: vocab_activity_mode || 'both',
       signal: abortController.signal
     });
 

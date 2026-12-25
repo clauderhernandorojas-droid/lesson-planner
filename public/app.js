@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
     existingByMilestone: {},
     currentExistingMatch: null,
     completedAccordionOpen: false,
-    
+
     // Estado Paso 4: Speaking Bank & Evaluación Oral
     activeCenterTab: 'view-curriculum', // 'view-curriculum' o 'view-speaking'
     speakingPrompts: [],
@@ -75,6 +75,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const prepGrammarEl = document.getElementById('prep-grammar');
   const chkReadingEl = document.getElementById('chk-reading');
   const chkListeningEl = document.getElementById('chk-listening');
+  const selContextFormatEl = document.getElementById('sel-context-format');
+  const selVocabGamesEl = document.getElementById('sel-vocab-games');
   const btnGenerateLesson = document.getElementById('btn-generate-lesson');
   const prepBtnHintEl = document.getElementById('prep-btn-hint');
 
@@ -222,7 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderStudentsList();
 
       if (state.students.length > 0) {
-        const toSelect = selectIdAfter 
+        const toSelect = selectIdAfter
           ? state.students.find(s => s.id === selectIdAfter) || state.students[0]
           : (state.activeStudent ? state.students.find(s => s.id === state.activeStudent.id) || state.students[0] : state.students[0]);
         selectStudent(toSelect.id);
@@ -495,7 +497,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function replaceAssessmentQuestion(idx) {
     const current = state.assessmentProposal[idx];
     const currentIds = new Set(state.assessmentProposal.map(p => p.id));
-    
+
     // Buscar otra pregunta del mismo cluster o del banco que no esté en la selección
     const sameClusterCandidate = state.speakingPrompts.find(p => p.functional_cluster === current.functional_cluster && !currentIds.has(p.id));
     const anyCandidate = sameClusterCandidate || state.speakingPrompts.find(p => !currentIds.has(p.id));
@@ -1225,7 +1227,7 @@ document.addEventListener('DOMContentLoaded', () => {
               hintEl.style.display = 'none';
             }
           }
-        } catch (e) {}
+        } catch (e) { }
       }, 320);
     });
   }
@@ -1287,7 +1289,7 @@ document.addEventListener('DOMContentLoaded', () => {
     activeGenerateController = null;
     try {
       ctrl.abort();
-    } catch (e) {}
+    } catch (e) { }
     resetGenerateUi('✖ Generación cancelada. Puedes ajustar opciones o generar de nuevo.');
   }
 
@@ -1318,7 +1320,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Si hubiera una petición previa aún viva, abortarla antes de iniciar la nueva
     if (activeGenerateController) {
       cancelledRunId = latestGenerateRunId;
-      try { activeGenerateController.abort(); } catch (e) {}
+      try { activeGenerateController.abort(); } catch (e) { }
       activeGenerateController = null;
     }
 
@@ -1341,7 +1343,9 @@ document.addEventListener('DOMContentLoaded', () => {
         on_demand: state.isOnDemand ? state.onDemandData : null,
         duration: selectedDuration,
         include_reading: chkReadingEl.checked,
-        include_listening: chkListeningEl.checked
+        include_listening: chkListeningEl.checked,
+        context_format: selContextFormatEl ? selContextFormatEl.value : 'auto',
+        vocab_activity_mode: selVocabGamesEl ? selVocabGamesEl.value : 'both'
       };
 
       const res = await fetch('/api/lessons/generate', {
@@ -1431,7 +1435,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function openReviewModal(draft) {
-    revBadgeMilestoneEl.textContent = draft.milestone_id || 'ELT';
+    const fmtLabelMap = {
+      dialogue: '💬 Diálogo',
+      passage: '📖 Lectura',
+      chat_whatsapp: '🟢 WhatsApp',
+      email_thread: '✉️ Email',
+      ticket_log: '🎫 Ticket'
+    };
+    const draftFmt = draft.context_format || draft.stage2_context_toolkit?.reading?.context_format || '';
+    revBadgeMilestoneEl.textContent = draftFmt && fmtLabelMap[draftFmt]
+      ? `${draft.milestone_id || 'ELT'} · ${fmtLabelMap[draftFmt]}`
+      : (draft.milestone_id || 'ELT');
     revModalTitleEl.textContent = draft.lesson_title || 'Borrador de Lección';
 
     document.querySelectorAll('.rev-tab-btn').forEach(b => b.classList.remove('active'));
@@ -1591,7 +1605,7 @@ document.addEventListener('DOMContentLoaded', () => {
     container.innerHTML = keys.map((k, i) => `
       <div class="rev-item-row">
         <div class="form-row">
-          <span style="font-weight: 700; min-width: 60px;">Ítem ${k.item_id || (i+1)}:</span>
+          <span style="font-weight: 700; min-width: 60px;">Ítem ${k.item_id || (i + 1)}:</span>
           <input type="text" class="form-input flex-1 rev-ak-ans" data-idx="${i}" value="${escapeHtml(k.answer || '')}">
           <input type="text" class="form-input flex-2 rev-ak-rat" data-idx="${i}" value="${escapeHtml(k.rationale || '')}">
         </div>

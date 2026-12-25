@@ -264,6 +264,24 @@
 
         <!-- Interruptores Activos Etapa 1 -->
         <div class="prep-group">
+          <label class="group-title">Formato de Apertura (Etapa 1)</label>
+          <select id="sel-context-format" class="form-select" style="margin-top: 0.35rem; margin-bottom: 0.65rem;">
+            <option value="auto" selected>🔀 Automático (evitar repetir el anterior)</option>
+            <option value="dialogue">💬 Diálogo (turnos)</option>
+            <option value="passage">📖 Lectura / Pasaje</option>
+            <option value="chat_whatsapp">🟢 Chat estilo WhatsApp</option>
+            <option value="email_thread">✉️ Hilo de Correo (Email)</option>
+            <option value="ticket_log">🎫 Registro de Ticket</option>
+          </select>
+
+          <label class="group-title" for="sel-vocab-games">Dinámica de Vocabulario (Etapa 1)</label>
+          <select id="sel-vocab-games" class="form-select" style="margin-top: 0.35rem; margin-bottom: 0.75rem;">
+            <option value="both" selected>🎯 Matching Pairs + Flashcards</option>
+            <option value="matching_pairs">🧩 Solo Matching Pairs</option>
+            <option value="flip_flashcards">🗂️ Solo Flip Flashcards</option>
+            <option value="none">⛔ Sin dinámica gamificada</option>
+          </select>
+
           <label class="group-title">Módulos Opcionales de Clase (Etapa 1)</label>
           <div class="switch-row">
             <label class="checkbox-container">

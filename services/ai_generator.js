@@ -1,8 +1,20 @@
 const crypto = require('crypto');
 
+const CONTEXT_FORMATS = ['dialogue', 'passage', 'chat_whatsapp', 'email_thread', 'ticket_log'];
+
+function normalizeContextFormatToken(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (['chat_whatsapp', 'whatsapp', 'chat', 'messaging'].includes(s)) return 'chat_whatsapp';
+  if (['email_thread', 'email', 'mail'].includes(s)) return 'email_thread';
+  if (['ticket_log', 'ticket', 'support_ticket', 'case_log'].includes(s)) return 'ticket_log';
+  if (['dialogue', 'short dialogue', 'everyday scene', 'realistic role exchange', 'conversation'].includes(s)) return 'dialogue';
+  if (['passage', 'short passage', 'short opinion', 'reading', 'article', 'note'].includes(s)) return 'passage';
+  return null;
+}
+
 /**
  * Motor de Generación de Lecciones con IA (Compatible con OpenAI / OpenRouter / Gemini API)
- * Soporta catálogo atómico de 111 hitos, duración 60 min vs 90 min, banco léxico conocido y 5 etapas.
+ * Soporta catálogo atómico de hitos, duración 60 min vs 90 min, banco léxico conocido y 5 etapas.
  */
 async function generateLessonWithAI({
   student,
@@ -13,6 +25,9 @@ async function generateLessonWithAI({
   knownVocabPool = [],
   includeReading = true,
   includeListening = false,
+  contextFormat = 'auto',
+  lastContextFormat = null,
+  vocabActivityMode = 'both',
   signal = null
 }) {
   const apiKey = process.env.API_KEY;
@@ -76,11 +91,25 @@ async function generateLessonWithAI({
   const rawInterests = (student.interests || '').trim();
 
   const fossilizedErrors = (student.fossilized_errors || []).join('; ') || 'None specified.';
-  const contextFormats = (isProfessionFocus && rawProfession)
-    ? ['short dialogue', 'short passage', 'everyday scene', 'realistic role exchange', 'short opinion']
-    : ['short dialogue', 'short passage', 'everyday scene', 'short opinion'];
-  const chosenFormat = contextFormats[Math.floor(Math.random() * contextFormats.length)];
-  const isDialogueFormat = ['short dialogue', 'everyday scene', 'realistic role exchange'].includes(chosenFormat);
+  const forcedFormat = normalizeContextFormatToken(contextFormat);
+  const lastFormat = normalizeContextFormatToken(lastContextFormat);
+  const candidateFormats = lastFormat
+    ? CONTEXT_FORMATS.filter(f => f !== lastFormat)
+    : CONTEXT_FORMATS;
+  const chosenFormat = forcedFormat || candidateFormats[Math.floor(Math.random() * candidateFormats.length)];
+  const isDialogueFormat = chosenFormat === 'dialogue';
+  const normalizedVocabActivityMode = ['both', 'matching_pairs', 'flip_flashcards', 'none'].includes(String(vocabActivityMode || '').trim().toLowerCase())
+    ? String(vocabActivityMode).trim().toLowerCase()
+    : 'both';
+
+  const contextFormatInstructionMap = {
+    dialogue: 'Turn-by-turn spoken conversation in "dialogue_turns" ([{ "speaker", "text" }]).',
+    passage: 'Cohesive prose narrative/opinion in "body" (weave ONLY 4-6 exact new_target_vocab items in **double asterisks**).',
+    chat_whatsapp: 'Mobile chat exchange in "chat_meta" ({ "title", "subtitle" }) and "messages" ([{ "sender", "side": "in"|"out", "time": "14:05", "text": "...", "status": "read" }]).',
+    email_thread: 'Realistic email chain of 2 messages in "email_messages" ([{ "from", "to", "subject", "date", "body" }]). Keep sender/subject natural to the lesson context.',
+    ticket_log: 'Realistic everyday scheduling, delivery, or billing ticket/request log in "ticket_meta" ({ "id": "DEL-204", "title", "description", "status": "Open"|"In Progress"|"Resolved", "priority": "Low"|"Medium"|"High", "assignee", "category", "created_at" }) and 2-4 "ticket_notes" ([{ "author", "role", "time", "text", "type": "note"|"update"|"resolution" }]).'
+  };
+  const contextFormatSpec = contextFormatInstructionMap[chosenFormat] || contextFormatInstructionMap.passage;
 
   // Dimensionamiento explícito según 60 min vs 90 min
   const practiceCount = 12; // 3 escalones × 4 ítems (2 core + 2 optional por escalón)
@@ -177,7 +206,7 @@ STUDENT PROFILE:
 - Mode: ${student.student_type || 'individual'}
 - Program Focus: ${isProfessionFocus ? 'According to Profession' : 'General English — base the entire lesson strictly on the milestone\'s book topic and varied everyday contexts; ignore student hobbies/interests'}${isProfessionFocus ? `\n- Profession / Role: ${rawProfession || 'Not specified (use Interests and everyday life without forcing office contexts)'}\n- Interests: ${rawInterests || 'Everyday life, friends, travel, and personal interests'}` : ''}
 
-STAGE 1 CONTEXT FORMAT: "${chosenFormat}" (${isDialogueFormat ? 'MUST provide turn-by-turn dialogue_turns array separated by speaker!' : 'Short cohesive passage with **highlighted** target pieces.'})
+STAGE 1 CONTEXT FORMAT: "${chosenFormat}" — ${contextFormatSpec} (NO TTS cues needed; weave ONLY 4-6 natural exact "new_target_vocab" expressions in **double asterisks**.)
 OPTIONAL LISTENING TAB: ${includeListening ? 'YES' : 'NO'}
 
 EXACT JSON SCHEMA:
@@ -189,6 +218,8 @@ EXACT JSON SCHEMA:
   "milestone_id": "${targetId}",
   "book_code": "${bookCode}",
   "functional_cluster": "${bookCode}",
+  "context_format": "${chosenFormat}",
+  "vocab_activity_mode": "${normalizedVocabActivityMode}",
   "target_grammar": "${coreFocus}",
   "vocab_set_id": "${vocabSetId}",
   "scene_photo_query": "3-5 concrete physical-setting English photography keywords taken DIRECTLY from the Stage 1 reading/dialogue location (e.g. mountain trail hiking forest, sunlit coffee shop friends, city subway commute, kitchen cooking dinner). NEVER use abstract nouns like habits, goals, growth, or communication.",
@@ -197,13 +228,29 @@ EXACT JSON SCHEMA:
   "stage2_context_toolkit": {
     "reading": {
       "format": "${chosenFormat}",
+      "context_format": "${chosenFormat}",
       "is_dialogue": ${isDialogueFormat},
       "title": "Engaging title for the ${chosenFormat}",
-      "body": "If passage: 90-170 words weaving ONLY 4-6 representative exact new_target_vocab expressions wrapped in **double asterisks** (never cram all items). If dialogue: short 1-line scene setter.",
+      "body": "If passage: 90-170 words weaving ONLY 4-6 representative exact new_target_vocab expressions wrapped in **double asterisks** (never cram all items). Otherwise: short 1-line scene setter.",
       "dialogue_turns": ${isDialogueFormat ? `[
         { "speaker": "Alex", "text": "Turn 1 using **highlighted target language** naturally." },
         { "speaker": "Jordan", "text": "Turn 2 responding naturally with **highlighted toolkit expression**." }
-      ]` : '[]'},
+      ]` : '[]'},${chosenFormat === 'chat_whatsapp' ? `
+      "chat_meta": { "title": "Realistic group or contact name", "subtitle": "online" },
+      "messages": [
+        { "sender": "Maya", "side": "in", "time": "10:12", "text": "Incoming message using **highlighted target expression**." },
+        { "sender": "You", "side": "out", "time": "10:13", "text": "Reply using **highlighted expression**.", "status": "read" }
+      ],` : ''}${chosenFormat === 'email_thread' ? `
+      "email_messages": [
+        { "from": "Maya Perez <maya@mail.com>", "to": "Alex Lee <alex@mail.com>", "subject": "Natural everyday subject", "date": "Tue, 10:15", "body": "Concise email with **highlighted target expression**." },
+        { "from": "Alex Lee <alex@mail.com>", "to": "Maya Perez <maya@mail.com>", "subject": "Re: Natural everyday subject", "date": "Tue, 11:02", "body": "Reply with **highlighted expression**." }
+      ],` : ''}${chosenFormat === 'ticket_log' ? `
+      "ticket_meta": { "id": "DEL-204", "title": "Late package delivery reschedule", "description": "Customer requested a new delivery window for order #4821.", "status": "In Progress", "priority": "Medium", "assignee": "Alex", "category": "Delivery", "created_at": "Today 09:30" },
+      "ticket_notes": [
+        { "author": "Maya", "role": "Customer", "time": "09:30", "type": "note", "text": "Initial note using **highlighted target expression**." },
+        { "author": "Alex", "role": "Support", "time": "10:05", "type": "update", "text": "Follow-up note using **highlighted expression**." },
+        { "author": "Alex", "role": "Support", "time": "10:40", "type": "resolution", "text": "Short resolution note summarizing the outcome." }
+      ],` : ''}
       "questions": [
         { "question": "Comprehension or context question 1 in B1 English?", "suggested_answer": "Short model answer" },
         { "question": "Opinion or nuance question 2 in B1 English?", "suggested_answer": "Short model answer" }
@@ -430,7 +477,8 @@ EXACT JSON SCHEMA:
     vocabSetId,
     vocabRules,
     chosenFormat,
-    isDialogueFormat
+    isDialogueFormat,
+    vocabActivityMode: normalizedVocabActivityMode
   };
 
   if (signal?.aborted) {
@@ -560,17 +608,72 @@ function normalizeLessonDraft(parsed, ctx) {
   }
   const reading = parsed.stage2_context_toolkit.reading || {
     format: chosenFormat,
+    context_format: chosenFormat,
     is_dialogue: false,
     title: 'Real Context',
     body: '',
     dialogue_turns: [],
     questions: []
   };
+  const resolvedCtxFormat = normalizeContextFormatToken(
+    reading.context_format || parsed.context_format || reading.format || chosenFormat
+  ) || 'passage';
+  reading.context_format = resolvedCtxFormat;
+  reading.format = reading.format || resolvedCtxFormat;
+  reading.is_dialogue = resolvedCtxFormat === 'dialogue';
+  if (Array.isArray(reading.messages)) {
+    reading.messages = reading.messages.map((m, idx) => ({
+      sender: String(m?.sender || m?.speaker || (idx % 2 === 0 ? 'Alex' : 'Jordan')).trim(),
+      side: m?.side === 'out' || m?.side === 'right' ? 'out' : (m?.side === 'in' || m?.side === 'left' ? 'in' : (idx % 2 === 0 ? 'in' : 'out')),
+      time: String(m?.time || '').trim(),
+      text: String(m?.text || '').trim(),
+      status: String(m?.status || (m?.side === 'out' ? 'read' : '')).trim()
+    })).filter(m => m.text);
+  }
+  if (Array.isArray(reading.email_messages)) {
+    reading.email_messages = reading.email_messages.map(em => ({
+      from: String(em?.from || 'Sender').trim(),
+      to: String(em?.to || 'Recipient').trim(),
+      subject: String(em?.subject || reading.title || 'Follow-up').trim(),
+      date: String(em?.date || '').trim(),
+      body: String(em?.body || '').trim()
+    })).filter(em => em.body);
+  }
+  if (reading.ticket_meta && typeof reading.ticket_meta === 'object') {
+    reading.ticket_meta = {
+      id: String(reading.ticket_meta.id || 'REQ-101').trim(),
+      title: String(reading.ticket_meta.title || reading.title || 'Request Log').trim(),
+      description: String(reading.ticket_meta.description || reading.ticket_meta.summary || '').trim(),
+      status: String(reading.ticket_meta.status || 'Open').trim(),
+      priority: String(reading.ticket_meta.priority || 'Medium').trim(),
+      assignee: String(reading.ticket_meta.assignee || '').trim(),
+      category: String(reading.ticket_meta.category || '').trim(),
+      created_at: String(reading.ticket_meta.created_at || '').trim()
+    };
+  }
+  if (Array.isArray(reading.ticket_notes)) {
+    reading.ticket_notes = reading.ticket_notes.map(n => ({
+      author: String(n?.author || n?.sender || 'User').trim(),
+      role: String(n?.role || '').trim(),
+      time: String(n?.time || '').trim(),
+      type: String(n?.type || 'note').trim(),
+      text: String(n?.text || n?.body || n?.message || n?.content || '').trim()
+    })).filter(n => n.text);
+  }
+  parsed.context_format = resolvedCtxFormat;
+  parsed.vocab_activity_mode = ['both', 'matching_pairs', 'flip_flashcards', 'none'].includes(String(ctx.vocabActivityMode || parsed.vocab_activity_mode || '').toLowerCase())
+    ? String(ctx.vocabActivityMode || parsed.vocab_activity_mode).toLowerCase()
+    : 'both';
   parsed.stage2_context_toolkit.reading = reading;
+  const fallbackBodyText = reading.body
+    || (Array.isArray(reading.dialogue_turns) && reading.dialogue_turns.length ? reading.dialogue_turns.map(t => `${t.speaker}: ${t.text}`).join('\n') : '')
+    || (Array.isArray(reading.messages) && reading.messages.length ? reading.messages.map(m => `${m.sender}: ${m.text}`).join('\n') : '')
+    || (Array.isArray(reading.email_messages) && reading.email_messages.length ? reading.email_messages.map(em => `From: ${em.from}\nSubject: ${em.subject}\n${em.body}`).join('\n\n') : '')
+    || (Array.isArray(reading.ticket_notes) && reading.ticket_notes.length ? reading.ticket_notes.map(n => `${n.author}: ${n.text}`).join('\n') : '');
   parsed.optional_reading = {
     title: reading.title,
-    text_type: reading.format || chosenFormat,
-    body: reading.body || (Array.isArray(reading.dialogue_turns) ? reading.dialogue_turns.map(t => `${t.speaker}: ${t.text}`).join('\n') : ''),
+    text_type: resolvedCtxFormat,
+    body: fallbackBodyText,
     questions: reading.questions || []
   };
 
@@ -841,6 +944,33 @@ function normalizeLessonDraft(parsed, ctx) {
     parsed.homework_exercises = [];
   }
   parsed.oral_prompts = Array.isArray(parsed.oral_prompts) ? parsed.oral_prompts.slice(0, 3) : [];
+
+  // Actividades gamificadas de vocabulario (derivadas automáticamente del Speaking Toolkit si no vienen explícitas)
+  const toolkitForGames = parsed.stage2_context_toolkit.speaking_toolkit || [];
+  if (!parsed.vocab_games || typeof parsed.vocab_games !== 'object') {
+    parsed.vocab_games = {};
+  }
+  if (!Array.isArray(parsed.vocab_games.matching_pairs) || parsed.vocab_games.matching_pairs.length < 2) {
+    parsed.vocab_games.matching_pairs = toolkitForGames
+      .filter(t => t.term && t.meaning)
+      .slice(0, 6)
+      .map((t, idx) => ({
+        id: `mp_${idx + 1}`,
+        left: t.term,
+        right: t.meaning
+      }));
+  }
+  if (!Array.isArray(parsed.vocab_games.flashcards) || parsed.vocab_games.flashcards.length < 1) {
+    parsed.vocab_games.flashcards = toolkitForGames
+      .filter(t => t.term)
+      .map((t, idx) => ({
+        id: `fc_${idx + 1}`,
+        front: t.term,
+        hint: t.register || t.group || '',
+        back: t.meaning || '',
+        example: t.example || ''
+      }));
+  }
 
   return parsed;
 }

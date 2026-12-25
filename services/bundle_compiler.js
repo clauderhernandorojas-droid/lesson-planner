@@ -355,16 +355,418 @@ function stripHighlights(str) {
 }
 
 /**
- * Renderiza el bloque de contexto inicial (Etapa 1):
- * Si es diálogo (dialogue_turns o líneas "Speaker: ..."), separa claramente cada intervención con avatar de iniciales, color diferenciado y botón 🔊.
+ * Normaliza el formato de apertura (context_format) manteniendo compatibilidad con mazos antiguos.
  */
-function renderContextReading(reading, allowedVocabTerms = []) {
+function resolveContextFormat(reading, data = null) {
+  const candidates = [
+    reading?.context_format,
+    data?.context_format,
+    reading?.format,
+    reading?.text_type
+  ];
+  for (const raw of candidates) {
+    const s = String(raw || '').trim().toLowerCase();
+    if (!s) continue;
+    if (['chat_whatsapp', 'whatsapp', 'chat', 'messaging'].includes(s)) return 'chat_whatsapp';
+    if (['email_thread', 'email', 'mail'].includes(s)) return 'email_thread';
+    if (['ticket_log', 'ticket', 'support_ticket', 'case_log'].includes(s)) return 'ticket_log';
+    if (['dialogue', 'short dialogue', 'everyday scene', 'realistic role exchange', 'conversation'].includes(s)) return 'dialogue';
+    if (['passage', 'short passage', 'short opinion', 'reading', 'article', 'note'].includes(s)) return 'passage';
+  }
+  return isReadingDialogue(reading) ? 'dialogue' : 'passage';
+}
+
+function getContextFormatLabel(fmt) {
+  switch (fmt) {
+    case 'chat_whatsapp': return 'Chat · WhatsApp';
+    case 'email_thread': return 'Email Thread';
+    case 'ticket_log': return 'Ticket Log';
+    case 'dialogue': return 'Dialogue';
+    default: return 'Reading Passage';
+  }
+}
+
+function deriveVocabGames(data, toolkit = []) {
+  const modeRaw = String(data?.vocab_activity_mode || 'both').trim().toLowerCase();
+  const mode = ['both', 'matching_pairs', 'flip_flashcards', 'none'].includes(modeRaw) ? modeRaw : 'both';
+  if (mode === 'none') return { mode: 'none', matchingPairs: [], flashcards: [] };
+
+  const rawGames = (data?.vocab_games && typeof data.vocab_games === 'object') ? data.vocab_games : {};
+  let matchingPairs = Array.isArray(rawGames.matching_pairs)
+    ? rawGames.matching_pairs
+        .map((p, idx) => ({
+          id: String(p?.id || `mp_${idx + 1}`),
+          left: String(p?.left || p?.term || '').trim(),
+          right: String(p?.right || p?.definition || p?.meaning || '').trim()
+        }))
+        .filter(p => p.left && p.right)
+    : [];
+  if (matchingPairs.length < 2) {
+    matchingPairs = (Array.isArray(toolkit) ? toolkit : [])
+      .filter(t => t && t.term && t.meaning)
+      .slice(0, 6)
+      .map((t, idx) => ({
+        id: `mp_${idx + 1}`,
+        left: String(t.term).trim(),
+        right: String(t.meaning).trim()
+      }));
+  }
+
+  let flashcards = Array.isArray(rawGames.flashcards)
+    ? rawGames.flashcards
+        .map((c, idx) => ({
+          id: String(c?.id || `fc_${idx + 1}`),
+          front: String(c?.front || c?.term || '').trim(),
+          hint: String(c?.hint || c?.register || c?.group || '').trim(),
+          back: String(c?.back || c?.meaning || '').trim(),
+          example: String(c?.example || '').trim()
+        }))
+        .filter(c => c.front && c.back)
+    : [];
+  if (flashcards.length < 1) {
+    flashcards = (Array.isArray(toolkit) ? toolkit : [])
+      .filter(t => t && t.term)
+      .map((t, idx) => ({
+        id: `fc_${idx + 1}`,
+        front: String(t.term).trim(),
+        hint: String(t.register || t.group || '').trim(),
+        back: String(t.meaning || '').trim(),
+        example: String(t.example || '').trim()
+      }));
+  }
+
+  return {
+    mode,
+    matchingPairs: (mode === 'both' || mode === 'matching_pairs') ? matchingPairs : [],
+    flashcards: (mode === 'both' || mode === 'flip_flashcards') ? flashcards : []
+  };
+}
+
+function renderVocabGamesPanel(vocabGames) {
+  if (!vocabGames || vocabGames.mode === 'none') return '';
+  const pairs = Array.isArray(vocabGames.matchingPairs) ? vocabGames.matchingPairs : [];
+  const cards = Array.isArray(vocabGames.flashcards) ? vocabGames.flashcards : [];
+  if (pairs.length < 2 && cards.length < 1) return '';
+
+  const showMatchSection = pairs.length >= 2;
+  const showFlashSection = cards.length >= 1;
+  const leftShuffled = shuffleArray(pairs);
+  const rightShuffled = shuffleArray(pairs);
+
+  return `
+    <div class="vocab-games-panel" id="vocab-games-panel">
+      <div class="vg-header">
+        <div>
+          <h3 class="vg-title">🎮 Vocabulary Practice Lab</h3>
+          <p class="vg-subtitle">Interactive recall activities (click only — no spacebar shortcuts).</p>
+        </div>
+      </div>
+
+      ${showMatchSection ? `
+        <div class="vg-pane active" id="vg-pane-matching" data-vg-pane="matching">
+          <div class="mp-toolbar">
+            <div class="mp-stats">
+              <span class="mp-pill" id="mp-matched-label">Matched: 0 / ${pairs.length}</span>
+              <span class="mp-pill mp-pill-attempts" id="mp-attempts-label">Attempts: 0</span>
+            </div>
+            <button type="button" class="vg-btn-ghost" id="mp-reset-btn">↻ Shuffle &amp; Reset</button>
+          </div>
+          <div class="mp-grid">
+            <div class="mp-col" id="mp-left-col">
+              ${leftShuffled.map(p => `
+                <button type="button" class="mp-tile mp-left" data-mp-side="left" data-mp-id="${escape(p.id)}">${escape(p.left)}</button>
+              `).join('')}
+            </div>
+            <div class="mp-col" id="mp-right-col">
+              ${rightShuffled.map(p => `
+                <button type="button" class="mp-tile mp-right" data-mp-side="right" data-mp-id="${escape(p.id)}">${escape(p.right)}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="mp-done-banner" id="mp-done-banner" style="display:none;">🎉 All pairs matched! Great recall.</div>
+        </div>
+      ` : ''}
+
+      ${showFlashSection ? `
+        <div class="fc-collapsible ${showMatchSection ? 'has-sibling' : ''}" id="fc-collapsible-section">
+          <button type="button" class="fc-collapse-toggle" id="btn-toggle-flashcards" aria-expanded="false" aria-controls="fc-collapsible-body">
+            <span class="fc-collapse-label">🗂️ Show Flashcards (Reference)</span>
+            <span class="fc-collapse-meta">${cards.length} ${cards.length === 1 ? 'card' : 'cards'}</span>
+          </button>
+          <div class="fc-collapsible-body" id="fc-collapsible-body" style="display:none;">
+            <div class="fc-toolbar">
+              <div class="fc-filters">
+                <button type="button" class="vg-btn-ghost active" id="fc-filter-all">All (${cards.length})</button>
+                <button type="button" class="vg-btn-ghost" id="fc-filter-review">Needs Review (<span id="fc-review-count">0</span>)</button>
+              </div>
+              <span class="mp-pill" id="fc-counter-label">Card 1 of ${cards.length}</span>
+            </div>
+            <div class="fc-stage">
+              <div class="fc-card" id="fc-active-card" data-fc-count="${cards.length}">
+                <div class="fc-card-top">
+                  <span class="fc-hint" id="fc-hint-label">${escape(cards[0].hint || 'Expression')}</span>
+                  <span class="fc-review-flag" id="fc-review-flag" style="display:none;">⚑ Marked for review</span>
+                </div>
+                <div class="fc-front-text" id="fc-front-text">${escape(cards[0].front)}</div>
+                <div class="fc-back-area" id="fc-back-area" style="display:none;">
+                  <div class="fc-back-meaning" id="fc-back-meaning">${escape(cards[0].back)}</div>
+                  <div class="fc-back-example" id="fc-back-example">${cards[0].example ? `"${escape(cards[0].example)}"` : ''}</div>
+                </div>
+              </div>
+              <div class="fc-controls">
+                <button type="button" class="vg-btn-ghost" id="fc-prev-btn">← Prev</button>
+                <button type="button" class="vg-btn-primary" id="fc-flip-btn">👁️ Reveal Meaning</button>
+                <button type="button" class="vg-btn-review" id="fc-review-btn">⚑ Mark Needs Review</button>
+                <button type="button" class="vg-btn-ghost" id="fc-next-btn">Next →</button>
+              </div>
+              <script type="application/json" id="fc-cards-data">${JSON.stringify(cards).replace(/</g, '\\u003c')}</script>
+            </div>
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+/**
+ * Renderiza el bloque de contexto inicial (Etapa 1):
+ * Soporta: dialogue, passage, chat_whatsapp (.ctx-wa), email_thread (.ctx-mail), ticket_log (.ctx-ticket).
+ * Los 3 nuevos formatos NO incluyen botones de TTS ni voz.
+ */
+function renderContextReading(reading, allowedVocabTerms = [], forcedFormat = null) {
   if (!reading) return '';
   const speakerMap = new Map();
   const hl = (txt) => (Array.isArray(allowedVocabTerms) && allowedVocabTerms.length)
     ? formatVocabHighlight(txt, allowedVocabTerms)
     : formatHighlight(txt);
 
+  const fmt = forcedFormat || resolveContextFormat(reading);
+
+  // Parseo auxiliar reutilizable desde dialogue_turns o body plano
+  const extractFallbackTurns = () => {
+    if (Array.isArray(reading.dialogue_turns) && reading.dialogue_turns.length > 0) {
+      return reading.dialogue_turns.map(t => ({ speaker: String(t.speaker || 'Speaker').trim(), text: String(t.text || '').trim() })).filter(t => t.text);
+    }
+    const rawBody = String(reading.body || '').trim();
+    if (!rawBody) return [];
+    const lines = rawBody.split(/\r?\n+/).map(s => s.trim()).filter(Boolean);
+    const parsed = lines.map(line => {
+      const m = line.match(/^([A-Z][a-zA-Z0-9 ._-]{0,24}):\s*(.+)$/);
+      return m ? { speaker: m[1].trim(), text: m[2].trim() } : null;
+    }).filter(Boolean);
+    if (parsed.length >= 2) return parsed;
+    return lines.map((line, i) => ({ speaker: i % 2 === 0 ? 'Contact' : 'You', text: line }));
+  };
+
+  // --- FORMATO 1: CHAT WHATSAPP (.ctx-wa, sin TTS) ---
+  if (fmt === 'chat_whatsapp') {
+    const meta = (reading.chat_meta && typeof reading.chat_meta === 'object') ? reading.chat_meta : {};
+    const title = meta.title || reading.title || 'Chat';
+    const subtitle = meta.subtitle || 'online';
+    const { initials } = getSpeakerVisual(title, speakerMap);
+    const messages = (Array.isArray(reading.messages) && reading.messages.length > 0)
+      ? reading.messages
+      : extractFallbackTurns().map((t, idx, arr) => {
+          const firstSpeaker = arr[0]?.speaker || '';
+          const isOut = t.speaker.toLowerCase() === 'you' || (firstSpeaker && t.speaker !== firstSpeaker && idx % 2 === 1);
+          return {
+            sender: t.speaker,
+            side: isOut ? 'out' : 'in',
+            time: `${10 + Math.floor(idx / 6)}:${String((12 + idx * 3) % 60).padStart(2, '0')}`,
+            text: t.text,
+            status: isOut ? 'read' : ''
+          };
+        });
+    const intro = reading.body && reading.body.trim() && !reading.body.includes(':') && Array.isArray(reading.messages) && reading.messages.length
+      ? `<p class="scene-intro">${escape(reading.body)}</p>`
+      : '';
+
+    return `
+      ${intro}
+      <div class="ctx-wa">
+        <div class="ctx-wa-header">
+          <div class="ctx-wa-avatar" aria-hidden="true">${escape(initials)}</div>
+          <div class="ctx-wa-meta">
+            <div class="ctx-wa-name">${escape(title)}</div>
+            <div class="ctx-wa-status">${escape(subtitle)}</div>
+          </div>
+          <span class="ctx-wa-badge">WhatsApp</span>
+        </div>
+        <div class="ctx-wa-body">
+          ${messages.map(m => {
+            const isOut = m.side === 'out' || m.side === 'right';
+            return `
+              <div class="ctx-wa-row ${isOut ? 'is-out' : 'is-in'}">
+                <div class="ctx-wa-bubble ${isOut ? 'out' : 'in'}">
+                  ${!isOut && m.sender ? `<div class="ctx-wa-sender">${escape(m.sender)}</div>` : ''}
+                  <div class="ctx-wa-text">${hl(m.text || '')}</div>
+                  <div class="ctx-wa-foot">
+                    ${m.time ? `<span>${escape(m.time)}</span>` : ''}
+                    ${isOut ? `<span class="ctx-wa-ticks" aria-label="read">✓✓</span>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  // --- FORMATO 2: EMAIL THREAD (.ctx-mail, sin TTS, collapsible/revealable via postMessage) ---
+  if (fmt === 'email_thread') {
+    const emails = (Array.isArray(reading.email_messages) && reading.email_messages.length > 0)
+      ? reading.email_messages
+      : (() => {
+          const turns = extractFallbackTurns();
+          if (turns.length >= 2) {
+            return turns.map((t, idx) => ({
+              from: t.speaker,
+              to: turns[(idx + 1) % turns.length].speaker,
+              subject: idx === 0 ? (reading.title || 'Quick question') : `Re: ${reading.title || 'Quick question'}`,
+              date: idx === 0 ? 'Mon, 09:20' : `Mon, ${String(10 + idx).padStart(2, '0')}:05`,
+              body: t.text
+            }));
+          }
+          return [{
+            from: 'Sender',
+            to: 'You',
+            subject: reading.title || 'Message',
+            date: 'Today, 09:45',
+            body: String(reading.body || '').trim()
+          }];
+        })();
+
+    const threadSubject = emails[0]?.subject || reading.title || 'Email Thread';
+    return `
+      <div class="ctx-mail">
+        <div class="ctx-mail-thread-bar">
+          <span class="ctx-mail-icon" aria-hidden="true">✉️</span>
+          <span class="ctx-mail-thread-subject">${escape(threadSubject)}</span>
+          <span class="ctx-mail-count">${emails.length} ${emails.length === 1 ? 'message' : 'messages'}</span>
+        </div>
+        <div class="ctx-mail-list">
+          ${emails.map((em, idx) => {
+            const isLast = idx === emails.length - 1;
+            const toggleId = `ctx-mail-${idx}`;
+            return `
+              <article class="ctx-mail-card ${isLast ? 'is-expanded' : ''}" data-ctx-card="${toggleId}">
+                <div class="ctx-mail-header">
+                  <div class="ctx-mail-field"><span class="ctx-mail-key">From</span><span class="ctx-mail-val">${escape(em.from || '')}</span></div>
+                  <div class="ctx-mail-field"><span class="ctx-mail-key">To</span><span class="ctx-mail-val">${escape(em.to || '')}</span></div>
+                  <div class="ctx-mail-field"><span class="ctx-mail-key">Subject</span><span class="ctx-mail-val">${escape(em.subject || threadSubject)}</span></div>
+                  <div class="ctx-mail-field"><span class="ctx-mail-key">Date</span><span class="ctx-mail-val">${escape(em.date || '')}</span></div>
+                </div>
+                ${!isLast ? `
+                  <button type="button" class="ctx-reveal-btn" data-ctx-toggle="${toggleId}" aria-expanded="false">▸ Show earlier message</button>
+                ` : ''}
+                <div class="ctx-mail-body" id="${toggleId}" style="display:${isLast ? 'block' : 'none'};">
+                  ${hl(em.body || '').replace(/\r?\n/g, '<br>')}
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  // --- FORMATO 3: TICKET LOG (.ctx-ticket, sin TTS, cuerpo completo y resolución revelable via postMessage) ---
+  if (fmt === 'ticket_log') {
+    const meta = (reading.ticket_meta && typeof reading.ticket_meta === 'object') ? reading.ticket_meta : {};
+    const ticketId = meta.id || 'REQ-204';
+    const ticketTitle = meta.title || reading.title || 'Service Request';
+    const status = meta.status || 'Open';
+    const priority = meta.priority || 'Medium';
+    const priorityKey = priority.toLowerCase().includes('high') ? 'high' : (priority.toLowerCase().includes('low') ? 'low' : 'medium');
+    const statusKey = status.toLowerCase().includes('resolv') || status.toLowerCase().includes('close') ? 'resolved' : (status.toLowerCase().includes('prog') ? 'progress' : 'open');
+
+    const rawNotes = Array.isArray(reading.ticket_notes)
+      ? reading.ticket_notes
+          .map(n => ({
+            author: String(n?.author || n?.sender || 'User').trim(),
+            role: String(n?.role || '').trim(),
+            time: String(n?.time || '').trim(),
+            type: String(n?.type || 'note').trim(),
+            text: String(n?.text || n?.body || n?.message || n?.content || '').trim()
+          }))
+          .filter(n => n.text)
+      : [];
+
+    const rawBodyText = String(reading.body || '').trim();
+    const explicitDescription = String(meta.description || meta.summary || '').trim();
+    const notes = rawNotes.length > 0
+      ? rawNotes
+      : (rawBodyText
+          ? extractFallbackTurns()
+              .map((t, idx, arr) => ({
+                author: t.speaker,
+                role: idx === 0 ? 'Customer' : 'Support',
+                time: `${String(9 + idx).padStart(2, '0')}:15`,
+                type: (idx === arr.length - 1 && arr.length >= 3) ? 'resolution' : (idx === 0 ? 'note' : 'update'),
+                text: String(t.text || '').trim()
+              }))
+              .filter(n => n.text)
+          : []);
+
+    const firstNoteText = notes[0]?.text || '';
+    const ticketDescription = explicitDescription
+      || (rawNotes.length > 0 && rawBodyText && rawBodyText !== firstNoteText ? rawBodyText : '');
+
+    return `
+      <div class="ctx-ticket">
+        <div class="ctx-ticket-header">
+          <div class="ctx-ticket-top-row">
+            <span class="ctx-ticket-id">${escape(ticketId)}</span>
+            <span class="ctx-ticket-pill status-${statusKey}">${escape(status)}</span>
+            <span class="ctx-ticket-pill priority-${priorityKey}">Priority: ${escape(priority)}</span>
+          </div>
+          <div class="ctx-ticket-title">${escape(ticketTitle)}</div>
+          <div class="ctx-ticket-meta-row">
+            ${meta.category ? `<span><strong>Category:</strong> ${escape(meta.category)}</span>` : ''}
+            ${meta.assignee ? `<span><strong>Assignee:</strong> ${escape(meta.assignee)}</span>` : ''}
+            ${meta.created_at ? `<span><strong>Created:</strong> ${escape(meta.created_at)}</span>` : ''}
+          </div>
+        </div>
+        ${ticketDescription ? `
+          <div class="ctx-ticket-description">
+            <div class="ctx-ticket-desc-label">📋 Description</div>
+            <div class="ctx-ticket-desc-body">${hl(ticketDescription).replace(/\r?\n/g, '<br>')}</div>
+          </div>
+        ` : ''}
+        <div class="ctx-ticket-notes">
+          ${notes.length ? notes.map((n, idx) => {
+            const isResolution = String(n.type || '').toLowerCase() === 'resolution';
+            const toggleId = `ctx-ticket-note-${idx}`;
+            return `
+              <div class="ctx-ticket-note ${isResolution ? 'is-resolution' : ''}">
+                <div class="ctx-ticket-note-head">
+                  <div>
+                    <span class="ctx-ticket-author">${escape(n.author || 'User')}</span>
+                    ${n.role ? `<span class="ctx-ticket-role">${escape(n.role)}</span>` : ''}
+                    ${isResolution ? `<span class="ctx-ticket-tag">Resolution</span>` : ''}
+                  </div>
+                  ${n.time ? `<span class="ctx-ticket-time">${escape(n.time)}</span>` : ''}
+                </div>
+                ${isResolution ? `
+                  <button type="button" class="ctx-reveal-btn" data-ctx-toggle="${toggleId}" aria-expanded="false">👁️ Reveal resolution note</button>
+                  <div class="ctx-ticket-note-text" id="${toggleId}" style="display:none;">${hl(n.text).replace(/\r?\n/g, '<br>')}</div>
+                ` : `
+                  <div class="ctx-ticket-note-text">${hl(n.text).replace(/\r?\n/g, '<br>')}</div>
+                `}
+              </div>
+            `;
+          }).join('') : `
+            <div class="ctx-ticket-note">
+              <div class="ctx-ticket-note-text">${hl(rawBodyText || ticketTitle).replace(/\r?\n/g, '<br>')}</div>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  // --- FORMATO 4: DIALOGUE (compatible con mazos existentes) ---
   const renderTurnRow = (speaker, text) => {
     const { initials, color } = getSpeakerVisual(speaker, speakerMap);
     const cleanSpoken = stripHighlights(text);
@@ -380,7 +782,6 @@ function renderContextReading(reading, allowedVocabTerms = []) {
     `;
   };
 
-  // 1. Caso preferido: dialogue_turns estructurado [{ speaker, text }]
   if (Array.isArray(reading.dialogue_turns) && reading.dialogue_turns.length > 0) {
     const intro = reading.body && reading.body.trim().length > 0 && !reading.body.includes(':')
       ? `<p class="scene-intro">${escape(reading.body)}</p>`
@@ -393,7 +794,6 @@ function renderContextReading(reading, allowedVocabTerms = []) {
     `;
   }
 
-  // 2. Auto-detección de diálogo en texto plano con turnos "Speaker A: ..."
   const rawBody = String(reading.body || '').trim();
   const speakerSplit = rawBody
     .split(/\r?\n|(?=(?:[A-Z][a-zA-Z0-9 ]{0,18}):\s)/)
@@ -415,7 +815,7 @@ function renderContextReading(reading, allowedVocabTerms = []) {
     `;
   }
 
-  // 3. Texto corrido (pasaje corto / opinión / nota) con botón único 🔊 para escuchar el pasaje completo
+  // --- FORMATO 5: PASSAGE ---
   const cleanPassage = stripHighlights(rawBody);
   return `
     <div class="reading-box">
@@ -693,10 +1093,29 @@ function generatePresentationHtml(data) {
     `${openTalk.real_life_scenario || ''} ${reading?.title || ''}`,
     data.mission_photo_url || ''
   );
-  const stage1IsDialogue = isReadingDialogue(reading);
-  const stage1IntroInstruction = stage1IsDialogue
-    ? 'Read or act out the scene first and notice the highlighted expressions in action. Click 🔊 on any dialogue line to hear natural English pronunciation.'
-    : 'Read the short passage carefully and notice the highlighted expressions in context. Click 🔊 Listen if you want to hear the passage read aloud.';
+  const contextFormat = resolveContextFormat(reading, data);
+  const contextFormatLabel = getContextFormatLabel(contextFormat);
+  const isNoTtsFormat = ['chat_whatsapp', 'email_thread', 'ticket_log'].includes(contextFormat);
+  const showHeroMedia = !isNoTtsFormat || Boolean(data.scene_photo_url);
+  const vocabGames = deriveVocabGames(data, toolkit);
+  const vocabGamesHtml = renderVocabGamesPanel(vocabGames);
+  const hasExplicitVocabMode = data?.vocab_activity_mode !== undefined && data?.vocab_activity_mode !== null && String(data.vocab_activity_mode).trim() !== '';
+  const hasExplicitVocabGames = !!(data?.vocab_games && typeof data.vocab_games === 'object' && (
+    (Array.isArray(data.vocab_games.matching_pairs) && data.vocab_games.matching_pairs.length > 0) ||
+    (Array.isArray(data.vocab_games.flashcards) && data.vocab_games.flashcards.length > 0)
+  ));
+  const hasActiveVocabActivity = (hasExplicitVocabMode && vocabGames.mode !== 'none' && !!vocabGamesHtml) || (hasExplicitVocabGames && !!vocabGamesHtml);
+  const showStage1Questions = !hasActiveVocabActivity && Array.isArray(reading?.questions) && reading.questions.length > 0;
+  const stage1IsDialogue = contextFormat === 'dialogue';
+  const stage1IntroInstruction = contextFormat === 'chat_whatsapp'
+    ? 'Read the chat exchange carefully and notice how the highlighted expressions work in quick everyday messages.'
+    : (contextFormat === 'email_thread'
+      ? 'Read the email thread and expand earlier messages if needed. Notice how the highlighted expressions fit real written exchanges.'
+      : (contextFormat === 'ticket_log'
+        ? 'Review the ticket details and timeline notes, then reveal the resolution note when ready.'
+        : (stage1IsDialogue
+          ? 'Read or act out the scene first and notice the highlighted expressions in action. Click 🔊 on any dialogue line to hear natural English pronunciation.'
+          : 'Read the short passage carefully and notice the highlighted expressions in context. Click 🔊 Listen if you want to hear the passage read aloud.')));
   const heroFallbackSvg = renderContextHeroSvg(data, reading);
   const toolkitAccents = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b'];
 
@@ -918,6 +1337,8 @@ function generatePresentationHtml(data) {
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
     }
     @media (max-width: 820px) { .split-hero { grid-template-columns: 1fr; } }
+    .split-hero.no-media { grid-template-columns: 1fr; min-height: auto; }
+    .split-hero.no-media .split-hero-copy { padding: 1.35rem 1.7rem; }
     .split-hero-copy {
       padding: 1.9rem 2.1rem;
       display: flex;
@@ -1523,6 +1944,273 @@ function generatePresentationHtml(data) {
     .dialogue-row { display: flex; gap: 0.85rem; font-size: 0.98rem; line-height: 1.5; }
     .speaker-name { font-weight: 700; color: #93c5fd; min-width: 85px; }
     .emotion-cue { font-size: 0.8rem; color: #fbbf24; font-style: italic; min-width: 95px; }
+
+    /* ==========================================
+       OPENING CONTEXT FORMATS (.ctx-wa, .ctx-mail, .ctx-ticket) — NO TTS
+       ========================================== */
+    .ctx-reveal-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      color: #bfdbfe;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.32rem 0.72rem;
+      border-radius: 7px;
+      cursor: pointer;
+      margin-bottom: 0.55rem;
+    }
+    .ctx-reveal-btn:hover { background: rgba(59, 130, 246, 0.24); }
+
+    /* WhatsApp Chat */
+    .ctx-wa {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      background: #0b141a;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .ctx-wa-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.7rem 1rem;
+      background: #202c33;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .ctx-wa-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #00a884;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .ctx-wa-meta { flex: 1; min-width: 0; }
+    .ctx-wa-name { font-size: 0.92rem; font-weight: 700; color: #e9edef; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ctx-wa-status { font-size: 0.73rem; color: #8696a0; }
+    .ctx-wa-badge { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #6ee7b7; background: rgba(0, 168, 132, 0.18); border: 1px solid rgba(0, 168, 132, 0.45); padding: 0.16rem 0.5rem; border-radius: 999px; }
+    .ctx-wa-body {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      background-color: #0b141a;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .ctx-wa-row { display: flex; }
+    .ctx-wa-row.is-in { justify-content: flex-start; }
+    .ctx-wa-row.is-out { justify-content: flex-end; }
+    .ctx-wa-bubble {
+      max-width: 82%;
+      padding: 0.55rem 0.8rem 0.4rem;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      line-height: 1.48;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+    .ctx-wa-bubble.in { background: #202c33; color: #e9edef; border-top-left-radius: 2px; }
+    .ctx-wa-bubble.out { background: #005c4b; color: #e9edef; border-top-right-radius: 2px; }
+    .ctx-wa-sender { font-size: 0.72rem; font-weight: 700; color: #53bdeb; margin-bottom: 0.18rem; }
+    .ctx-wa-foot { display: flex; justify-content: flex-end; align-items: center; gap: 0.3rem; font-size: 0.67rem; color: rgba(233, 237, 239, 0.65); margin-top: 0.22rem; }
+    .ctx-wa-ticks { color: #53bdeb; font-weight: 700; letter-spacing: -0.08em; }
+
+    /* Email Thread */
+    .ctx-mail {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+    }
+    .ctx-mail-thread-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.75rem 1rem;
+      background: rgba(59, 130, 246, 0.12);
+      border-bottom: 1px solid var(--border);
+    }
+    .ctx-mail-thread-subject { flex: 1; font-size: 0.96rem; font-weight: 800; color: #f8fafc; }
+    .ctx-mail-count { font-size: 0.72rem; font-weight: 700; color: #93c5fd; background: rgba(59, 130, 246, 0.16); border: 1px solid rgba(96, 165, 250, 0.35); padding: 0.16rem 0.52rem; border-radius: 999px; }
+    .ctx-mail-list { padding: 0.85rem; display: flex; flex-direction: column; gap: 0.8rem; }
+    .ctx-mail-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem 1rem; }
+    .ctx-mail-header {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.32rem 0.85rem;
+      padding-bottom: 0.6rem;
+      margin-bottom: 0.65rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 0.82rem;
+    }
+    @media (max-width: 640px) { .ctx-mail-header { grid-template-columns: 1fr; } }
+    .ctx-mail-field { display: flex; gap: 0.4rem; min-width: 0; }
+    .ctx-mail-key { font-weight: 800; color: #93c5fd; min-width: 52px; flex-shrink: 0; }
+    .ctx-mail-val { color: #e2e8f0; overflow-wrap: anywhere; }
+    .ctx-mail-body { font-size: 0.96rem; line-height: 1.6; color: #f1f5f9; }
+
+    /* Ticket Log */
+    .ctx-ticket {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(139, 92, 246, 0.38);
+      background: var(--card-inner);
+    }
+    .ctx-ticket-header {
+      padding: 0.95rem 1.1rem;
+      background: rgba(15, 23, 42, 0.9);
+      border-bottom: 1px solid var(--border);
+    }
+    .ctx-ticket-top-row { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.45rem; }
+    .ctx-ticket-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; font-weight: 800; color: #c4b5fd; background: rgba(139, 92, 246, 0.18); border: 1px solid rgba(139, 92, 246, 0.4); padding: 0.14rem 0.5rem; border-radius: 6px; }
+    .ctx-ticket-pill { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.16rem 0.52rem; border-radius: 999px; border: 1px solid transparent; }
+    .ctx-ticket-pill.status-open { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border-color: rgba(59, 130, 246, 0.4); }
+    .ctx-ticket-pill.status-progress { background: rgba(245, 158, 11, 0.18); color: #fde68a; border-color: rgba(245, 158, 11, 0.4); }
+    .ctx-ticket-pill.status-resolved { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
+    .ctx-ticket-pill.priority-high { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+    .ctx-ticket-pill.priority-medium { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .ctx-ticket-pill.priority-low { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.35); }
+    .ctx-ticket-title { font-size: 1.02rem; font-weight: 800; color: #f8fafc; margin-bottom: 0.35rem; }
+    .ctx-ticket-meta-row { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.78rem; color: #94a3b8; }
+    .ctx-ticket-description { padding: 0.85rem 1rem; background: rgba(59, 130, 246, 0.08); border-bottom: 1px dashed rgba(148, 163, 184, 0.25); }
+    .ctx-ticket-desc-label { font-size: 0.71rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; margin-bottom: 0.28rem; }
+    .ctx-ticket-desc-body { font-size: 0.94rem; line-height: 1.56; color: #e2e8f0; }
+    .ctx-ticket-notes { padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.65rem; }
+    .ctx-ticket-note { background: var(--card-bg); border: 1px solid var(--border); border-left: 3px solid #6366f1; border-radius: 9px; padding: 0.72rem 0.9rem; }
+    .ctx-ticket-note.is-resolution { border-left-color: #10b981; }
+    .ctx-ticket-note-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; flex-wrap: wrap; }
+    .ctx-ticket-author { font-size: 0.84rem; font-weight: 800; color: #e2e8f0; }
+    .ctx-ticket-role { font-size: 0.7rem; color: #94a3b8; margin-left: 0.35rem; }
+    .ctx-ticket-tag { font-size: 0.67rem; font-weight: 800; text-transform: uppercase; color: #6ee7b7; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0.1rem 0.42rem; border-radius: 999px; margin-left: 0.4rem; }
+    .ctx-ticket-time { font-size: 0.73rem; color: #94a3b8; }
+    .ctx-ticket-note-text { font-size: 0.94rem; line-height: 1.55; color: #f1f5f9; }
+
+    /* Day mode overrides for .ctx-wa, .ctx-mail, .ctx-ticket */
+    body.day-mode .ctx-reveal-btn { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    body.day-mode .ctx-wa { border-color: #6ee7b7; background: #efeae2; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08); }
+    body.day-mode .ctx-wa-header { background: #008069; border-bottom-color: rgba(0, 0, 0, 0.08); }
+    body.day-mode .ctx-wa-avatar { background: #ffffff; color: #008069; }
+    body.day-mode .ctx-wa-status { color: rgba(255, 255, 255, 0.85); }
+    body.day-mode .ctx-wa-badge { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.45); color: #ffffff; }
+    body.day-mode .ctx-wa-body { background-color: #efeae2; background-image: radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px); }
+    body.day-mode .ctx-wa-bubble.in { background: #ffffff; color: #111b21; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+    body.day-mode .ctx-wa-bubble.out { background: #d9fdd3; color: #111b21; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12); }
+    body.day-mode .ctx-wa-sender { color: #0284c7; }
+    body.day-mode .ctx-wa-foot { color: #667781; }
+    body.day-mode .ctx-wa-ticks { color: #53bdeb; }
+    body.day-mode .ctx-mail-thread-bar { background: #eff6ff; }
+    body.day-mode .ctx-mail-thread-subject { color: #0f172a; }
+    body.day-mode .ctx-mail-count { color: #1d4ed8; background: #dbeafe; border-color: #93c5fd; }
+    body.day-mode .ctx-mail-key { color: #1d4ed8; }
+    body.day-mode .ctx-mail-val, body.day-mode .ctx-mail-body { color: #1e293b; }
+    body.day-mode .ctx-ticket-header { background: #f8fafc; }
+    body.day-mode .ctx-ticket-id { color: #6d28d9; background: #ede9fe; border-color: #c4b5fd; }
+    body.day-mode .ctx-ticket-title, body.day-mode .ctx-ticket-author { color: #0f172a; }
+    body.day-mode .ctx-ticket-meta-row, body.day-mode .ctx-ticket-role, body.day-mode .ctx-ticket-time { color: #475569; }
+    body.day-mode .ctx-ticket-description { background: #eff6ff; border-bottom-color: #cbd5e1; }
+    body.day-mode .ctx-ticket-desc-label { color: #1d4ed8; }
+    body.day-mode .ctx-ticket-desc-body { color: #1e293b; }
+    body.day-mode .ctx-ticket-note-text { color: #1e293b; }
+    body.day-mode .ctx-ticket-pill.status-open { color: #1d4ed8; background: #dbeafe; border-color: #93c5fd; }
+    body.day-mode .ctx-ticket-pill.status-progress { color: #92400e; background: #fef3c7; border-color: #fcd34d; }
+    body.day-mode .ctx-ticket-pill.status-resolved { color: #065f46; background: #d1fae5; border-color: #6ee7b7; }
+    body.day-mode .ctx-ticket-pill.priority-high { color: #b91c1c; background: #fee2e2; border-color: #fca5a5; }
+    body.day-mode .ctx-ticket-pill.priority-medium { color: #92400e; background: #fef3c7; border-color: #fcd34d; }
+    body.day-mode .ctx-ticket-pill.priority-low { color: #334155; background: #e2e8f0; border-color: #cbd5e1; }
+    body.day-mode .ctx-ticket-tag { color: #065f46; background: #d1fae5; border-color: #6ee7b7; }
+
+    /* ==========================================
+       GAMIFIED VOCABULARY PRACTICE LAB (NO SPACEBAR SHORTCUTS)
+       ========================================== */
+    .vocab-games-panel {
+      margin-top: 1.85rem;
+      padding: 1.35rem 1.5rem;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(139, 92, 246, 0.38);
+      border-radius: 14px;
+    }
+    .vg-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.85rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .vg-title { font-size: 1.08rem; font-weight: 800; color: #c4b5fd; margin: 0 0 0.2rem; }
+    .vg-subtitle { font-size: 0.82rem; color: var(--muted); margin: 0; }
+    .vg-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .vg-tab-btn { background: var(--card-bg); border: 1px solid var(--border); color: var(--muted); padding: 0.38rem 0.78rem; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .vg-tab-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .vg-pane { display: none; }
+    .vg-pane.active { display: block; }
+    .mp-toolbar, .fc-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
+    .mp-stats, .fc-filters { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
+    .mp-pill { font-size: 0.76rem; font-weight: 700; color: #6ee7b7; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0.2rem 0.6rem; border-radius: 999px; }
+    .mp-pill-attempts { color: #bfdbfe; background: rgba(59, 130, 246, 0.14); border-color: rgba(59, 130, 246, 0.35); }
+    .vg-btn-ghost { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.36rem 0.75rem; border-radius: 8px; font-size: 0.79rem; font-weight: 700; cursor: pointer; }
+    .vg-btn-ghost:hover, .vg-btn-ghost.active { border-color: var(--primary); color: #93c5fd; }
+    .vg-btn-primary { background: var(--primary); border: 1px solid var(--primary); color: #ffffff; padding: 0.42rem 0.9rem; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+    .vg-btn-review { background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a; padding: 0.42rem 0.85rem; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+    .vg-btn-review.is-marked { background: rgba(245, 158, 11, 0.32); border-color: #f59e0b; color: #fffbeb; }
+    .mp-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 0.75rem; }
+    @media (max-width: 720px) { .mp-grid { grid-template-columns: 1fr; } }
+    .mp-col { display: flex; flex-direction: column; gap: 0.48rem; }
+    .mp-tile { text-align: left; background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.62rem 0.85rem; border-radius: 9px; font-size: 0.86rem; font-weight: 600; cursor: pointer; transition: all 0.16s; line-height: 1.4; }
+    .mp-tile:hover:not(:disabled) { border-color: var(--primary); }
+    .mp-tile.selected { border-color: #38bdf8; background: rgba(56, 189, 248, 0.18); box-shadow: 0 0 0 1px #38bdf8; }
+    .mp-tile.matched { border-color: #10b981; background: rgba(16, 185, 129, 0.16); color: #6ee7b7; cursor: default; }
+    .mp-tile.wrong { border-color: #ef4444; background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .mp-done-banner { margin-top: 0.8rem; padding: 0.6rem 0.9rem; border-radius: 9px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; font-size: 0.88rem; font-weight: 700; text-align: center; }
+    .fc-card { background: var(--card-bg); border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 12px; padding: 1.35rem 1.5rem; min-height: 145px; display: flex; flex-direction: column; justify-content: center; gap: 0.55rem; margin-bottom: 0.85rem; }
+    .fc-card.is-flipped { border-color: #10b981; }
+    .fc-card-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .fc-hint { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #a78bfa; }
+    .fc-review-flag { font-size: 0.72rem; font-weight: 800; color: #fde68a; background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.45); padding: 0.12rem 0.48rem; border-radius: 999px; }
+    .fc-front-text { font-size: 1.32rem; font-weight: 800; color: #f8fafc; }
+    .fc-back-area { border-top: 1px dashed rgba(148, 163, 184, 0.28); padding-top: 0.65rem; }
+    .fc-back-meaning { font-size: 1rem; font-weight: 700; color: #6ee7b7; margin-bottom: 0.3rem; }
+    .fc-back-example { font-size: 0.88rem; font-style: italic; color: #cbd5e1; }
+    .fc-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
+    .fc-collapsible.has-sibling { margin-top: 1.1rem; padding-top: 0.95rem; border-top: 1px dashed rgba(148, 163, 184, 0.28); }
+    .fc-collapse-toggle {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      background: rgba(139, 92, 246, 0.14);
+      border: 1px dashed rgba(167, 139, 250, 0.55);
+      color: #ddd6fe;
+      padding: 0.62rem 0.95rem;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .fc-collapse-toggle:hover { background: rgba(139, 92, 246, 0.24); border-color: #a78bfa; color: #ffffff; }
+    .fc-collapse-toggle[aria-expanded="true"] { background: rgba(139, 92, 246, 0.22); border-style: solid; }
+    .fc-collapse-meta { font-size: 0.74rem; font-weight: 700; opacity: 0.85; background: rgba(15, 23, 42, 0.45); padding: 0.12rem 0.52rem; border-radius: 999px; }
+    .fc-collapsible-body { margin-top: 0.85rem; }
+
+    body.day-mode .vocab-games-panel { background: #f8fafc; border-color: #c4b5fd; }
+    body.day-mode .fc-collapse-toggle { background: #f5f3ff; border-color: #a78bfa; color: #6d28d9; }
+    body.day-mode .fc-collapse-toggle:hover { background: #ede9fe; color: #5b21b6; }
+    body.day-mode .fc-collapse-meta { background: #ede9fe; color: #5b21b6; }
+    body.day-mode .vg-title { color: #6d28d9; }
+    body.day-mode .mp-pill { color: #065f46; background: #d1fae5; border-color: #6ee7b7; }
+    body.day-mode .mp-pill-attempts { color: #1d4ed8; background: #dbeafe; border-color: #93c5fd; }
+    body.day-mode .mp-tile { background: #ffffff; color: #0f172a; }
+    body.day-mode .mp-tile.selected { background: #e0f2fe; border-color: #0284c7; }
+    body.day-mode .mp-tile.matched { background: #d1fae5; border-color: #10b981; color: #065f46; }
+    body.day-mode .mp-tile.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+    body.day-mode .fc-front-text { color: #0f172a; }
+    body.day-mode .fc-back-meaning { color: #047857; }
+    body.day-mode .fc-back-example { color: #334155; }
+    body.day-mode .vg-btn-review { color: #92400e; background: #fef3c7; border-color: #fcd34d; }
+    body.day-mode .vg-btn-review.is-marked { color: #78350f; background: #fde68a; border-color: #d97706; }
   </style>
 </head>
 <body>
@@ -1557,21 +2245,23 @@ function generatePresentationHtml(data) {
         <span class="stage-pill">Stage 1 • Context &amp; Speaking Toolkit</span>
 
         ${reading ? `
-          <div class="split-hero">
+          <div class="split-hero ${showHeroMedia ? '' : 'no-media'}">
             <div class="split-hero-copy">
-              <div><span class="format-badge">${escape(reading.format || reading.text_type || 'Context')}</span></div>
+              <div><span class="format-badge">${escape(contextFormatLabel)}</span></div>
               <h2 class="stage-title">${escape(reading.title || 'In Context')}</h2>
               <p>${escape(stage1IntroInstruction)}</p>
             </div>
-            <div class="split-hero-media">
-              <img class="photo-hero-img" src="${scenePhoto.url}" referrerpolicy="no-referrer" alt="${escape(reading.title || 'Lesson scene')}" data-fallback-svg="${scenePhoto.fallbackDataUri}" onerror="this.onerror=null;this.src=this.dataset.fallbackSvg;">
-            </div>
+            ${showHeroMedia ? `
+              <div class="split-hero-media">
+                <img class="photo-hero-img" src="${scenePhoto.url}" referrerpolicy="no-referrer" alt="${escape(reading.title || 'Lesson scene')}" data-fallback-svg="${scenePhoto.fallbackDataUri}" onerror="this.onerror=null;this.src=this.dataset.fallbackSvg;">
+              </div>
+            ` : ''}
           </div>
-          <div class="stage1-context-grid ${reading.questions && reading.questions.length ? '' : 'single-col'}">
+          <div class="stage1-context-grid ${showStage1Questions ? '' : 'single-col'}">
             <div>
-              ${renderContextReading(reading, allowedStage1VocabTerms)}
+              ${renderContextReading(reading, allowedStage1VocabTerms, contextFormat)}
             </div>
-            ${reading.questions && reading.questions.length ? `
+            ${showStage1Questions ? `
               <div class="questions-box" style="margin-bottom:0;">
                 <h4 style="color: #93c5fd; margin-bottom: 0.65rem; font-size: 1.02rem;">💬 Quick Analysis &amp; Opinion:</h4>
                 <ol style="padding-left: 1.35rem; font-size: 0.98rem; color: #e2e8f0; line-height: 1.7;">
@@ -1602,7 +2292,7 @@ function generatePresentationHtml(data) {
                       <span class="toolkit-icon" aria-hidden="true">${renderToolkitIconSvg(gIdx * 3 + vIdx)}</span>
                       <div class="toolkit-top-right">
                         <span class="toolkit-register-pill">${escape(v.register || 'Everyday · Spoken')}</span>
-                        <button type="button" class="btn-speak" data-speak-text="${escape(v.term || '')}" title="Listen to pronunciation" aria-label="Pronounce ${escape(v.term || '')}">🔊</button>
+                        ${!isNoTtsFormat ? `<button type="button" class="btn-speak" data-speak-text="${escape(v.term || '')}" title="Listen to pronunciation" aria-label="Pronounce ${escape(v.term || '')}">🔊</button>` : ''}
                       </div>
                     </div>
                     <span class="toolkit-term">${escape(v.term || '')}</span>
@@ -1615,6 +2305,8 @@ function generatePresentationHtml(data) {
             </div>
           `).join('')}
         </div>
+
+        ${vocabGamesHtml}
 
         ${toolkitCheck.length ? `
         <div class="quick-check-panel">
@@ -2117,8 +2809,64 @@ function generatePresentationHtml(data) {
       slideIndex: 0,
       turnIndex: 0,
       turnAnswerRevealed: false,
-      openTalkRevealedCount: 0
+      openTalkRevealedCount: 0,
+      takeawayOpen: false,
+      revealedIds: [],
+      ctxExpandedIds: [],
+      vocabActiveTab: 'matching',
+      matchingMatchedIds: [],
+      matchingAttempts: 0,
+      flashcardsOpen: false,
+      flashcardIndex: 0,
+      flashcardFlipped: false,
+      flashcardNeedsReview: []
     };
+    let isApplyingRemoteDeckState = false;
+
+    function emitDeckStatePostMessage() {
+      if (isApplyingRemoteDeckState) return;
+      try {
+        if (window.parent && window.parent !== window && typeof window.parent.postMessage === 'function') {
+          window.parent.postMessage({
+            type: 'ELT_DECK_STATE',
+            source: 'lesson-planner-deck',
+            state: window.getDeckState()
+          }, '*');
+        }
+      } catch (e) {}
+    }
+
+    function applyCtxExpandedState() {
+      const openSet = new Set(deckState.ctxExpandedIds || []);
+      document.querySelectorAll('[data-ctx-toggle]').forEach(btn => {
+        const targetId = btn.dataset.ctxToggle;
+        const el = document.getElementById(targetId);
+        const isOpen = openSet.has(targetId);
+        if (el) el.style.display = isOpen ? 'block' : 'none';
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        if (targetId.startsWith('ctx-ticket-note-')) {
+          btn.textContent = isOpen ? '🙈 Hide resolution note' : '👁️ Reveal resolution note';
+        } else {
+          btn.textContent = isOpen ? '▾ Hide earlier message' : '▸ Show earlier message';
+        }
+      });
+    }
+
+    function applyTakeawayAndReveals() {
+      const box = document.getElementById('box-takeaway');
+      const btnT = document.getElementById('btn-toggle-takeaway');
+      if (box) box.style.display = deckState.takeawayOpen ? 'block' : 'none';
+      if (btnT) {
+        btnT.innerHTML = deckState.takeawayOpen
+          ? '🙈 Hide Pattern &amp; What Unlocks This?'
+          : '💡 Show Pattern &amp; What Unlocks This?';
+      }
+      const revSet = new Set(deckState.revealedIds || []);
+      document.querySelectorAll('.reveal-ans-btn').forEach(btn => {
+        const el = document.getElementById(btn.dataset.revealId);
+        if (el) el.style.display = revSet.has(btn.dataset.revealId) ? 'block' : 'none';
+      });
+    }
 
     window.currentSlide = 1;
 
@@ -2174,6 +2922,7 @@ function generatePresentationHtml(data) {
       if (shouldScroll) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
+      emitDeckStatePostMessage();
     }
 
     window.getDeckState = function() {
@@ -2182,22 +2931,59 @@ function generatePresentationHtml(data) {
         currentSlide: window.currentSlide,
         turnIndex: deckState.turnIndex,
         turnAnswerRevealed: deckState.turnAnswerRevealed,
-        openTalkRevealedCount: deckState.openTalkRevealedCount
+        openTalkRevealedCount: deckState.openTalkRevealedCount,
+        takeawayOpen: !!deckState.takeawayOpen,
+        revealedIds: Array.isArray(deckState.revealedIds) ? deckState.revealedIds.slice() : [],
+        ctxExpandedIds: Array.isArray(deckState.ctxExpandedIds) ? deckState.ctxExpandedIds.slice() : [],
+        vocabActiveTab: deckState.vocabActiveTab || 'matching',
+        matchingMatchedIds: Array.isArray(deckState.matchingMatchedIds) ? deckState.matchingMatchedIds.slice() : [],
+        matchingAttempts: Number(deckState.matchingAttempts) || 0,
+        flashcardsOpen: !!deckState.flashcardsOpen,
+        flashcardIndex: Number(deckState.flashcardIndex) || 0,
+        flashcardFlipped: !!deckState.flashcardFlipped,
+        flashcardNeedsReview: Array.isArray(deckState.flashcardNeedsReview) ? deckState.flashcardNeedsReview.slice() : []
       };
     };
 
     window.setDeckState = function(nextState) {
       if (!nextState || typeof nextState !== 'object') return;
-      if (nextState.slideIndex !== undefined) {
-        deckState.slideIndex = Number(nextState.slideIndex) || 0;
-      } else if (nextState.currentSlide !== undefined) {
-        deckState.slideIndex = (Number(nextState.currentSlide) || 1) - 1;
+      isApplyingRemoteDeckState = true;
+      try {
+        if (nextState.slideIndex !== undefined) {
+          deckState.slideIndex = Number(nextState.slideIndex) || 0;
+        } else if (nextState.currentSlide !== undefined) {
+          deckState.slideIndex = (Number(nextState.currentSlide) || 1) - 1;
+        }
+        if (nextState.turnIndex !== undefined) deckState.turnIndex = Number(nextState.turnIndex) || 0;
+        if (nextState.turnAnswerRevealed !== undefined) deckState.turnAnswerRevealed = !!nextState.turnAnswerRevealed;
+        if (nextState.openTalkRevealedCount !== undefined) deckState.openTalkRevealedCount = Number(nextState.openTalkRevealedCount) || 0;
+        if (nextState.takeawayOpen !== undefined) deckState.takeawayOpen = !!nextState.takeawayOpen;
+        if (Array.isArray(nextState.revealedIds)) deckState.revealedIds = nextState.revealedIds.slice();
+        if (Array.isArray(nextState.ctxExpandedIds)) deckState.ctxExpandedIds = nextState.ctxExpandedIds.slice();
+        if (nextState.vocabActiveTab) deckState.vocabActiveTab = String(nextState.vocabActiveTab);
+        if (Array.isArray(nextState.matchingMatchedIds)) deckState.matchingMatchedIds = nextState.matchingMatchedIds.slice();
+        if (nextState.matchingAttempts !== undefined) deckState.matchingAttempts = Number(nextState.matchingAttempts) || 0;
+        if (nextState.flashcardsOpen !== undefined) deckState.flashcardsOpen = !!nextState.flashcardsOpen;
+        if (nextState.flashcardIndex !== undefined) deckState.flashcardIndex = Number(nextState.flashcardIndex) || 0;
+        if (nextState.flashcardFlipped !== undefined) deckState.flashcardFlipped = !!nextState.flashcardFlipped;
+        if (Array.isArray(nextState.flashcardNeedsReview)) deckState.flashcardNeedsReview = nextState.flashcardNeedsReview.slice();
+
+        applyCtxExpandedState();
+        applyTakeawayAndReveals();
+        if (typeof window.__syncVocabGamesUI === 'function') window.__syncVocabGamesUI();
+        renderDeckState(false);
+      } finally {
+        isApplyingRemoteDeckState = false;
       }
-      if (nextState.turnIndex !== undefined) deckState.turnIndex = Number(nextState.turnIndex) || 0;
-      if (nextState.turnAnswerRevealed !== undefined) deckState.turnAnswerRevealed = !!nextState.turnAnswerRevealed;
-      if (nextState.openTalkRevealedCount !== undefined) deckState.openTalkRevealedCount = Number(nextState.openTalkRevealedCount) || 0;
-      renderDeckState(false);
     };
+
+    window.addEventListener('message', (evt) => {
+      const msg = evt && evt.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'ELT_DECK_SET_STATE' && msg.state) {
+        window.setDeckState(msg.state);
+      }
+    });
 
     window.show = function(indexBase0, subState) {
       const idx = Math.max(0, Math.min(stages.length - 1, Number(indexBase0) || 0));
@@ -2419,18 +3205,276 @@ function generatePresentationHtml(data) {
     });
 
     // ==========================================
+    // STAGE 1: REVEALABLE CONTEXT ITEMS (.ctx-mail / .ctx-ticket) + VOCAB GAMES (NO SPACEBAR)
+    // ==========================================
+    document.querySelectorAll('[data-ctx-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.ctxToggle;
+        const idx = deckState.ctxExpandedIds.indexOf(targetId);
+        if (idx >= 0) deckState.ctxExpandedIds.splice(idx, 1);
+        else deckState.ctxExpandedIds.push(targetId);
+        applyCtxExpandedState();
+        emitDeckStatePostMessage();
+      });
+    });
+
+    (function initVocabGames() {
+      const panel = document.getElementById('vocab-games-panel');
+      if (!panel) return;
+
+      const vgTabs = Array.from(panel.querySelectorAll('.vg-tab-btn'));
+      const vgPanes = Array.from(panel.querySelectorAll('.vg-pane'));
+      const syncTabUI = () => {
+        if (vgTabs.length) {
+          vgTabs.forEach(t => t.classList.toggle('active', t.dataset.vgTab === deckState.vocabActiveTab));
+          vgPanes.forEach(p => p.classList.toggle('active', p.dataset.vgPane === deckState.vocabActiveTab));
+        }
+      };
+      vgTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          deckState.vocabActiveTab = tab.dataset.vgTab;
+          syncTabUI();
+          emitDeckStatePostMessage();
+        });
+      });
+
+      // Matching Pairs
+      const mpLeftCol = document.getElementById('mp-left-col');
+      const mpRightCol = document.getElementById('mp-right-col');
+      const mpMatchedLbl = document.getElementById('mp-matched-label');
+      const mpAttemptsLbl = document.getElementById('mp-attempts-label');
+      const mpDoneBanner = document.getElementById('mp-done-banner');
+      const mpResetBtn = document.getElementById('mp-reset-btn');
+      let selectedLeft = null;
+      let selectedRight = null;
+
+      const totalPairs = mpLeftCol ? mpLeftCol.querySelectorAll('.mp-tile').length : 0;
+      const syncMatchingUI = () => {
+        if (!mpLeftCol || !mpRightCol) return;
+        const matchedSet = new Set(deckState.matchingMatchedIds || []);
+        panel.querySelectorAll('.mp-tile').forEach(tile => {
+          const isMatched = matchedSet.has(tile.dataset.mpId);
+          tile.classList.toggle('matched', isMatched);
+          tile.disabled = isMatched;
+          if (isMatched) tile.classList.remove('selected', 'wrong');
+        });
+        if (mpMatchedLbl) mpMatchedLbl.textContent = 'Matched: ' + matchedSet.size + ' / ' + totalPairs;
+        if (mpAttemptsLbl) mpAttemptsLbl.textContent = 'Attempts: ' + (Number(deckState.matchingAttempts) || 0);
+        if (mpDoneBanner) mpDoneBanner.style.display = (totalPairs > 0 && matchedSet.size >= totalPairs) ? 'block' : 'none';
+      };
+
+      const checkPair = () => {
+        if (!selectedLeft || !selectedRight) return;
+        deckState.matchingAttempts = (Number(deckState.matchingAttempts) || 0) + 1;
+        if (selectedLeft.dataset.mpId === selectedRight.dataset.mpId) {
+          const id = selectedLeft.dataset.mpId;
+          if (!deckState.matchingMatchedIds.includes(id)) deckState.matchingMatchedIds.push(id);
+          selectedLeft = null;
+          selectedRight = null;
+          syncMatchingUI();
+          emitDeckStatePostMessage();
+        } else {
+          const a = selectedLeft;
+          const b = selectedRight;
+          a.classList.add('wrong');
+          b.classList.add('wrong');
+          selectedLeft = null;
+          selectedRight = null;
+          syncMatchingUI();
+          emitDeckStatePostMessage();
+          setTimeout(() => {
+            a.classList.remove('selected', 'wrong');
+            b.classList.remove('selected', 'wrong');
+          }, 520);
+        }
+      };
+
+      panel.querySelectorAll('.mp-tile').forEach(tile => {
+        tile.addEventListener('click', () => {
+          if (tile.disabled) return;
+          const side = tile.dataset.mpSide;
+          if (side === 'left') {
+            panel.querySelectorAll('.mp-tile.mp-left').forEach(t => t.classList.remove('selected'));
+            selectedLeft = tile;
+          } else {
+            panel.querySelectorAll('.mp-tile.mp-right').forEach(t => t.classList.remove('selected'));
+            selectedRight = tile;
+          }
+          tile.classList.add('selected');
+          checkPair();
+        });
+      });
+
+      if (mpResetBtn && mpLeftCol && mpRightCol) {
+        mpResetBtn.addEventListener('click', () => {
+          deckState.matchingMatchedIds = [];
+          deckState.matchingAttempts = 0;
+          selectedLeft = null;
+          selectedRight = null;
+          const shuffleChildren = (col) => {
+            const kids = Array.from(col.children);
+            for (let i = kids.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              const tmp = kids[i]; kids[i] = kids[j]; kids[j] = tmp;
+            }
+            kids.forEach(k => { k.classList.remove('selected', 'wrong', 'matched'); k.disabled = false; col.appendChild(k); });
+          };
+          shuffleChildren(mpLeftCol);
+          shuffleChildren(mpRightCol);
+          syncMatchingUI();
+          emitDeckStatePostMessage();
+        });
+      }
+
+      // Flip Flashcards (click-only, NO spacebar)
+      const fcDataEl = document.getElementById('fc-cards-data');
+      let fcCards = [];
+      try { fcCards = fcDataEl ? JSON.parse(fcDataEl.textContent || '[]') : []; } catch (e) { fcCards = []; }
+      let fcFilterReviewOnly = false;
+
+      const fcCardEl = document.getElementById('fc-active-card');
+      const fcHintEl = document.getElementById('fc-hint-label');
+      const fcFlagEl = document.getElementById('fc-review-flag');
+      const fcFrontEl = document.getElementById('fc-front-text');
+      const fcBackAreaEl = document.getElementById('fc-back-area');
+      const fcBackMeaningEl = document.getElementById('fc-back-meaning');
+      const fcBackExampleEl = document.getElementById('fc-back-example');
+      const fcCounterEl = document.getElementById('fc-counter-label');
+      const fcReviewCountEl = document.getElementById('fc-review-count');
+      const fcFlipBtn = document.getElementById('fc-flip-btn');
+      const fcReviewBtn = document.getElementById('fc-review-btn');
+      const fcPrevBtn = document.getElementById('fc-prev-btn');
+      const fcNextBtn = document.getElementById('fc-next-btn');
+      const fcFilterAllBtn = document.getElementById('fc-filter-all');
+      const fcFilterRevBtn = document.getElementById('fc-filter-review');
+
+      const getVisibleFcIndices = () => {
+        if (!fcFilterReviewOnly) return fcCards.map((_, i) => i);
+        const revSet = new Set(deckState.flashcardNeedsReview || []);
+        return fcCards.map((_, i) => i).filter(i => revSet.has(i));
+      };
+
+      const syncFlashcardsUI = () => {
+        if (!fcCards.length || !fcCardEl) return;
+        const revSet = new Set(deckState.flashcardNeedsReview || []);
+        if (fcReviewCountEl) fcReviewCountEl.textContent = String(revSet.size);
+        let visible = getVisibleFcIndices();
+        if (!visible.length && fcFilterReviewOnly) {
+          fcFilterReviewOnly = false;
+          visible = fcCards.map((_, i) => i);
+        }
+        if (fcFilterAllBtn) fcFilterAllBtn.classList.toggle('active', !fcFilterReviewOnly);
+        if (fcFilterRevBtn) fcFilterRevBtn.classList.toggle('active', fcFilterReviewOnly);
+
+        let pos = visible.indexOf(deckState.flashcardIndex);
+        if (pos < 0) {
+          pos = 0;
+          deckState.flashcardIndex = visible[0];
+        }
+        const cardIdx = visible[pos];
+        const card = fcCards[cardIdx];
+        const isMarked = revSet.has(cardIdx);
+
+        if (fcHintEl) fcHintEl.textContent = card.hint || 'Expression';
+        if (fcFrontEl) fcFrontEl.textContent = card.front || '';
+        if (fcBackMeaningEl) fcBackMeaningEl.textContent = card.back || '';
+        if (fcBackExampleEl) fcBackExampleEl.textContent = card.example ? ('"' + card.example + '"') : '';
+        if (fcBackAreaEl) fcBackAreaEl.style.display = deckState.flashcardFlipped ? 'block' : 'none';
+        fcCardEl.classList.toggle('is-flipped', !!deckState.flashcardFlipped);
+        if (fcFlagEl) fcFlagEl.style.display = isMarked ? 'inline-flex' : 'none';
+        if (fcFlipBtn) fcFlipBtn.textContent = deckState.flashcardFlipped ? '🙈 Hide Meaning' : '👁️ Reveal Meaning';
+        if (fcReviewBtn) {
+          fcReviewBtn.classList.toggle('is-marked', isMarked);
+          fcReviewBtn.textContent = isMarked ? '✓ Marked for Review' : '⚑ Mark Needs Review';
+        }
+        if (fcCounterEl) fcCounterEl.textContent = 'Card ' + (pos + 1) + ' of ' + visible.length;
+        if (fcPrevBtn) fcPrevBtn.disabled = pos <= 0;
+        if (fcNextBtn) fcNextBtn.disabled = pos >= visible.length - 1;
+      };
+
+      if (fcFlipBtn) fcFlipBtn.addEventListener('click', () => {
+        deckState.flashcardFlipped = !deckState.flashcardFlipped;
+        syncFlashcardsUI();
+        emitDeckStatePostMessage();
+      });
+      if (fcReviewBtn) fcReviewBtn.addEventListener('click', () => {
+        const idx = deckState.flashcardIndex;
+        const pos = deckState.flashcardNeedsReview.indexOf(idx);
+        if (pos >= 0) deckState.flashcardNeedsReview.splice(pos, 1);
+        else deckState.flashcardNeedsReview.push(idx);
+        syncFlashcardsUI();
+        emitDeckStatePostMessage();
+      });
+      if (fcPrevBtn) fcPrevBtn.addEventListener('click', () => {
+        const visible = getVisibleFcIndices();
+        const pos = visible.indexOf(deckState.flashcardIndex);
+        if (pos > 0) {
+          deckState.flashcardIndex = visible[pos - 1];
+          deckState.flashcardFlipped = false;
+          syncFlashcardsUI();
+          emitDeckStatePostMessage();
+        }
+      });
+      if (fcNextBtn) fcNextBtn.addEventListener('click', () => {
+        const visible = getVisibleFcIndices();
+        const pos = visible.indexOf(deckState.flashcardIndex);
+        if (pos >= 0 && pos < visible.length - 1) {
+          deckState.flashcardIndex = visible[pos + 1];
+          deckState.flashcardFlipped = false;
+          syncFlashcardsUI();
+          emitDeckStatePostMessage();
+        }
+      });
+      if (fcFilterAllBtn) fcFilterAllBtn.addEventListener('click', () => {
+        fcFilterReviewOnly = false;
+        deckState.flashcardFlipped = false;
+        syncFlashcardsUI();
+      });
+      if (fcFilterRevBtn) fcFilterRevBtn.addEventListener('click', () => {
+        if (!deckState.flashcardNeedsReview.length) return;
+        fcFilterReviewOnly = true;
+        deckState.flashcardFlipped = false;
+        syncFlashcardsUI();
+      });
+
+      const fcToggleBtn = document.getElementById('btn-toggle-flashcards');
+      const fcCollapsibleBody = document.getElementById('fc-collapsible-body');
+      const syncFlashcardsOpenUI = () => {
+        if (!fcToggleBtn || !fcCollapsibleBody) return;
+        const isOpen = !!deckState.flashcardsOpen;
+        fcCollapsibleBody.style.display = isOpen ? 'block' : 'none';
+        fcToggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        const labelEl = fcToggleBtn.querySelector('.fc-collapse-label');
+        if (labelEl) {
+          labelEl.textContent = isOpen ? '🙈 Hide Flashcards (Reference)' : '🗂️ Show Flashcards (Reference)';
+        }
+      };
+      if (fcToggleBtn) {
+        fcToggleBtn.addEventListener('click', () => {
+          deckState.flashcardsOpen = !deckState.flashcardsOpen;
+          syncFlashcardsOpenUI();
+          emitDeckStatePostMessage();
+        });
+      }
+
+      window.__syncVocabGamesUI = () => {
+        syncTabUI();
+        syncMatchingUI();
+        syncFlashcardsOpenUI();
+        syncFlashcardsUI();
+      };
+      window.__syncVocabGamesUI();
+    })();
+
+    // ==========================================
     // STAGE 2: REVEAL PATTERN & WHAT UNLOCKS THIS
     // ==========================================
     const btnToggleTakeaway = document.getElementById('btn-toggle-takeaway');
     if (btnToggleTakeaway) {
       btnToggleTakeaway.addEventListener('click', () => {
-        const box = document.getElementById('box-takeaway');
-        if (!box) return;
-        const isOpen = box.style.display === 'block';
-        box.style.display = isOpen ? 'none' : 'block';
-        btnToggleTakeaway.innerHTML = isOpen
-          ? '💡 Show Pattern &amp; What Unlocks This?'
-          : '🙈 Hide Pattern &amp; What Unlocks This?';
+        deckState.takeawayOpen = !deckState.takeawayOpen;
+        applyTakeawayAndReveals();
+        emitDeckStatePostMessage();
       });
     }
 
@@ -2613,8 +3657,15 @@ function generatePresentationHtml(data) {
 
     document.querySelectorAll('.reveal-ans-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        const el = document.getElementById(btn.dataset.revealId);
-        if (el) el.style.display = el.style.display === 'block' ? 'none' : 'block';
+        const revId = btn.dataset.revealId;
+        const el = document.getElementById(revId);
+        if (!el) return;
+        const willOpen = el.style.display !== 'block';
+        const idx = deckState.revealedIds.indexOf(revId);
+        if (willOpen && idx < 0) deckState.revealedIds.push(revId);
+        else if (!willOpen && idx >= 0) deckState.revealedIds.splice(idx, 1);
+        el.style.display = willOpen ? 'block' : 'none';
+        emitDeckStatePostMessage();
       });
     });
 
