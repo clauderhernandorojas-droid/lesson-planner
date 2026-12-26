@@ -83,6 +83,44 @@ function shuffleArray(arr) {
 }
 
 /**
+ * Fisher–Yates con guardia anti-alineación (desarreglo):
+ * Garantiza que para >= 2 elementos ningún índice i comparta el mismo id que refArr[i].
+ * Si hay exactamente 2 elementos, quedan obligatoriamente cruzados [1, 0].
+ */
+function derangeAgainst(arr, refArr = [], getId = (item) => item?.id) {
+  if (!Array.isArray(arr) || arr.length < 2) return Array.isArray(arr) ? [...arr] : [];
+  const n = arr.length;
+  const refIds = refArr.map(getId);
+
+  if (n === 2) {
+    const first = arr.find(x => getId(x) !== refIds[0]);
+    const second = arr.find(x => x !== first && getId(x) !== refIds[1]);
+    if (first && second) return [first, second];
+    return [arr[1], arr[0]];
+  }
+
+  for (let attempt = 0; attempt < 32; attempt++) {
+    const candidate = shuffleArray(arr);
+    let hasAlignment = false;
+    for (let i = 0; i < n; i++) {
+      if (getId(candidate[i]) === refIds[i]) {
+        hasAlignment = true;
+        break;
+      }
+    }
+    if (!hasAlignment) return candidate;
+  }
+
+  // Fallback garantizado: algoritmo de Sattolo (ciclo único sin puntos fijos)
+  const base = refArr.length === n ? [...refArr] : [...arr];
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * i);
+    [base[i], base[j]] = [base[j], base[i]];
+  }
+  return base;
+}
+
+/**
  * Escapa HTML y aplica resaltado visual suave a fragmentos entre **dobles asteriscos**
  */
 function formatHighlight(str) {
@@ -450,8 +488,8 @@ function renderVocabGamesPanel(vocabGames) {
 
   const showMatchSection = pairs.length >= 2;
   const showFlashSection = cards.length >= 1;
-  const leftShuffled = shuffleArray(pairs);
-  const rightShuffled = shuffleArray(pairs);
+  const leftShuffled = showMatchSection ? shuffleArray(pairs) : [];
+  const rightShuffled = showMatchSection ? derangeAgainst(pairs, leftShuffled, p => p.id) : [];
 
   return `
     <div class="vocab-games-panel" id="vocab-games-panel">
@@ -2814,6 +2852,8 @@ function generatePresentationHtml(data) {
       revealedIds: [],
       ctxExpandedIds: [],
       vocabActiveTab: 'matching',
+      matchingLeftOrder: Array.from(document.querySelectorAll('#mp-left-col .mp-tile')).map(t => t.dataset.mpId),
+      matchingRightOrder: Array.from(document.querySelectorAll('#mp-right-col .mp-tile')).map(t => t.dataset.mpId),
       matchingMatchedIds: [],
       matchingAttempts: 0,
       flashcardsOpen: false,
@@ -2936,6 +2976,8 @@ function generatePresentationHtml(data) {
         revealedIds: Array.isArray(deckState.revealedIds) ? deckState.revealedIds.slice() : [],
         ctxExpandedIds: Array.isArray(deckState.ctxExpandedIds) ? deckState.ctxExpandedIds.slice() : [],
         vocabActiveTab: deckState.vocabActiveTab || 'matching',
+        matchingLeftOrder: Array.isArray(deckState.matchingLeftOrder) ? deckState.matchingLeftOrder.slice() : [],
+        matchingRightOrder: Array.isArray(deckState.matchingRightOrder) ? deckState.matchingRightOrder.slice() : [],
         matchingMatchedIds: Array.isArray(deckState.matchingMatchedIds) ? deckState.matchingMatchedIds.slice() : [],
         matchingAttempts: Number(deckState.matchingAttempts) || 0,
         flashcardsOpen: !!deckState.flashcardsOpen,
@@ -2961,6 +3003,8 @@ function generatePresentationHtml(data) {
         if (Array.isArray(nextState.revealedIds)) deckState.revealedIds = nextState.revealedIds.slice();
         if (Array.isArray(nextState.ctxExpandedIds)) deckState.ctxExpandedIds = nextState.ctxExpandedIds.slice();
         if (nextState.vocabActiveTab) deckState.vocabActiveTab = String(nextState.vocabActiveTab);
+        if (Array.isArray(nextState.matchingLeftOrder)) deckState.matchingLeftOrder = nextState.matchingLeftOrder.slice();
+        if (Array.isArray(nextState.matchingRightOrder)) deckState.matchingRightOrder = nextState.matchingRightOrder.slice();
         if (Array.isArray(nextState.matchingMatchedIds)) deckState.matchingMatchedIds = nextState.matchingMatchedIds.slice();
         if (nextState.matchingAttempts !== undefined) deckState.matchingAttempts = Number(nextState.matchingAttempts) || 0;
         if (nextState.flashcardsOpen !== undefined) deckState.flashcardsOpen = !!nextState.flashcardsOpen;
@@ -3251,8 +3295,61 @@ function generatePresentationHtml(data) {
       let selectedRight = null;
 
       const totalPairs = mpLeftCol ? mpLeftCol.querySelectorAll('.mp-tile').length : 0;
+      const fyShuffle = (list) => {
+        const copy = list.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
+        }
+        return copy;
+      };
+      const derangeIds = (ids, refIds) => {
+        const n = ids.length;
+        if (n < 2) return ids.slice();
+        if (n === 2) {
+          const first = ids.find(id => id !== refIds[0]);
+          const second = ids.find(id => id !== first && id !== refIds[1]);
+          if (first !== undefined && second !== undefined) return [first, second];
+          return [ids[1], ids[0]];
+        }
+        for (let attempt = 0; attempt < 32; attempt++) {
+          const cand = fyShuffle(ids);
+          let aligned = false;
+          for (let i = 0; i < n; i++) {
+            if (cand[i] === refIds[i]) { aligned = true; break; }
+          }
+          if (!aligned) return cand;
+        }
+        // Fallback garantizado: Sattolo (ciclo único sin puntos fijos)
+        const base = refIds.length === n ? refIds.slice() : ids.slice();
+        for (let i = n - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * i);
+          const tmp = base[i]; base[i] = base[j]; base[j] = tmp;
+        }
+        return base;
+      };
+      const applyColOrder = (col, orderIds) => {
+        if (!col || !Array.isArray(orderIds) || !orderIds.length) return;
+        const byId = new Map();
+        Array.from(col.children).forEach(el => {
+          if (el.dataset && el.dataset.mpId) byId.set(el.dataset.mpId, el);
+        });
+        const appended = new Set();
+        orderIds.forEach(id => {
+          const el = byId.get(id);
+          if (el && !appended.has(id)) {
+            col.appendChild(el);
+            appended.add(id);
+          }
+        });
+        byId.forEach((el, id) => {
+          if (!appended.has(id)) col.appendChild(el);
+        });
+      };
       const syncMatchingUI = () => {
         if (!mpLeftCol || !mpRightCol) return;
+        applyColOrder(mpLeftCol, deckState.matchingLeftOrder);
+        applyColOrder(mpRightCol, deckState.matchingRightOrder);
         const matchedSet = new Set(deckState.matchingMatchedIds || []);
         panel.querySelectorAll('.mp-tile').forEach(tile => {
           const isMatched = matchedSet.has(tile.dataset.mpId);
@@ -3309,20 +3406,19 @@ function generatePresentationHtml(data) {
 
       if (mpResetBtn && mpLeftCol && mpRightCol) {
         mpResetBtn.addEventListener('click', () => {
+          const allIds = Array.from(mpLeftCol.querySelectorAll('.mp-tile')).map(t => t.dataset.mpId);
+          const nextLeft = fyShuffle(allIds);
+          const nextRight = derangeIds(allIds, nextLeft);
+          deckState.matchingLeftOrder = nextLeft;
+          deckState.matchingRightOrder = nextRight;
           deckState.matchingMatchedIds = [];
           deckState.matchingAttempts = 0;
           selectedLeft = null;
           selectedRight = null;
-          const shuffleChildren = (col) => {
-            const kids = Array.from(col.children);
-            for (let i = kids.length - 1; i > 0; i--) {
-              const j = Math.floor(Math.random() * (i + 1));
-              const tmp = kids[i]; kids[i] = kids[j]; kids[j] = tmp;
-            }
-            kids.forEach(k => { k.classList.remove('selected', 'wrong', 'matched'); k.disabled = false; col.appendChild(k); });
-          };
-          shuffleChildren(mpLeftCol);
-          shuffleChildren(mpRightCol);
+          panel.querySelectorAll('.mp-tile').forEach(k => {
+            k.classList.remove('selected', 'wrong', 'matched');
+            k.disabled = false;
+          });
           syncMatchingUI();
           emitDeckStatePostMessage();
         });
