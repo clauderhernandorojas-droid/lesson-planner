@@ -2621,7 +2621,7 @@ function generatePresentationHtml(data) {
 
             <div>
               <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted);">Teacher-Paced Progress</div>
-              <div class="turn-passive-status" id="s4-counter-label">Turn 1 of ${guidedTurns.length}</div>
+              <div class="turn-passive-status" id="s4-sidebar-status">Turn 1 of ${guidedTurns.length}</div>
               <div class="turn-passive-row" id="s4-passive-pills" aria-hidden="true">
                 ${guidedTurns.map((_, i) => `
                   <span class="turn-passive-pill ${i === 0 ? 'active' : ''}">${i + 1}</span>
@@ -2719,6 +2719,14 @@ function generatePresentationHtml(data) {
           `;
           }).join('')}
             </div>
+
+            ${guidedTurns.length ? `
+            <div class="card-controls" id="s4-card-controls">
+              <button type="button" class="card-nav-btn" id="s4-back-btn" disabled>← Earlier</button>
+              <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s4-counter-label">Turn 1 of ${guidedTurns.length}</span>
+              <button type="button" class="card-nav-btn" id="s4-forward-btn" ${guidedTurns.length <= 1 ? 'disabled' : ''}>Continue →</button>
+            </div>
+            ` : ''}
           </div>
         </div>
       </div>
@@ -2938,9 +2946,16 @@ function generatePresentationHtml(data) {
         pill.classList.toggle('done', i < deckState.turnIndex || (i === deckState.turnIndex && deckState.turnAnswerRevealed));
       });
       const s4Lbl = document.getElementById('s4-counter-label');
-      if (s4Lbl && s4Cards.length > 0) {
-        s4Lbl.textContent = 'Turn ' + (deckState.turnIndex + 1) + ' of ' + s4Cards.length + (deckState.turnAnswerRevealed ? ' · Sample Shown' : '');
-      }
+      const s4SidebarLbl = document.getElementById('s4-sidebar-status');
+      const s4TurnText = s4Cards.length > 0
+        ? ('Turn ' + (deckState.turnIndex + 1) + ' of ' + s4Cards.length + (deckState.turnAnswerRevealed ? ' · Sample Shown' : ''))
+        : '';
+      if (s4Lbl && s4TurnText) s4Lbl.textContent = s4TurnText;
+      if (s4SidebarLbl && s4TurnText) s4SidebarLbl.textContent = s4TurnText;
+      const s4BackCtrl = document.getElementById('s4-back-btn');
+      const s4FwdCtrl = document.getElementById('s4-forward-btn');
+      if (s4BackCtrl) s4BackCtrl.disabled = deckState.turnIndex <= 0;
+      if (s4FwdCtrl) s4FwdCtrl.disabled = deckState.turnIndex >= Math.max(0, s4Cards.length - 1);
 
       // 3. Stage 5 Progressive Sample Responses Reveal (Teacher-Paced Only)
       s5SampleBoxes.forEach((box, i) => {
@@ -3052,28 +3067,7 @@ function generatePresentationHtml(data) {
     };
 
     window.next = function() {
-      // Stage 4 (index 3): Turn 1a -> Turn 1b -> Turn 2a -> Turn 2b ... -> Stage 5
-      if (deckState.slideIndex === 3 && s4Cards.length > 0) {
-        if (!deckState.turnAnswerRevealed) {
-          deckState.turnAnswerRevealed = true;
-          renderDeckState(false);
-          return;
-        }
-        if (deckState.turnIndex < s4Cards.length - 1) {
-          deckState.turnIndex++;
-          deckState.turnAnswerRevealed = false;
-          renderDeckState(true);
-          return;
-        }
-        if (deckState.slideIndex < stages.length - 1) {
-          deckState.slideIndex = 4;
-          deckState.openTalkRevealedCount = 0;
-          renderDeckState(true);
-        }
-        return;
-      }
-
-      // Stage 5 (index 4): 0/N -> 1/N -> 2/N ... -> N/N -> Optional Listening (if any)
+      // Stage-level advance for Host ← Prev / Next → bar (internal Stage 4 turns use #s4-back-btn / #s4-forward-btn)
       if (deckState.slideIndex === 4 && s5SampleBoxes.length > 0) {
         if (deckState.openTalkRevealedCount < s5SampleBoxes.length) {
           deckState.openTalkRevealedCount++;
@@ -3081,59 +3075,44 @@ function generatePresentationHtml(data) {
           return;
         }
       }
-
-      // Default slide advance
       if (deckState.slideIndex < stages.length - 1) {
-        const nextIdx = deckState.slideIndex + 1;
-        window.show(nextIdx);
+        window.show(deckState.slideIndex + 1);
       }
     };
 
     window.prev = function() {
-      // Stage 5 (index 4): hide last sample response, or go back to end of Stage 4
       if (deckState.slideIndex === 4) {
         if (deckState.openTalkRevealedCount > 0) {
           deckState.openTalkRevealedCount--;
           renderDeckState(false);
           return;
         }
-        deckState.slideIndex = 3;
-        deckState.turnIndex = Math.max(0, s4Cards.length - 1);
-        deckState.turnAnswerRevealed = s4Cards.length > 0;
-        renderDeckState(true);
-        return;
       }
-
-      // Stage 4 (index 3): hide revealed model answer, or step back to previous revealed turn, or back to Stage 3
-      if (deckState.slideIndex === 3 && s4Cards.length > 0) {
-        if (deckState.turnAnswerRevealed) {
-          deckState.turnAnswerRevealed = false;
-          renderDeckState(false);
-          return;
-        }
-        if (deckState.turnIndex > 0) {
-          deckState.turnIndex--;
-          deckState.turnAnswerRevealed = true;
-          renderDeckState(true);
-          return;
-        }
-        deckState.slideIndex = 2;
-        renderDeckState(true);
-        return;
-      }
-
-      // Optional Listening (index 5): return to end of Stage 5
-      if (deckState.slideIndex === 5) {
-        deckState.slideIndex = 4;
-        deckState.openTalkRevealedCount = s5SampleBoxes.length;
-        renderDeckState(true);
-        return;
-      }
-
       if (deckState.slideIndex > 0) {
         window.show(deckState.slideIndex - 1);
       }
     };
+
+    const s4BackBtn = document.getElementById('s4-back-btn');
+    const s4FwdBtn = document.getElementById('s4-forward-btn');
+    if (s4BackBtn) {
+      s4BackBtn.addEventListener('click', () => {
+        if (deckState.turnIndex > 0) {
+          deckState.turnIndex--;
+          deckState.turnAnswerRevealed = false;
+          renderDeckState(false);
+        }
+      });
+    }
+    if (s4FwdBtn) {
+      s4FwdBtn.addEventListener('click', () => {
+        if (deckState.turnIndex < s4Cards.length - 1) {
+          deckState.turnIndex++;
+          deckState.turnAnswerRevealed = false;
+          renderDeckState(false);
+        }
+      });
+    }
 
     tabBtns.forEach((btn, idx) => {
       btn.addEventListener('click', () => window.show(idx));
