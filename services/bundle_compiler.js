@@ -462,31 +462,6 @@ function renderVocabGamesPanel(vocabGames) {
         </div>
       </div>
 
-      ${showMatchSection ? `
-        <div class="vg-pane active" id="vg-pane-matching" data-vg-pane="matching">
-          <div class="mp-toolbar">
-            <div class="mp-stats">
-              <span class="mp-pill" id="mp-matched-label">Matched: 0 / ${pairs.length}</span>
-              <span class="mp-pill mp-pill-attempts" id="mp-attempts-label">Attempts: 0</span>
-            </div>
-            <button type="button" class="vg-btn-ghost" id="mp-reset-btn">↻ Shuffle &amp; Reset</button>
-          </div>
-          <div class="mp-grid">
-            <div class="mp-col" id="mp-left-col">
-              ${leftShuffled.map(p => `
-                <button type="button" class="mp-tile mp-left" data-mp-side="left" data-mp-id="${escape(p.id)}">${escape(p.left)}</button>
-              `).join('')}
-            </div>
-            <div class="mp-col" id="mp-right-col">
-              ${rightShuffled.map(p => `
-                <button type="button" class="mp-tile mp-right" data-mp-side="right" data-mp-id="${escape(p.id)}">${escape(p.right)}</button>
-              `).join('')}
-            </div>
-          </div>
-          <div class="mp-done-banner" id="mp-done-banner" style="display:none;">🎉 All pairs matched! Great recall.</div>
-        </div>
-      ` : ''}
-
       ${showFlashSection ? `
         <div class="fc-collapsible ${showMatchSection ? 'has-sibling' : ''}" id="fc-collapsible-section">
           <button type="button" class="fc-collapse-toggle" id="btn-toggle-flashcards" aria-expanded="false" aria-controls="fc-collapsible-body">
@@ -522,6 +497,31 @@ function renderVocabGamesPanel(vocabGames) {
               <script type="application/json" id="fc-cards-data">${JSON.stringify(cards).replace(/</g, '\\u003c')}</script>
             </div>
           </div>
+        </div>
+      ` : ''}
+
+      ${showMatchSection ? `
+        <div class="vg-pane active" id="vg-pane-matching" data-vg-pane="matching">
+          <div class="mp-toolbar">
+            <div class="mp-stats">
+              <span class="mp-pill" id="mp-matched-label">Matched: 0 / ${pairs.length}</span>
+              <span class="mp-pill mp-pill-attempts" id="mp-attempts-label">Attempts: 0</span>
+            </div>
+            <button type="button" class="vg-btn-ghost" id="mp-reset-btn">↻ Shuffle &amp; Reset</button>
+          </div>
+          <div class="mp-grid">
+            <div class="mp-col" id="mp-left-col">
+              ${leftShuffled.map(p => `
+                <button type="button" class="mp-tile mp-left" data-mp-side="left" data-mp-id="${escape(p.id)}">${escape(p.left)}</button>
+              `).join('')}
+            </div>
+            <div class="mp-col" id="mp-right-col">
+              ${rightShuffled.map(p => `
+                <button type="button" class="mp-tile mp-right" data-mp-side="right" data-mp-id="${escape(p.id)}">${escape(p.right)}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="mp-done-banner" id="mp-done-banner" style="display:none;">🎉 All pairs matched! Great recall.</div>
         </div>
       ` : ''}
     </div>
@@ -2173,7 +2173,7 @@ function generatePresentationHtml(data) {
     .fc-back-meaning { font-size: 1rem; font-weight: 700; color: #6ee7b7; margin-bottom: 0.3rem; }
     .fc-back-example { font-size: 0.88rem; font-style: italic; color: #cbd5e1; }
     .fc-controls { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
-    .fc-collapsible.has-sibling { margin-top: 1.1rem; padding-top: 0.95rem; border-top: 1px dashed rgba(148, 163, 184, 0.28); }
+    .fc-collapsible.has-sibling { margin-bottom: 1.15rem; padding-bottom: 1rem; border-bottom: 1px dashed rgba(148, 163, 184, 0.28); }
     .fc-collapse-toggle {
       width: 100%;
       display: flex;
@@ -2289,7 +2289,7 @@ function generatePresentationHtml(data) {
                   return `
                   <div class="toolkit-card" style="--tk-accent: ${badge.solid}; --badge-bg: ${badge.bg}; --badge-border: ${badge.border}; --badge-fg: ${badge.fg}; --badge-solid: ${badge.solid};">
                     <div class="toolkit-card-top">
-                      <span class="toolkit-icon" aria-hidden="true">${renderToolkitIconSvg(gIdx * 3 + vIdx)}</span>
+                      ${!isNoTtsFormat ? `<span class="toolkit-icon" aria-hidden="true">${renderToolkitIconSvg(gIdx * 3 + vIdx)}</span>` : ''}
                       <div class="toolkit-top-right">
                         <span class="toolkit-register-pill">${escape(v.register || 'Everyday · Spoken')}</span>
                         ${!isNoTtsFormat ? `<button type="button" class="btn-speak" data-speak-text="${escape(v.term || '')}" title="Listen to pronunciation" aria-label="Pronounce ${escape(v.term || '')}">🔊</button>` : ''}
@@ -3120,6 +3120,7 @@ function generatePresentationHtml(data) {
       });
     }
 
+    ${!isNoTtsFormat ? `
     // ==========================================
     // ENHANCED NATIVE TTS (🔊 window.speechSynthesis — Smart Voice Selection)
     // ==========================================
@@ -3203,6 +3204,7 @@ function generatePresentationHtml(data) {
         }
       });
     });
+    ` : `// TTS disabled for visual context format (${contextFormat}).`}
 
     // ==========================================
     // STAGE 1: REVEALABLE CONTEXT ITEMS (.ctx-mail / .ctx-ticket) + VOCAB GAMES (NO SPACEBAR)
