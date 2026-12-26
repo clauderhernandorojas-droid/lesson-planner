@@ -2724,7 +2724,7 @@ function generatePresentationHtml(data) {
             <div class="card-controls" id="s4-card-controls">
               <button type="button" class="card-nav-btn" id="s4-back-btn" disabled>← Earlier</button>
               <span style="font-size: 0.85rem; color: var(--muted); font-weight: 600;" id="s4-counter-label">Turn 1 of ${guidedTurns.length}</span>
-              <button type="button" class="card-nav-btn" id="s4-forward-btn" ${guidedTurns.length <= 1 ? 'disabled' : ''}>Continue →</button>
+              <button type="button" class="card-nav-btn" id="s4-forward-btn" ${guidedTurns.length === 0 ? 'disabled' : ''}>Continue →</button>
             </div>
             ` : ''}
           </div>
@@ -2954,8 +2954,8 @@ function generatePresentationHtml(data) {
       if (s4SidebarLbl && s4TurnText) s4SidebarLbl.textContent = s4TurnText;
       const s4BackCtrl = document.getElementById('s4-back-btn');
       const s4FwdCtrl = document.getElementById('s4-forward-btn');
-      if (s4BackCtrl) s4BackCtrl.disabled = deckState.turnIndex <= 0;
-      if (s4FwdCtrl) s4FwdCtrl.disabled = deckState.turnIndex >= Math.max(0, s4Cards.length - 1);
+      if (s4BackCtrl) s4BackCtrl.disabled = deckState.turnIndex <= 0 && !deckState.turnAnswerRevealed;
+      if (s4FwdCtrl) s4FwdCtrl.disabled = s4Cards.length === 0 || (deckState.turnIndex >= s4Cards.length - 1 && deckState.turnAnswerRevealed);
 
       // 3. Stage 5 Progressive Sample Responses Reveal (Teacher-Paced Only)
       s5SampleBoxes.forEach((box, i) => {
@@ -3097,15 +3097,26 @@ function generatePresentationHtml(data) {
     const s4FwdBtn = document.getElementById('s4-forward-btn');
     if (s4BackBtn) {
       s4BackBtn.addEventListener('click', () => {
+        if (deckState.turnAnswerRevealed) {
+          deckState.turnAnswerRevealed = false;
+          renderDeckState(false);
+          return;
+        }
         if (deckState.turnIndex > 0) {
           deckState.turnIndex--;
-          deckState.turnAnswerRevealed = false;
+          deckState.turnAnswerRevealed = true;
           renderDeckState(false);
         }
       });
     }
     if (s4FwdBtn) {
       s4FwdBtn.addEventListener('click', () => {
+        if (s4Cards.length === 0) return;
+        if (!deckState.turnAnswerRevealed) {
+          deckState.turnAnswerRevealed = true;
+          renderDeckState(false);
+          return;
+        }
         if (deckState.turnIndex < s4Cards.length - 1) {
           deckState.turnIndex++;
           deckState.turnAnswerRevealed = false;
