@@ -107,6 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const odTopicEl = document.getElementById('od-topic');
   const odFunctionEl = document.getElementById('od-function');
   const odLevelSelectEl = document.getElementById('od-level-select');
+  const odDurationSelectEl = document.getElementById('od-duration-select');
   const odMilestoneSelectEl = document.getElementById('od-milestone-select');
   const odCustomGrammarWrapEl = document.getElementById('od-custom-grammar-wrap');
   const odMilestoneVocabWrapEl = document.getElementById('od-milestone-vocab-wrap');
@@ -1018,9 +1019,11 @@ document.addEventListener('DOMContentLoaded', () => {
     selectionActiveInfoEl.style.display = 'block';
 
     const levelSuffix = data.level_code && data.level_code !== 'all' ? ` · ${data.level_code}` : '';
+    const durVal = Number(data.duration_override || data.duration_min) === 90 ? 90 : (Number(data.duration_override || data.duration_min) === 60 ? 60 : null);
+    const durSuffix = durVal ? ` · ${durVal} min` : '';
     prepTypeBadgeEl.textContent = data.milestone_id
-      ? `Sesión Temática / Por Demanda · ${data.milestone_id}`
-      : `Sesión Temática / Por Demanda${levelSuffix}`;
+      ? `Sesión Temática / Por Demanda · ${data.milestone_id}${durSuffix}`
+      : `Sesión Temática / Por Demanda${levelSuffix}${durSuffix}`;
     prepTypeBadgeEl.style.background = 'rgba(245, 158, 11, 0.15)';
     prepTypeBadgeEl.style.color = '#fbbf24';
 
@@ -1033,8 +1036,8 @@ document.addEventListener('DOMContentLoaded', () => {
       ? `✨ Generar Sesión Temática (${escapeHtml(data.milestone_id)})`
       : `✨ Generar Sesión Temática con IA`;
     prepBtnHintEl.textContent = data.milestone_id
-      ? `Listo para generar "${data.topic}" usando la ficha completa de ${data.milestone_id}${data.override_level ? ` (${data.override_level})` : ''}.`
-      : `Listo para generar "${data.topic}" como sesión personalizada${data.override_level ? ` (${data.override_level})` : ''}.`;
+      ? `Listo para generar "${data.topic}" usando la ficha completa de ${data.milestone_id}${data.override_level ? ` (${data.override_level})` : ''}${durSuffix}.`
+      : `Listo para generar "${data.topic}" como sesión personalizada${data.override_level ? ` (${data.override_level})` : ''}${durSuffix}.`;
 
     renderMilestonesTable();
     checkExistingLessonForPrep();
@@ -1065,6 +1068,17 @@ document.addEventListener('DOMContentLoaded', () => {
   function getSelectedDuration() {
     const selectedDurationEl = document.querySelector('input[name="lesson-duration"]:checked');
     return selectedDurationEl ? parseInt(selectedDurationEl.value, 10) : 60;
+  }
+
+  function getActiveOnDemandDuration() {
+    if (!state.isOnDemand || !state.onDemandData) return null;
+    const raw = Number(state.onDemandData.duration_override ?? state.onDemandData.duration_min);
+    return (raw === 90 || raw === 60) ? raw : null;
+  }
+
+  function getModalOdDuration() {
+    if (!odDurationSelectEl) return getSelectedDuration();
+    return Number(odDurationSelectEl.value) === 90 ? 90 : 60;
   }
 
   function formatShortDate(isoStr) {
@@ -1134,7 +1148,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderExistingLessonBanner(null);
       return;
     }
-    const duration = getSelectedDuration();
+    const duration = getActiveOnDemandDuration() || getSelectedDuration();
     const params = new URLSearchParams({ duration: String(duration) });
     if (state.activeMilestone && !state.isOnDemand) {
       params.set('milestone_id', state.activeMilestone.milestone_id);
@@ -1229,7 +1243,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       odCheckTimer = setTimeout(async () => {
         try {
-          const res = await fetch(`/api/lessons/check?topic=${encodeURIComponent(val)}&duration=${getSelectedDuration()}`);
+          const res = await fetch(`/api/lessons/check?topic=${encodeURIComponent(val)}&duration=${getModalOdDuration()}`);
           if (!res.ok) return;
           const data = await res.json();
           if (hintEl) {
@@ -1347,8 +1361,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (prepBtnHintEl) prepBtnHintEl.textContent = 'Generando con IA... Puedes pulsar "✖ Cancelar" en cualquier momento.';
 
     try {
-      const selectedDurationEl = document.querySelector('input[name="lesson-duration"]:checked');
-      const selectedDuration = selectedDurationEl ? parseInt(selectedDurationEl.value, 10) : 60;
+      const selectedDuration = getActiveOnDemandDuration() || getSelectedDuration();
 
       const payload = {
         student_id: state.activeStudent.id,
@@ -1970,7 +1983,7 @@ document.addEventListener('DOMContentLoaded', () => {
         : `${levelCode}${OD_BOOK_TO_CEFR[levelCode] ? ` (${OD_BOOK_TO_CEFR[levelCode]})` : ''}`;
       const selVal = odMilestoneSelectEl ? odMilestoneSelectEl.value : '__custom__';
       const customGrammar = (odGrammarEl?.value || '').trim();
-      const dur = getSelectedDuration();
+      const dur = getModalOdDuration();
 
       let focusText = 'A elegir (hito del catálogo o enfoque a la medida)';
       let vocabNote = '';
@@ -2039,6 +2052,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const levelCode = odLevelSelectEl ? odLevelSelectEl.value : 'all';
       const overrideLevel = (levelCode && levelCode !== 'all') ? (OD_BOOK_TO_CEFR[levelCode] || null) : null;
+      const durationMin = getModalOdDuration();
       const selectedVal = odMilestoneSelectEl ? odMilestoneSelectEl.value : '__custom__';
       let milestoneId = null;
       let grammarLabel = odGrammarEl.value.trim();
@@ -2058,6 +2072,8 @@ document.addEventListener('DOMContentLoaded', () => {
         milestone_id: milestoneId,
         level_code: levelCode,
         override_level: overrideLevel,
+        duration_min: durationMin,
+        duration_override: durationMin,
         include_milestone_vocab: !!(milestoneId && odIncludeMilestoneVocabEl && odIncludeMilestoneVocabEl.checked)
       };
     }
@@ -2066,6 +2082,10 @@ document.addEventListener('DOMContentLoaded', () => {
       odLevelSelectEl.addEventListener('change', () => {
         populateOnDemandMilestoneSelect(odLevelSelectEl.value);
       });
+    }
+
+    if (odDurationSelectEl) {
+      odDurationSelectEl.addEventListener('change', updateOnDemandLiveSummary);
     }
 
     if (odMilestoneSelectEl) {
@@ -2416,6 +2436,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const hasOpt = Array.from(odLevelSelectEl.options).some(o => o.value === defaultBook);
         odLevelSelectEl.value = hasOpt ? defaultBook : 'all';
       }
+      if (odDurationSelectEl) {
+        const activeDur = Number(
+          getSelectedDuration()
+          || state.activeStudent?.default_duration
+          || state.activeStudent?.preferred_duration
+          || state.activeStudent?.duration
+          || 60
+        ) === 90 ? '90' : '60';
+        odDurationSelectEl.value = activeDur;
+      }
       populateOnDemandMilestoneSelect(odLevelSelectEl ? odLevelSelectEl.value : 'all');
       onDemandModalEl.style.display = 'flex';
     });
@@ -2505,6 +2535,9 @@ document.addEventListener('DOMContentLoaded', () => {
         odTopicEl.value = '';
         odFunctionEl.value = '';
         odGrammarEl.value = '';
+        if (odDurationSelectEl) {
+          odDurationSelectEl.value = getSelectedDuration() === 90 ? '90' : '60';
+        }
       }
 
       if (odLevelSelectEl) {

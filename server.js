@@ -727,7 +727,10 @@ app.post('/api/lessons/generate', async (req, res) => {
       ? rawTargetVocab
       : rawTargetVocab.filter(expr => !knownSet.has(String(expr).toLowerCase().trim()));
 
-    const normalizedDuration = Number(duration) === 90 ? 90 : 60;
+    const rawOnDemandDuration = on_demand
+      ? (on_demand.duration_override ?? on_demand.duration_min ?? on_demand.duration)
+      : null;
+    const normalizedDuration = Number(rawOnDemandDuration ?? duration) === 90 ? 90 : 60;
 
     if (abortController.signal.aborted || res.writableEnded) {
       console.log('[Generate] Generación cancelada por el cliente antes de consultar IA.');
@@ -766,7 +769,9 @@ app.post('/api/lessons/generate', async (req, res) => {
       level_code: on_demand.level_code ? String(on_demand.level_code).trim() : 'all',
       override_level: on_demand.override_level
         ? String(on_demand.override_level).trim()
-        : (BOOK_TO_CEFR[String(on_demand.level_code || '').trim().toUpperCase()] || null)
+        : (BOOK_TO_CEFR[String(on_demand.level_code || '').trim().toUpperCase()] || null),
+      duration_min: normalizedDuration,
+      duration_override: normalizedDuration
     } : null;
 
     const lessonDraft = await generateLessonWithAI({

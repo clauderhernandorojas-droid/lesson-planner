@@ -480,17 +480,26 @@
           <label for="od-function">Objetivo Comunicativo (Can-Do) <span style="font-weight:400; opacity:0.75;">(opcional — se deriva automáticamente si se deja vacío)</span></label>
           <input type="text" id="od-function" class="form-input" placeholder="ej. Defender el valor de un proyecto y responder a objeciones presupuestarias" autocomplete="off">
         </div>
-        <div class="form-group">
-          <label for="od-level-select">Nivel / Libro para esta Sesión <span style="font-weight:400; opacity:0.75;">(no cambia el nivel del estudiante)</span></label>
-          <select id="od-level-select" class="form-select">
-            <option value="all">Todos</option>
-            <option value="F2F_STR">F2F_STR (A0–A1 · Starter)</option>
-            <option value="F2F_ELEM">F2F_ELEM (A1 · Elementary)</option>
-            <option value="F2F_PRE">F2F_PRE (A2 · Pre-intermediate)</option>
-            <option value="F2F_INT">F2F_INT (B1 · Intermediate)</option>
-            <option value="F2F_UPP">F2F_UPP (B2 · Upper Intermediate)</option>
-            <option value="F2F_ADV">F2F_ADV (C1 · Advanced)</option>
-          </select>
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="od-level-select">Nivel / Libro para esta Sesión <span style="font-weight:400; opacity:0.75;">(no cambia el nivel del estudiante)</span></label>
+            <select id="od-level-select" class="form-select">
+              <option value="all">Todos</option>
+              <option value="F2F_STR">F2F_STR (A0–A1 · Starter)</option>
+              <option value="F2F_ELEM">F2F_ELEM (A1 · Elementary)</option>
+              <option value="F2F_PRE">F2F_PRE (A2 · Pre-intermediate)</option>
+              <option value="F2F_INT">F2F_INT (B1 · Intermediate)</option>
+              <option value="F2F_UPP">F2F_UPP (B2 · Upper Intermediate)</option>
+              <option value="F2F_ADV">F2F_ADV (C1 · Advanced)</option>
+            </select>
+          </div>
+          <div class="form-group" style="width: 155px; flex-shrink: 0;">
+            <label for="od-duration-select">Duración <span style="font-weight:400; opacity:0.75;">(sesión)</span></label>
+            <select id="od-duration-select" class="form-select">
+              <option value="60">60 min</option>
+              <option value="90">90 min</option>
+            </select>
+          </div>
         </div>
         <div class="form-group">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem; flex-wrap: wrap;">

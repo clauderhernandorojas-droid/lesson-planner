@@ -34,7 +34,10 @@ async function generateLessonWithAI({
   const baseUrl = (process.env.API_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
   const modelName = process.env.MODEL_NAME || 'gpt-4o-mini';
 
-  const sessionDuration = Number(duration) === 90 ? 90 : 60;
+  const rawOnDemandDuration = onDemand
+    ? (onDemand.duration_override ?? onDemand.duration_min ?? onDemand.duration)
+    : null;
+  const sessionDuration = Number(rawOnDemandDuration ?? duration) === 90 ? 90 : 60;
   const is90 = sessionDuration === 90;
 
   // Datos del objetivo (hito atómico del catálogo maestro, híbrido Por Demanda + hito BD, o sesión libre)
