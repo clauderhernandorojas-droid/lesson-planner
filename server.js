@@ -753,10 +753,26 @@ app.post('/api/lessons/generate', async (req, res) => {
       }
     } catch (e) {}
 
+    const BOOK_TO_CEFR = {
+      F2F_STR: 'A0-A1',
+      F2F_ELEM: 'A1',
+      F2F_PRE: 'A2',
+      F2F_INT: 'B1',
+      F2F_UPP: 'B2',
+      F2F_ADV: 'C1'
+    };
+    const normalizedOnDemand = on_demand ? {
+      ...on_demand,
+      level_code: on_demand.level_code ? String(on_demand.level_code).trim() : 'all',
+      override_level: on_demand.override_level
+        ? String(on_demand.override_level).trim()
+        : (BOOK_TO_CEFR[String(on_demand.level_code || '').trim().toUpperCase()] || null)
+    } : null;
+
     const lessonDraft = await generateLessonWithAI({
       student: studentProfile,
       milestone: resolvedMilestone,
-      onDemand: on_demand,
+      onDemand: normalizedOnDemand,
       duration: normalizedDuration,
       newTargetVocab: newTargetVocab.length ? newTargetVocab : rawTargetVocab,
       knownVocabPool,

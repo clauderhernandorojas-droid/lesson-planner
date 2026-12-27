@@ -106,6 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const onDemandModalEl = document.getElementById('on-demand-modal');
   const odTopicEl = document.getElementById('od-topic');
   const odFunctionEl = document.getElementById('od-function');
+  const odLevelSelectEl = document.getElementById('od-level-select');
   const odMilestoneSelectEl = document.getElementById('od-milestone-select');
   const odCustomGrammarWrapEl = document.getElementById('od-custom-grammar-wrap');
   const odMilestoneVocabWrapEl = document.getElementById('od-milestone-vocab-wrap');
@@ -1005,9 +1006,10 @@ document.addEventListener('DOMContentLoaded', () => {
     selectionEmptyHintEl.style.display = 'none';
     selectionActiveInfoEl.style.display = 'block';
 
+    const levelSuffix = data.level_code && data.level_code !== 'all' ? ` · ${data.level_code}` : '';
     prepTypeBadgeEl.textContent = data.milestone_id
       ? `Sesión Temática / Por Demanda · ${data.milestone_id}`
-      : 'Sesión Temática / Por Demanda';
+      : `Sesión Temática / Por Demanda${levelSuffix}`;
     prepTypeBadgeEl.style.background = 'rgba(245, 158, 11, 0.15)';
     prepTypeBadgeEl.style.color = '#fbbf24';
 
@@ -1020,8 +1022,8 @@ document.addEventListener('DOMContentLoaded', () => {
       ? `✨ Generar Sesión Temática (${escapeHtml(data.milestone_id)})`
       : `✨ Generar Sesión Temática con IA`;
     prepBtnHintEl.textContent = data.milestone_id
-      ? `Listo para generar "${data.topic}" usando la ficha completa de ${data.milestone_id}.`
-      : `Listo para generar "${data.topic}" como sesión personalizada.`;
+      ? `Listo para generar "${data.topic}" usando la ficha completa de ${data.milestone_id}${data.override_level ? ` (${data.override_level})` : ''}.`
+      : `Listo para generar "${data.topic}" como sesión personalizada${data.override_level ? ` (${data.override_level})` : ''}.`;
 
     renderMilestonesTable();
     checkExistingLessonForPrep();
@@ -1939,9 +1941,22 @@ document.addEventListener('DOMContentLoaded', () => {
       return Array.from(map.values()).sort((a, b) => (a.sequence_order || 0) - (b.sequence_order || 0));
     }
 
+    const OD_BOOK_TO_CEFR = {
+      F2F_STR: 'A0-A1',
+      F2F_ELEM: 'A1',
+      F2F_PRE: 'A2',
+      F2F_INT: 'B1',
+      F2F_UPP: 'B2',
+      F2F_ADV: 'C1'
+    };
+
     function updateOnDemandLiveSummary() {
       if (!odLiveSummaryEl) return;
       const topic = (odTopicEl?.value || '').trim();
+      const levelCode = odLevelSelectEl ? odLevelSelectEl.value : 'all';
+      const levelLabel = levelCode === 'all'
+        ? 'Todos los niveles'
+        : `${levelCode}${OD_BOOK_TO_CEFR[levelCode] ? ` (${OD_BOOK_TO_CEFR[levelCode]})` : ''}`;
       const selVal = odMilestoneSelectEl ? odMilestoneSelectEl.value : '__custom__';
       const customGrammar = (odGrammarEl?.value || '').trim();
       const dur = getSelectedDuration();
@@ -1961,28 +1976,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
       odLiveSummaryEl.innerHTML = `
         <div><strong>📌 Tema:</strong> ${topic ? escapeHtml(topic) : '<span style="opacity:0.7;">(escribe el tema o situación arriba)</span>'}</div>
-        <div><strong>🎯 Enfoque:</strong> ${escapeHtml(focusText)} &nbsp;•&nbsp; <strong>⏱️ ${dur} min</strong>${escapeHtml(vocabNote)}</div>
+        <div><strong>🏷️ Nivel:</strong> ${escapeHtml(levelLabel)} &nbsp;•&nbsp; <strong>⏱️ ${dur} min</strong></div>
+        <div><strong>🎯 Enfoque:</strong> ${escapeHtml(focusText)}${escapeHtml(vocabNote)}</div>
       `;
     }
 
-    function populateOnDemandMilestoneSelect() {
+    function populateOnDemandMilestoneSelect(levelOverride = null) {
       if (!odMilestoneSelectEl) return;
       const allMilestones = getAllCurriculumMilestones();
-      const targetBook = (state.activeBookFilter && state.activeBookFilter !== 'all')
-        ? state.activeBookFilter
-        : (state.curriculumProgress?.recommended_book || null);
+      const rawLevel = levelOverride !== null
+        ? levelOverride
+        : (odLevelSelectEl ? odLevelSelectEl.value : (state.curriculumProgress?.recommended_book || 'all'));
+      const targetBook = rawLevel && rawLevel !== 'all' ? rawLevel : null;
 
       const levelMilestones = targetBook
         ? allMilestones.filter(m => (m.book_code || m.functional_cluster) === targetBook)
         : allMilestones;
-      const listToShow = levelMilestones.length ? levelMilestones : allMilestones;
+      const listToShow = levelMilestones.length ? levelMilestones : (targetBook ? [] : allMilestones);
+      const countLabel = targetBook ? `hitos de ${targetBook}` : 'hitos disponibles';
 
       const optionsHtml = [
-        `<option value="">-- Selecciona un hito del nivel (${listToShow.length} disponibles) --</option>`,
+        `<option value="">-- Selecciona un hito (${listToShow.length} ${countLabel}) --</option>`,
         ...listToShow.map(m => {
           const doneTag = m.status === 'completed' ? ' ✓' : (m.status === 'in_consolidation' ? ' 🔄' : '');
+          const prefix = targetBook ? m.milestone_id : `${m.milestone_id} (${m.book_code || m.functional_cluster || ''})`;
           const focus = String(m.core_focus || m.target_grammar || m.communicative_goal || '').slice(0, 78);
-          return `<option value="${escapeHtml(m.milestone_id)}">${escapeHtml(m.milestone_id)}${doneTag} — ${escapeHtml(focus)}</option>`;
+          return `<option value="${escapeHtml(m.milestone_id)}">${escapeHtml(prefix)}${doneTag} — ${escapeHtml(focus)}</option>`;
         }),
         `<option value="__custom__">✍️ Enfoque a la medida (personalizado)</option>`
       ];
@@ -2007,6 +2026,8 @@ document.addEventListener('DOMContentLoaded', () => {
         odTopicEl.focus();
         return null;
       }
+      const levelCode = odLevelSelectEl ? odLevelSelectEl.value : 'all';
+      const overrideLevel = (levelCode && levelCode !== 'all') ? (OD_BOOK_TO_CEFR[levelCode] || null) : null;
       const selectedVal = odMilestoneSelectEl ? odMilestoneSelectEl.value : '__custom__';
       let milestoneId = null;
       let grammarLabel = odGrammarEl.value.trim();
@@ -2024,8 +2045,16 @@ document.addEventListener('DOMContentLoaded', () => {
         functionDesc: odFunctionEl.value.trim(),
         grammar: grammarLabel,
         milestone_id: milestoneId,
+        level_code: levelCode,
+        override_level: overrideLevel,
         include_milestone_vocab: !!(milestoneId && odIncludeMilestoneVocabEl && odIncludeMilestoneVocabEl.checked)
       };
+    }
+
+    if (odLevelSelectEl) {
+      odLevelSelectEl.addEventListener('change', () => {
+        populateOnDemandMilestoneSelect(odLevelSelectEl.value);
+      });
     }
 
     if (odMilestoneSelectEl) {
@@ -2051,7 +2080,12 @@ document.addEventListener('DOMContentLoaded', () => {
       odTopicEl.value = '';
       odFunctionEl.value = '';
       odGrammarEl.value = '';
-      populateOnDemandMilestoneSelect();
+      const defaultBook = state.curriculumProgress?.recommended_book || 'all';
+      if (odLevelSelectEl) {
+        const hasOpt = Array.from(odLevelSelectEl.options).some(o => o.value === defaultBook);
+        odLevelSelectEl.value = hasOpt ? defaultBook : 'all';
+      }
+      populateOnDemandMilestoneSelect(odLevelSelectEl ? odLevelSelectEl.value : 'all');
       onDemandModalEl.style.display = 'flex';
     });
 

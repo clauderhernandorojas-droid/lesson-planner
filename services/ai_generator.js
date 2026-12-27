@@ -45,9 +45,23 @@ async function generateLessonWithAI({
   const includeMilestoneVocab = isOnDemandHybrid ? (onDemand.include_milestone_vocab === true) : true;
   const isCurriculum = hasDbMilestone;
 
-  const level = isCurriculum ? (milestone.cefr_level || student.target_cefr_level || 'B2') : (student.target_cefr_level || 'B2');
+  const BOOK_TO_CEFR = {
+    F2F_STR: 'A0-A1',
+    F2F_ELEM: 'A1',
+    F2F_PRE: 'A2',
+    F2F_INT: 'B1',
+    F2F_UPP: 'B2',
+    F2F_ADV: 'C1'
+  };
+  const overrideLevelCode = String(onDemand?.level_code || '').trim().toUpperCase();
+  const explicitOverrideCefr = String(onDemand?.override_level || BOOK_TO_CEFR[overrideLevelCode] || '').trim() || null;
+
+  const level = explicitOverrideCefr
+    || (isCurriculum ? (milestone.cefr_level || student.target_cefr_level || 'B2') : (student.target_cefr_level || 'B2'));
   const targetId = isCurriculum ? milestone.milestone_id : 'ON-DEMAND';
-  const bookCode = isCurriculum ? (milestone.book_code || milestone.functional_cluster || 'ELT') : 'ON-DEMAND';
+  const bookCode = isCurriculum
+    ? (milestone.book_code || milestone.functional_cluster || 'ELT')
+    : ((overrideLevelCode && overrideLevelCode !== 'ALL') ? overrideLevelCode : 'ON-DEMAND');
   const coreFocus = isCurriculum
     ? (milestone.core_focus || milestone.target_grammar || '')
     : (onDemand?.grammar || 'Target functional language for the topic');
