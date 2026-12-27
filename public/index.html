@@ -145,7 +145,10 @@
               <p>Ideal para estudiantes de largo plazo, entrevistas de trabajo, preparación de presentaciones o temas puntuales.</p>
             </div>
           </div>
-          <button class="btn btn-outline-primary" id="btn-open-on-demand-modal">✨ Configurar Sesión por Demanda</button>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: flex-end;">
+            <button class="btn btn-outline" id="btn-open-global-search-modal">🔍 Buscar Hito Global</button>
+            <button class="btn btn-outline-primary" id="btn-open-on-demand-modal">✨ Configurar Sesión por Demanda</button>
+          </div>
         </div>
 
         <!-- LISTADO DE HITOS DEL NIVEL -->
@@ -490,7 +493,10 @@
           </select>
         </div>
         <div class="form-group">
-          <label for="od-milestone-select">Gramática u Enfoque Estructural Deseado</label>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem; flex-wrap: wrap;">
+            <label for="od-milestone-select" style="margin: 0;">Gramática u Enfoque Estructural Deseado</label>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-od-open-global-search" style="padding: 0.22rem 0.55rem; font-size: 0.76rem;">🔍 Buscar en todos los libros</button>
+          </div>
           <select id="od-milestone-select" class="form-select">
             <option value="__custom__">✍️ Enfoque a la medida (personalizado)</option>
           </select>
@@ -512,6 +518,40 @@
           <button type="button" class="btn btn-outline" id="btn-apply-on-demand">Solo Configurar</button>
           <button type="button" class="btn btn-accent" id="btn-generate-on-demand-now">✨ Generar Sesión con IA</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BUSCADOR GLOBAL DE HITOS -->
+  <div class="modal-overlay" id="global-milestone-search-modal" style="display: none; z-index: 120;">
+    <div class="modal-card modal-xl gs-modal-card">
+      <div class="modal-header">
+        <div>
+          <h3>🔍 Buscador Global de Hitos</h3>
+          <p class="rev-subtitle">Busca en todos los libros face2face (F2F_STR a F2F_ADV) por código, unidad, título, gramática u objetivo y cárgalo en Por Demanda sin cambiar el nivel del estudiante.</p>
+        </div>
+        <button class="modal-close" id="btn-close-global-search-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="gs-controls-row">
+          <input type="search" id="gs-search-input" class="form-input gs-search-input" placeholder='ej. Comparatives, echo questions, U05A, reported speech, past simple...' autocomplete="off">
+          <select id="gs-book-filter" class="form-select gs-book-filter" aria-label="Filtrar por libro">
+            <option value="all">Todos los libros</option>
+            <option value="F2F_STR">F2F_STR</option>
+            <option value="F2F_ELEM">F2F_ELEM</option>
+            <option value="F2F_PRE">F2F_PRE</option>
+            <option value="F2F_INT">F2F_INT</option>
+            <option value="F2F_UPP">F2F_UPP</option>
+            <option value="F2F_ADV">F2F_ADV</option>
+          </select>
+        </div>
+        <div class="gs-status-bar">
+          <span id="gs-results-count">Cargando catálogo...</span>
+        </div>
+        <div id="gs-results-list" class="gs-results-list"></div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: flex-end;">
+        <button type="button" class="btn btn-outline" id="btn-cancel-global-search-modal">Cerrar</button>
       </div>
     </div>
   </div>

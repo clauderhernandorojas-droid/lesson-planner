@@ -116,6 +116,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnApplyOnDemandEl = document.getElementById('btn-apply-on-demand');
   const btnGenerateOnDemandNowEl = document.getElementById('btn-generate-on-demand-now');
 
+  // Modal Buscador Global de Hitos
+  const globalSearchModalEl = document.getElementById('global-milestone-search-modal');
+  const gsSearchInputEl = document.getElementById('gs-search-input');
+  const gsBookFilterEl = document.getElementById('gs-book-filter');
+  const gsResultsCountEl = document.getElementById('gs-results-count');
+  const gsResultsListEl = document.getElementById('gs-results-list');
+  const btnOpenGlobalSearchEl = document.getElementById('btn-open-global-search-modal');
+  const btnOdOpenGlobalSearchEl = document.getElementById('btn-od-open-global-search');
+  const btnCloseGlobalSearchEl = document.getElementById('btn-close-global-search-modal');
+  const btnCancelGlobalSearchEl = document.getElementById('btn-cancel-global-search-modal');
+
   // Modal Review
   const lessonReviewModalEl = document.getElementById('lesson-review-modal');
   const revBadgeMilestoneEl = document.getElementById('rev-badge-milestone');
@@ -2114,6 +2125,185 @@ document.addEventListener('DOMContentLoaded', () => {
         handleGenerateLesson(false);
       });
     }
+
+    // Buscador Global de Hitos (todos los libros F2F_STR..F2F_ADV)
+    let gsOpenedFromOnDemand = false;
+    function normalizeSearchText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function extractUnitLabel(m) {
+      const idMatch = String(m?.milestone_id || '').match(/-U(\d{2})([A-Z]+)-\d+$/i);
+      if (idMatch) {
+        const unitNum = parseInt(idMatch[1], 10);
+        const letter = idMatch[2].toUpperCase();
+        return letter === 'R' ? `Unit ${unitNum} · Review` : `Unit ${unitNum}${letter}`;
+      }
+      const refMatch = String(m?.source_ref || '').match(/Unit\s+\d+[A-D]?(?:\s+Review)?/i);
+      return refMatch ? refMatch[0] : (m?.source_ref || '');
+    }
+
+    async function ensureGlobalMilestonesLoaded() {
+      const studentList = getAllCurriculumMilestones();
+      if (studentList.length > 0) return studentList;
+      if (Array.isArray(state.globalCatalogMilestones) && state.globalCatalogMilestones.length > 0) {
+        return state.globalCatalogMilestones;
+      }
+      try {
+        const res = await fetch('/api/curriculum');
+        if (!res.ok) throw new Error('Error al cargar catálogo');
+        const data = await res.json();
+        const flat = [];
+        if (data && data.curriculum && typeof data.curriculum === 'object') {
+          Object.values(data.curriculum).forEach(list => {
+            if (Array.isArray(list)) flat.push(...list);
+          });
+        }
+        state.globalCatalogMilestones = flat;
+        return flat;
+      } catch (err) {
+        console.error('Error cargando catálogo global de hitos:', err);
+        return [];
+      }
+    }
+
+    function loadMilestoneIntoOnDemandModal(milestoneObj) {
+      if (!milestoneObj || !milestoneObj.milestone_id) return;
+      const bookCode = milestoneObj.book_code || milestoneObj.functional_cluster || 'all';
+
+      // Si se abrió desde currículum (no desde Por Demanda), asegurar estado limpio
+      if (!gsOpenedFromOnDemand && onDemandModalEl.style.display === 'none') {
+        odTopicEl.value = '';
+        odFunctionEl.value = '';
+        odGrammarEl.value = '';
+      }
+
+      if (odLevelSelectEl) {
+        const hasOpt = Array.from(odLevelSelectEl.options).some(o => o.value === bookCode);
+        odLevelSelectEl.value = hasOpt ? bookCode : 'all';
+      }
+      populateOnDemandMilestoneSelect(odLevelSelectEl ? odLevelSelectEl.value : bookCode);
+
+      if (odMilestoneSelectEl) {
+        const hasMsOpt = Array.from(odMilestoneSelectEl.options).some(o => o.value === milestoneObj.milestone_id);
+        if (hasMsOpt) {
+          odMilestoneSelectEl.value = milestoneObj.milestone_id;
+        }
+      }
+      if (odCustomGrammarWrapEl) odCustomGrammarWrapEl.style.display = 'none';
+      if (odMilestoneVocabWrapEl) odMilestoneVocabWrapEl.style.display = 'block';
+      updateOnDemandLiveSummary();
+
+      if (globalSearchModalEl) globalSearchModalEl.style.display = 'none';
+      onDemandModalEl.style.display = 'flex';
+      if (odTopicEl && !odTopicEl.value.trim()) odTopicEl.focus();
+      showToast(`🎯 Hito cargado en Por Demanda: ${milestoneObj.milestone_id} (${bookCode})`);
+    }
+
+    async function renderGlobalMilestoneSearchResults() {
+      if (!gsResultsListEl || !gsResultsCountEl) return;
+      const all = await ensureGlobalMilestonesLoaded();
+      const rawQuery = (gsSearchInputEl?.value || '').trim();
+      const tokens = normalizeSearchText(rawQuery).split(/\s+/).filter(Boolean);
+      const bookFilter = gsBookFilterEl ? gsBookFilterEl.value : 'all';
+
+      const matches = all.filter(m => {
+        const bCode = m.book_code || m.functional_cluster || '';
+        if (bookFilter !== 'all' && bCode !== bookFilter) return false;
+        if (!tokens.length) return true;
+        const unitLabel = extractUnitLabel(m);
+        const haystack = normalizeSearchText([
+          m.milestone_id,
+          bCode,
+          unitLabel,
+          m.cefr_level,
+          m.source_ref,
+          m.core_focus,
+          m.target_grammar,
+          m.communicative_goal,
+          m.communicative_function
+        ].filter(Boolean).join(' '));
+        return tokens.every(tok => haystack.includes(tok));
+      });
+
+      const MAX_VISIBLE = 60;
+      const shown = matches.slice(0, MAX_VISIBLE);
+      gsResultsCountEl.textContent = matches.length === 0
+        ? `Sin coincidencias para "${rawQuery}"`
+        : (matches.length > MAX_VISIBLE
+            ? `Mostrando ${MAX_VISIBLE} de ${matches.length} coincidencias (${all.length} hitos en catálogo)`
+            : `${matches.length} ${matches.length === 1 ? 'coincidencia' : 'coincidencias'} de ${all.length} hitos`);
+
+      if (!shown.length) {
+        gsResultsListEl.innerHTML = `<div class="gs-empty-state">No se encontraron hitos con esos criterios. Prueba con otra palabra clave (ej. <em>Comparatives</em>, <em>echo</em>, <em>U05A</em>) o cambia el filtro de libro.</div>`;
+        return;
+      }
+
+      gsResultsListEl.innerHTML = shown.map(m => {
+        const bCode = m.book_code || m.functional_cluster || 'ELT';
+        const unitLbl = extractUnitLabel(m);
+        const doneBadge = m.status === 'completed'
+          ? `<span class="gs-badge gs-badge-done">✓ Completado</span>`
+          : (m.status === 'in_consolidation' ? `<span class="gs-badge">🔄 Consolidación</span>` : '');
+        const focus = m.core_focus || m.target_grammar || '';
+        const goal = m.communicative_goal || m.communicative_function || '';
+        return `
+          <div class="gs-result-card">
+            <div class="gs-result-main">
+              <div class="gs-result-badges">
+                <span class="gs-badge gs-badge-book">${escapeHtml(bCode)}</span>
+                ${unitLbl ? `<span class="gs-badge gs-badge-unit">${escapeHtml(unitLbl)}</span>` : ''}
+                <span class="m-id-badge">${escapeHtml(m.milestone_id)}</span>
+                ${m.cefr_level ? `<span class="gs-badge">${escapeHtml(m.cefr_level)}</span>` : ''}
+                ${doneBadge}
+              </div>
+              <div class="gs-result-focus">${escapeHtml(focus)}</div>
+              <div class="gs-result-goal">${escapeHtml(goal)}</div>
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm btn-gs-load-od" data-milestone-id="${escapeHtml(m.milestone_id)}">
+              Cargar en Por Demanda
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      gsResultsListEl.querySelectorAll('.btn-gs-load-od').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mid = btn.dataset.milestoneId;
+          const found = all.find(item => item.milestone_id === mid);
+          if (found) loadMilestoneIntoOnDemandModal(found);
+        });
+      });
+    }
+
+    function openGlobalSearchModal(fromOnDemand = false) {
+      gsOpenedFromOnDemand = !!fromOnDemand;
+      if (!globalSearchModalEl) return;
+      if (gsBookFilterEl) {
+        const defaultBook = fromOnDemand && odLevelSelectEl ? odLevelSelectEl.value : 'all';
+        gsBookFilterEl.value = Array.from(gsBookFilterEl.options).some(o => o.value === defaultBook) ? defaultBook : 'all';
+      }
+      globalSearchModalEl.style.display = 'flex';
+      renderGlobalMilestoneSearchResults();
+      if (gsSearchInputEl) {
+        gsSearchInputEl.focus();
+        gsSearchInputEl.select();
+      }
+    }
+
+    function closeGlobalSearchModal() {
+      if (globalSearchModalEl) globalSearchModalEl.style.display = 'none';
+    }
+
+    if (btnOpenGlobalSearchEl) btnOpenGlobalSearchEl.addEventListener('click', () => openGlobalSearchModal(false));
+    if (btnOdOpenGlobalSearchEl) btnOdOpenGlobalSearchEl.addEventListener('click', () => openGlobalSearchModal(true));
+    if (btnCloseGlobalSearchEl) btnCloseGlobalSearchEl.addEventListener('click', closeGlobalSearchModal);
+    if (btnCancelGlobalSearchEl) btnCancelGlobalSearchEl.addEventListener('click', closeGlobalSearchModal);
+    if (gsSearchInputEl) gsSearchInputEl.addEventListener('input', renderGlobalMilestoneSearchResults);
+    if (gsBookFilterEl) gsBookFilterEl.addEventListener('change', renderGlobalMilestoneSearchResults);
 
     // Generar Lección
     btnGenerateLesson.addEventListener('click', () => handleGenerateLesson(false));

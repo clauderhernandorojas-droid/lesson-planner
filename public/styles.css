@@ -1531,6 +1531,128 @@ body {
   width: 95vw;
 }
 
+.gs-modal-card {
+  max-width: 860px;
+}
+
+.gs-controls-row {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+
+.gs-search-input {
+  flex: 1;
+  min-width: 240px;
+}
+
+.gs-book-filter {
+  width: 190px;
+}
+
+.gs-status-bar {
+  font-size: 0.8rem;
+  color: var(--text-muted, #64748b);
+  margin-bottom: 0.7rem;
+}
+
+.gs-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.gs-result-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  transition: border-color 0.15s ease;
+}
+
+.gs-result-card:hover {
+  border-color: var(--accent, #2563eb);
+}
+
+.gs-result-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.gs-result-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.28rem;
+}
+
+.gs-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.gs-badge-book {
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(59, 130, 246, 0.32);
+  color: #1d4ed8;
+}
+
+.gs-badge-unit {
+  background: rgba(139, 92, 246, 0.12);
+  border-color: rgba(139, 92, 246, 0.32);
+  color: #6d28d9;
+}
+
+.gs-badge-done {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #047857;
+}
+
+.gs-result-focus {
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 0.18rem;
+}
+
+.gs-result-goal {
+  font-size: 0.8rem;
+  opacity: 0.82;
+  line-height: 1.38;
+}
+
+.gs-empty-state {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  font-size: 0.86rem;
+  opacity: 0.78;
+  border: 1px dashed var(--border-color);
+  border-radius: 10px;
+}
+
+@media (max-width: 680px) {
+  .gs-result-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .gs-book-filter {
+    width: 100%;
+  }
+}
+
 @keyframes modalFadeIn {
   from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }
