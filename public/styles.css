@@ -1984,3 +1984,91 @@ body {
   font-size: 0.82rem;
   width: 100%;
 }
+
+/* ==========================================================================
+   AUTOCOMPLETADO LOCALSTORAGE (MODAL POR DEMANDA)
+   ========================================================================== */
+.od-ac-dropdown {
+  position: fixed;
+  z-index: 200;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 0.25rem;
+  display: none;
+}
+
+.od-ac-dropdown.open {
+  display: block;
+}
+
+.od-ac-header {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  padding: 0.28rem 0.55rem 0.22rem;
+  user-select: none;
+}
+
+.od-ac-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.42rem 0.5rem;
+  border-radius: 5px;
+  cursor: pointer;
+  color: var(--text-main);
+  font-size: 0.84rem;
+  line-height: 1.35;
+  transition: background-color 0.12s ease;
+}
+
+.od-ac-item:hover,
+.od-ac-item.active {
+  background: var(--primary-light);
+  color: #dbeafe;
+}
+
+.od-ac-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.od-ac-mark {
+  background: rgba(59, 130, 246, 0.35);
+  color: #ffffff;
+  border-radius: 2px;
+  padding: 0 1px;
+  font-weight: 600;
+}
+
+.od-ac-del {
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-size: 1rem;
+  line-height: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.od-ac-del:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}

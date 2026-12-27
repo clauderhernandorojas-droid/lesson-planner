@@ -2087,7 +2087,327 @@ document.addEventListener('DOMContentLoaded', () => {
     if (odTopicEl) odTopicEl.addEventListener('input', updateOnDemandLiveSummary);
     if (odGrammarEl) odGrammarEl.addEventListener('input', updateOnDemandLiveSummary);
 
+    // Autocompletado propio en localStorage para el modal Por Demanda
+    const OD_HISTORY_MAX = 100;
+    const OD_HISTORY_RECENT_LIMIT = 12;
+    const OD_HISTORY_KEYS = {
+      topic: 'lp_od_hist_topic',
+      function: 'lp_od_hist_function',
+      grammar: 'lp_od_hist_grammar'
+    };
+
+    function readOdHistory(storageKey) {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        const seen = new Set();
+        const result = [];
+        for (const entry of parsed) {
+          const val = String(entry || '').trim();
+          if (!val) continue;
+          const norm = normalizeSearchText(val);
+          if (seen.has(norm)) continue;
+          seen.add(norm);
+          result.push(val);
+          if (result.length >= OD_HISTORY_MAX) break;
+        }
+        return result;
+      } catch {
+        return [];
+      }
+    }
+
+    function saveOdHistoryEntry(storageKey, rawValue) {
+      const val = String(rawValue || '').trim();
+      if (!val) return;
+      const normTarget = normalizeSearchText(val);
+      const current = readOdHistory(storageKey).filter(item => normalizeSearchText(item) !== normTarget);
+      const updated = [val, ...current].slice(0, OD_HISTORY_MAX);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(updated));
+      } catch {
+        // Ignorar si localStorage no está disponible o está lleno
+      }
+    }
+
+    function removeOdHistoryEntry(storageKey, rawValue) {
+      const normTarget = normalizeSearchText(String(rawValue || '').trim());
+      const updated = readOdHistory(storageKey).filter(item => normalizeSearchText(item) !== normTarget);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(updated));
+      } catch {
+        // Ignorar errores de almacenamiento
+      }
+      return updated;
+    }
+
+    function filterOdHistory(entries, rawQuery) {
+      const q = normalizeSearchText(String(rawQuery || '').trim());
+      if (!q) return entries.slice(0, OD_HISTORY_RECENT_LIMIT);
+      const starts = [];
+      const includes = [];
+      for (const entry of entries) {
+        const norm = normalizeSearchText(entry);
+        if (norm.startsWith(q)) {
+          starts.push(entry);
+        } else if (norm.includes(q)) {
+          includes.push(entry);
+        }
+      }
+      return [...starts, ...includes];
+    }
+
+    function highlightOdMatch(text, rawQuery) {
+      const src = String(text || '');
+      const q = normalizeSearchText(String(rawQuery || '').trim());
+      if (!q) return escapeHtml(src);
+      let norm = '';
+      const normToSrcStart = [];
+      const normToSrcEnd = [];
+      for (let i = 0; i < src.length; i++) {
+        const n = normalizeSearchText(src[i]);
+        for (let k = 0; k < n.length; k++) {
+          norm += n[k];
+          normToSrcStart.push(i);
+          normToSrcEnd.push(i + 1);
+        }
+      }
+      const idx = norm.indexOf(q);
+      if (idx === -1) return escapeHtml(src);
+      const start = normToSrcStart[idx];
+      const end = normToSrcEnd[idx + q.length - 1];
+      return (
+        escapeHtml(src.slice(0, start)) +
+        `<mark class="od-ac-mark">${escapeHtml(src.slice(start, end))}</mark>` +
+        escapeHtml(src.slice(end))
+      );
+    }
+
+    function persistOnDemandHistory(payload) {
+      if (!payload) return;
+      saveOdHistoryEntry(OD_HISTORY_KEYS.topic, payload.topic);
+      if (payload.functionDesc) saveOdHistoryEntry(OD_HISTORY_KEYS.function, payload.functionDesc);
+      if (!payload.milestone_id && odGrammarEl && odGrammarEl.value.trim()) {
+        saveOdHistoryEntry(OD_HISTORY_KEYS.grammar, odGrammarEl.value.trim());
+      }
+    }
+
+    const odAutocompleteClosers = [];
+    function closeAllOdAutocompletes() {
+      odAutocompleteClosers.forEach(fn => fn());
+    }
+
+    function attachOdAutocomplete(inputEl, storageKey) {
+      if (!inputEl) return;
+      const listId = `${inputEl.id}-ac-list`;
+      inputEl.setAttribute('autocomplete', 'off');
+      inputEl.setAttribute('aria-autocomplete', 'list');
+      inputEl.setAttribute('aria-expanded', 'false');
+      inputEl.setAttribute('aria-controls', listId);
+
+      const dropdownEl = document.createElement('div');
+      dropdownEl.id = listId;
+      dropdownEl.className = 'od-ac-dropdown';
+      dropdownEl.setAttribute('role', 'listbox');
+      document.body.appendChild(dropdownEl);
+
+      let isOpen = false;
+      let activeIndex = -1;
+      let currentItems = [];
+      let suppressNextInput = false;
+
+      function positionDropdown() {
+        if (!isOpen) return;
+        const rect = inputEl.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) {
+          close();
+          return;
+        }
+        const width = Math.min(Math.max(rect.width, 220), window.innerWidth - 16);
+        const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+        const spaceBelow = window.innerHeight - rect.bottom - 8;
+        const spaceAbove = rect.top - 8;
+
+        dropdownEl.style.left = `${left}px`;
+        dropdownEl.style.width = `${width}px`;
+
+        if (spaceBelow >= 170 || spaceBelow >= spaceAbove) {
+          dropdownEl.style.top = `${rect.bottom + 4}px`;
+          dropdownEl.style.bottom = 'auto';
+          dropdownEl.style.maxHeight = `${Math.min(240, Math.max(96, spaceBelow))}px`;
+        } else {
+          dropdownEl.style.top = 'auto';
+          dropdownEl.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+          dropdownEl.style.maxHeight = `${Math.min(240, Math.max(96, spaceAbove))}px`;
+        }
+      }
+
+      function updateActiveVisual() {
+        const rows = dropdownEl.querySelectorAll('.od-ac-item');
+        rows.forEach((row, idx) => {
+          const active = idx === activeIndex;
+          row.classList.toggle('active', active);
+          row.setAttribute('aria-selected', active ? 'true' : 'false');
+          if (active) row.scrollIntoView({ block: 'nearest' });
+        });
+      }
+
+      function close() {
+        if (!isOpen && !dropdownEl.classList.contains('open')) return;
+        isOpen = false;
+        activeIndex = -1;
+        currentItems = [];
+        dropdownEl.classList.remove('open');
+        dropdownEl.innerHTML = '';
+        inputEl.setAttribute('aria-expanded', 'false');
+      }
+
+      function render() {
+        if (!onDemandModalEl || onDemandModalEl.style.display === 'none') {
+          close();
+          return;
+        }
+        const query = inputEl.value;
+        const filtered = filterOdHistory(readOdHistory(storageKey), query);
+        if (!filtered.length) {
+          close();
+          return;
+        }
+        currentItems = filtered;
+        if (activeIndex >= currentItems.length) activeIndex = currentItems.length - 1;
+
+        const hasQuery = String(query || '').trim().length > 0;
+        const headerLabel = hasQuery
+          ? `Coincidencias (${filtered.length})`
+          : `Recientes (${filtered.length})`;
+
+        dropdownEl.innerHTML = `
+          <div class="od-ac-header">${escapeHtml(headerLabel)}</div>
+          ${filtered.map((item, idx) => `
+            <div class="od-ac-item${idx === activeIndex ? ' active' : ''}" role="option" data-idx="${idx}" aria-selected="${idx === activeIndex ? 'true' : 'false'}">
+              <span class="od-ac-text" title="${escapeHtml(item)}">${highlightOdMatch(item, query)}</span>
+              <button type="button" class="od-ac-del" data-del-idx="${idx}" title="Eliminar del historial" aria-label="Eliminar del historial">&times;</button>
+            </div>
+          `).join('')}
+        `;
+
+        isOpen = true;
+        dropdownEl.classList.add('open');
+        inputEl.setAttribute('aria-expanded', 'true');
+        positionDropdown();
+      }
+
+      function selectItem(val) {
+        suppressNextInput = true;
+        inputEl.value = val;
+        close();
+        inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+
+      inputEl.addEventListener('focus', () => {
+        closeAllOdAutocompletes();
+        activeIndex = -1;
+        render();
+      });
+
+      inputEl.addEventListener('click', () => {
+        if (!isOpen) {
+          activeIndex = -1;
+          render();
+        }
+      });
+
+      inputEl.addEventListener('input', () => {
+        if (suppressNextInput) {
+          suppressNextInput = false;
+          return;
+        }
+        activeIndex = -1;
+        render();
+      });
+
+      inputEl.addEventListener('blur', () => {
+        close();
+      });
+
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+          if (!isOpen) {
+            render();
+            if (currentItems.length) {
+              activeIndex = 0;
+              updateActiveVisual();
+            }
+          } else if (currentItems.length) {
+            activeIndex = (activeIndex + 1) % currentItems.length;
+            updateActiveVisual();
+          }
+          e.preventDefault();
+        } else if (e.key === 'ArrowUp') {
+          if (!isOpen) {
+            render();
+            if (currentItems.length) {
+              activeIndex = currentItems.length - 1;
+              updateActiveVisual();
+            }
+          } else if (currentItems.length) {
+            activeIndex = activeIndex <= 0 ? currentItems.length - 1 : activeIndex - 1;
+            updateActiveVisual();
+          }
+          e.preventDefault();
+        } else if (e.key === 'Enter' && isOpen && activeIndex >= 0 && currentItems[activeIndex] !== undefined) {
+          selectItem(currentItems[activeIndex]);
+          e.preventDefault();
+        } else if (e.key === 'Escape' && isOpen) {
+          close();
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      });
+
+      dropdownEl.addEventListener('mousedown', (e) => {
+        // Evita blur del input antes de procesar clic en opción o botón ×
+        e.preventDefault();
+        const delBtn = e.target.closest('.od-ac-del');
+        if (delBtn) {
+          e.stopPropagation();
+          const idx = parseInt(delBtn.dataset.delIdx, 10);
+          if (!Number.isNaN(idx) && currentItems[idx] !== undefined) {
+            removeOdHistoryEntry(storageKey, currentItems[idx]);
+            render();
+          }
+          return;
+        }
+        const row = e.target.closest('.od-ac-item');
+        if (row) {
+          const idx = parseInt(row.dataset.idx, 10);
+          if (!Number.isNaN(idx) && currentItems[idx] !== undefined) {
+            selectItem(currentItems[idx]);
+          }
+        }
+      });
+
+      const modalBodyEl = onDemandModalEl?.querySelector('.modal-body');
+      if (modalBodyEl) {
+        modalBodyEl.addEventListener('scroll', () => {
+          if (isOpen) positionDropdown();
+        }, { passive: true });
+      }
+      window.addEventListener('resize', () => {
+        if (isOpen) positionDropdown();
+      });
+
+      odAutocompleteClosers.push(close);
+    }
+
+    attachOdAutocomplete(odTopicEl, OD_HISTORY_KEYS.topic);
+    attachOdAutocomplete(odFunctionEl, OD_HISTORY_KEYS.function);
+    attachOdAutocomplete(odGrammarEl, OD_HISTORY_KEYS.grammar);
+
     document.getElementById('btn-open-on-demand-modal').addEventListener('click', () => {
+      closeAllOdAutocompletes();
       odTopicEl.value = '';
       odFunctionEl.value = '';
       odGrammarEl.value = '';
@@ -2101,16 +2421,20 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('btn-close-on-demand-modal').addEventListener('click', () => {
+      closeAllOdAutocompletes();
       onDemandModalEl.style.display = 'none';
     });
 
     document.getElementById('btn-cancel-on-demand-modal').addEventListener('click', () => {
+      closeAllOdAutocompletes();
       onDemandModalEl.style.display = 'none';
     });
 
     btnApplyOnDemandEl.addEventListener('click', () => {
       const payload = readOnDemandFormData();
       if (!payload) return;
+      persistOnDemandHistory(payload);
+      closeAllOdAutocompletes();
       setOnDemandForPrep(payload);
       onDemandModalEl.style.display = 'none';
       showToast(`📌 Configurada: ${payload.topic}`);
@@ -2120,6 +2444,8 @@ document.addEventListener('DOMContentLoaded', () => {
       btnGenerateOnDemandNowEl.addEventListener('click', () => {
         const payload = readOnDemandFormData();
         if (!payload) return;
+        persistOnDemandHistory(payload);
+        closeAllOdAutocompletes();
         setOnDemandForPrep(payload);
         onDemandModalEl.style.display = 'none';
         handleGenerateLesson(false);
