@@ -512,23 +512,27 @@ function renderVocabGamesPanel(vocabGames) {
                 <button type="button" class="vg-btn-ghost active" id="fc-filter-all">All (${cards.length})</button>
                 <button type="button" class="vg-btn-ghost" id="fc-filter-review">Needs Review (<span id="fc-review-count">0</span>)</button>
               </div>
+              <div class="fc-dir-toggle" role="group" aria-label="Flashcard direction">
+                <button type="button" class="vg-btn-ghost active" id="fc-dir-def-first" data-fc-dir="def-first" aria-pressed="true">Definition &rarr; Term</button>
+                <button type="button" class="vg-btn-ghost" id="fc-dir-term-first" data-fc-dir="term-first" aria-pressed="false">Term &rarr; Definition</button>
+              </div>
               <span class="mp-pill" id="fc-counter-label">Card 1 of ${cards.length}</span>
             </div>
             <div class="fc-stage">
-              <div class="fc-card" id="fc-active-card" data-fc-count="${cards.length}">
+              <div class="fc-card is-def-first" id="fc-active-card" data-fc-count="${cards.length}">
                 <div class="fc-card-top">
-                  <span class="fc-hint" id="fc-hint-label">${escape(cards[0].hint || 'Expression')}</span>
+                  <span class="fc-hint" id="fc-hint-label">Definition</span>
                   <span class="fc-review-flag" id="fc-review-flag" style="display:none;">⚑ Marked for review</span>
                 </div>
-                <div class="fc-front-text" id="fc-front-text">${escape(cards[0].front)}</div>
+                <div class="fc-front-text" id="fc-front-text">${escape(cards[0].back)}</div>
                 <div class="fc-back-area" id="fc-back-area" style="display:none;">
-                  <div class="fc-back-meaning" id="fc-back-meaning">${escape(cards[0].back)}</div>
-                  <div class="fc-back-example" id="fc-back-example">${cards[0].example ? `"${escape(cards[0].example)}"` : ''}</div>
+                  <div class="fc-back-meaning" id="fc-back-meaning">${escape(cards[0].front)}</div>
+                  <div class="fc-back-example" id="fc-back-example" style="display:none;">${cards[0].example ? `"${escape(cards[0].example)}"` : ''}</div>
                 </div>
               </div>
               <div class="fc-controls">
                 <button type="button" class="vg-btn-ghost" id="fc-prev-btn">← Prev</button>
-                <button type="button" class="vg-btn-primary" id="fc-flip-btn">👁️ Reveal Meaning</button>
+                <button type="button" class="vg-btn-primary" id="fc-flip-btn">👁️ Reveal Expression</button>
                 <button type="button" class="vg-btn-review" id="fc-review-btn">⚑ Mark Needs Review</button>
                 <button type="button" class="vg-btn-ghost" id="fc-next-btn">Next →</button>
               </div>
@@ -2184,7 +2188,8 @@ function generatePresentationHtml(data) {
     .vg-pane { display: none; }
     .vg-pane.active { display: block; }
     .mp-toolbar, .fc-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
-    .mp-stats, .fc-filters { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
+    .mp-stats, .fc-filters, .fc-dir-toggle { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
+    .fc-dir-toggle .vg-btn-ghost { font-size: 0.74rem; padding: 0.26rem 0.58rem; }
     .mp-pill { font-size: 0.76rem; font-weight: 700; color: #6ee7b7; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35); padding: 0.2rem 0.6rem; border-radius: 999px; }
     .mp-pill-attempts { color: #bfdbfe; background: rgba(59, 130, 246, 0.14); border-color: rgba(59, 130, 246, 0.35); }
     .vg-btn-ghost { background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 0.36rem 0.75rem; border-radius: 8px; font-size: 0.79rem; font-weight: 700; cursor: pointer; }
@@ -2206,7 +2211,8 @@ function generatePresentationHtml(data) {
     .fc-card-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
     .fc-hint { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #a78bfa; }
     .fc-review-flag { font-size: 0.72rem; font-weight: 800; color: #fde68a; background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.45); padding: 0.12rem 0.48rem; border-radius: 999px; }
-    .fc-front-text { font-size: 1.32rem; font-weight: 800; color: #f8fafc; }
+    .fc-front-text { font-size: 1.32rem; font-weight: 800; color: #f8fafc; line-height: 1.38; }
+    .fc-card.is-def-first .fc-front-text { font-size: 1.12rem; font-weight: 700; }
     .fc-back-area { border-top: 1px dashed rgba(148, 163, 184, 0.28); padding-top: 0.65rem; }
     .fc-back-meaning { font-size: 1rem; font-weight: 700; color: #6ee7b7; margin-bottom: 0.3rem; }
     .fc-back-example { font-size: 0.88rem; font-style: italic; color: #cbd5e1; }
@@ -2867,6 +2873,7 @@ function generatePresentationHtml(data) {
       flashcardsOpen: false,
       flashcardIndex: 0,
       flashcardFlipped: false,
+      flashcardDirection: 'def-first',
       flashcardNeedsReview: []
     };
     let isApplyingRemoteDeckState = false;
@@ -2998,6 +3005,7 @@ function generatePresentationHtml(data) {
         flashcardsOpen: !!deckState.flashcardsOpen,
         flashcardIndex: Number(deckState.flashcardIndex) || 0,
         flashcardFlipped: !!deckState.flashcardFlipped,
+        flashcardDirection: deckState.flashcardDirection === 'term-first' ? 'term-first' : 'def-first',
         flashcardNeedsReview: Array.isArray(deckState.flashcardNeedsReview) ? deckState.flashcardNeedsReview.slice() : []
       };
     };
@@ -3025,6 +3033,9 @@ function generatePresentationHtml(data) {
         if (nextState.flashcardsOpen !== undefined) deckState.flashcardsOpen = !!nextState.flashcardsOpen;
         if (nextState.flashcardIndex !== undefined) deckState.flashcardIndex = Number(nextState.flashcardIndex) || 0;
         if (nextState.flashcardFlipped !== undefined) deckState.flashcardFlipped = !!nextState.flashcardFlipped;
+        if (nextState.flashcardDirection === 'def-first' || nextState.flashcardDirection === 'term-first') {
+          deckState.flashcardDirection = nextState.flashcardDirection;
+        }
         if (Array.isArray(nextState.flashcardNeedsReview)) deckState.flashcardNeedsReview = nextState.flashcardNeedsReview.slice();
 
         applyCtxExpandedState();
@@ -3435,6 +3446,8 @@ function generatePresentationHtml(data) {
       const fcNextBtn = document.getElementById('fc-next-btn');
       const fcFilterAllBtn = document.getElementById('fc-filter-all');
       const fcFilterRevBtn = document.getElementById('fc-filter-review');
+      const fcDirDefBtn = document.getElementById('fc-dir-def-first');
+      const fcDirTermBtn = document.getElementById('fc-dir-term-first');
 
       const getVisibleFcIndices = () => {
         if (!fcFilterReviewOnly) return fcCards.map((_, i) => i);
@@ -3463,14 +3476,32 @@ function generatePresentationHtml(data) {
         const card = fcCards[cardIdx];
         const isMarked = revSet.has(cardIdx);
 
-        if (fcHintEl) fcHintEl.textContent = card.hint || 'Expression';
-        if (fcFrontEl) fcFrontEl.textContent = card.front || '';
-        if (fcBackMeaningEl) fcBackMeaningEl.textContent = card.back || '';
-        if (fcBackExampleEl) fcBackExampleEl.textContent = card.example ? ('"' + card.example + '"') : '';
+        const isDefFirst = deckState.flashcardDirection !== 'term-first';
+        if (fcDirDefBtn) {
+          fcDirDefBtn.classList.toggle('active', isDefFirst);
+          fcDirDefBtn.setAttribute('aria-pressed', isDefFirst ? 'true' : 'false');
+        }
+        if (fcDirTermBtn) {
+          fcDirTermBtn.classList.toggle('active', !isDefFirst);
+          fcDirTermBtn.setAttribute('aria-pressed', !isDefFirst ? 'true' : 'false');
+        }
+
+        if (fcHintEl) fcHintEl.textContent = isDefFirst ? 'Definition' : (card.hint || 'Expression');
+        if (fcFrontEl) fcFrontEl.textContent = isDefFirst ? (card.back || '') : (card.front || '');
+        if (fcBackMeaningEl) fcBackMeaningEl.textContent = isDefFirst ? (card.front || '') : (card.back || '');
+        if (fcBackExampleEl) {
+          fcBackExampleEl.textContent = card.example ? ('"' + card.example + '"') : '';
+          fcBackExampleEl.style.display = (deckState.flashcardFlipped && card.example) ? 'block' : 'none';
+        }
         if (fcBackAreaEl) fcBackAreaEl.style.display = deckState.flashcardFlipped ? 'block' : 'none';
         fcCardEl.classList.toggle('is-flipped', !!deckState.flashcardFlipped);
+        fcCardEl.classList.toggle('is-def-first', isDefFirst);
         if (fcFlagEl) fcFlagEl.style.display = isMarked ? 'inline-flex' : 'none';
-        if (fcFlipBtn) fcFlipBtn.textContent = deckState.flashcardFlipped ? '🙈 Hide Meaning' : '👁️ Reveal Meaning';
+        if (fcFlipBtn) {
+          fcFlipBtn.textContent = isDefFirst
+            ? (deckState.flashcardFlipped ? '🙈 Hide Expression' : '👁️ Reveal Expression')
+            : (deckState.flashcardFlipped ? '🙈 Hide Meaning' : '👁️ Reveal Meaning');
+        }
         if (fcReviewBtn) {
           fcReviewBtn.classList.toggle('is-marked', isMarked);
           fcReviewBtn.textContent = isMarked ? '✓ Marked for Review' : '⚑ Mark Needs Review';
@@ -3524,6 +3555,17 @@ function generatePresentationHtml(data) {
         deckState.flashcardFlipped = false;
         syncFlashcardsUI();
       });
+
+      const setFlashcardDirection = (dir) => {
+        const nextDir = dir === 'term-first' ? 'term-first' : 'def-first';
+        if (deckState.flashcardDirection === nextDir && !deckState.flashcardFlipped) return;
+        deckState.flashcardDirection = nextDir;
+        deckState.flashcardFlipped = false;
+        syncFlashcardsUI();
+        emitDeckStatePostMessage();
+      };
+      if (fcDirDefBtn) fcDirDefBtn.addEventListener('click', () => setFlashcardDirection('def-first'));
+      if (fcDirTermBtn) fcDirTermBtn.addEventListener('click', () => setFlashcardDirection('term-first'));
 
       const fcToggleBtn = document.getElementById('btn-toggle-flashcards');
       const fcCollapsibleBody = document.getElementById('fc-collapsible-body');
